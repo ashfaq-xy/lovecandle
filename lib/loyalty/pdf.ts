@@ -41,7 +41,7 @@ export async function buildCardsPdf(codes: string[]): Promise<Uint8Array> {
       const tx = x + 40 * MM;
       page.drawText(loyaltyConfig.brandName, { x: tx, y: yTop - 13 * MM, size: 13, font: serif, color: ink });
       // Helvetica has no ₹ glyph; print "Rs." on paper (website shows ₹).
-      page.drawText("Scan karo —", { x: tx, y: yTop - 21 * MM, size: 10, font: sansBold, color: rose });
+      page.drawText("Scan for", { x: tx, y: yTop - 21 * MM, size: 10, font: sansBold, color: rose });
       page.drawText(`agle order par Rs.${loyaltyConfig.couponValue} off`, { x: tx, y: yTop - 26 * MM, size: 10, font: sansBold, color: rose });
       page.drawText(`Min order Rs.${loyaltyConfig.couponMinOrder} · ${loyaltyConfig.couponExpiryDays} din valid`, { x: tx, y: yTop - 32 * MM, size: 7.5, font: sans, color: grey });
       page.drawText(`Code: ${code}`, { x: tx, y: y + 10 * MM, size: 8, font: sans, color: ink });

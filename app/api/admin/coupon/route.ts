@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 // GET: dashboard stats, or ?csv=1 for consented-customer export
 export async function GET(req: Request) {
-  if (!isAdmin()) return bad("Login karo pehle.", 401);
+  if (!isAdmin()) return bad("Please sign in first.", 401);
   const url = new URL(req.url);
   try {
     if (url.searchParams.get("csv") === "1") {
@@ -15,23 +15,23 @@ export async function GET(req: Request) {
       return new NextResponse(csv, { headers: { "Content-Type": "text/csv", "Content-Disposition": 'attachment; filename="lovecandle-customers.csv"' } });
     }
     return json({ ok: true, ...(await dashboard()) });
-  } catch (e) { console.error("[loyalty] dashboard failed", e); return bad("Data nahi aa paya.", 500); }
+  } catch (e) { console.error("[loyalty] dashboard failed", e); return bad("Could not load the data.", 500); }
 }
 
 // POST: { action: "verify" | "redeem", code } or { action: "delete-customer", phone }
 export async function POST(req: Request) {
-  if (!isAdmin()) return bad("Login karo pehle.", 401);
+  if (!isAdmin()) return bad("Please sign in first.", 401);
   let body: { action?: unknown; code?: unknown; phone?: unknown };
   try { body = await req.json(); } catch { return bad("Invalid request"); }
   try {
     if (body.action === "delete-customer") {
-      if (!validPhone(body.phone)) return bad("Sahi phone number dalo.");
+      if (!validPhone(body.phone)) return bad("Please enter a valid phone number.");
       const deleted = await deleteCustomer(body.phone);
       return json({ ok: true, deleted });
     }
-    if (!validCodeFormat(body.code)) return bad("Coupon code sahi format me dalo.");
+    if (!validCodeFormat(body.code)) return bad("Please enter the coupon code in the correct format.");
     if (body.action === "verify") return json({ ok: true, result: await verifyCoupon(body.code) });
     if (body.action === "redeem") return json({ ok: true, result: await redeemCoupon(body.code) });
-    return bad("Action samajh nahi aaya.");
-  } catch (e) { console.error("[loyalty] coupon action failed", e); return bad("Kuch gadbad ho gayi.", 500); }
+    return bad("Unknown action.");
+  } catch (e) { console.error("[loyalty] coupon action failed", e); return bad("Something went wrong.", 500); }
 }

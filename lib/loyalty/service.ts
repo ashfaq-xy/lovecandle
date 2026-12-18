@@ -54,7 +54,8 @@ export type VerifyResult =
   | { status: "not_found" | "redeemed" | "expired" };
 
 export async function verifyCoupon(code: string): Promise<VerifyResult> {
-  const c = await store().couponByCode(code);
+  let c = await store().couponByCode(code);
+  if (!c) c = await store().couponForQr(hashCode(code.trim().toUpperCase()));
   await store().audit("verify", code.trim().toUpperCase());
   if (!c) return { status: "not_found" };
   if (c.status === "redeemed") return { status: "redeemed" };
@@ -63,7 +64,12 @@ export async function verifyCoupon(code: string): Promise<VerifyResult> {
 }
 
 export async function redeemCoupon(code: string) {
-  const r = await store().redeem(code);
+  let target = code;
+  if (!(await store().couponByCode(code))) {
+    const byCard = await store().couponForQr(hashCode(code.trim().toUpperCase()));
+    if (byCard) target = byCard.code;
+  }
+  const r = await store().redeem(target);
   await store().audit("redeem", code.trim().toUpperCase());
   return r;
 }

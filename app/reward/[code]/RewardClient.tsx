@@ -32,20 +32,20 @@ export default function RewardClient({ code }: { code: string }) {
     try {
       const r = await fetch("/api/reward/phone", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, phone, consent }) });
       const j = await r.json();
-      setPhoneMsg(j.ok ? { ok: true, text: "Dhanyavaad! Number save ho gaya." } : { ok: false, text: j.message || "Save nahi ho paya." });
-    } catch { setPhoneMsg({ ok: false, text: "Network issue hai, dobara try karo." }); }
+      setPhoneMsg(j.ok ? { ok: true, text: "Thank you! Your number has been saved." } : { ok: false, text: j.message || "Could not save. Please try again." });
+    } catch { setPhoneMsg({ ok: false, text: "Network issue. Please try again." }); }
     setBusy(false);
   };
 
-  if (view.kind === "loading") return <div className="rwd-card"><p className="rwd-sub">Ek second… aapka reward check ho raha hai.</p></div>;
+  if (view.kind === "loading") return <div className="rwd-card"><p className="rwd-sub">One moment… checking your reward.</p></div>;
 
   if (view.kind !== "coupon") {
     const text = {
-      already: ["Ye card pehle hi scan ho chuka hai", "Is QR ka coupon pehle hi kisi ko mil chuka hai. Agar aapne hi scan kiya tha, to wahi phone/browser use karo jisse pehle scan kiya tha."],
-      invalid: ["Ye code sahi nahi hai", "Code galat lag raha hai. Card par likha code dobara check karke shop page se manually daal kar dekho."],
-      redeemed: ["Coupon use ho chuka hai", "Is card ka coupon pehle hi order me lag chuka hai."],
-      expired: ["Coupon ki date khatam ho gayi", "Is coupon ki validity khatam ho gayi hai. Naye offers ke liye shop dekho."],
-      error: ["Kuch gadbad ho gayi", "Thodi der baad dobara try karo, ya hume WhatsApp par message karo."],
+      already: ["This card has already been scanned", "This QR code's coupon has already been claimed. If you scanned it earlier, please use the same phone and browser you used the first time."],
+      invalid: ["This code is not valid", "The code looks incorrect. Please check the code printed on your card and try entering it manually on the shop page."],
+      redeemed: ["This coupon has been used", "This card's coupon has already been applied to an order."],
+      expired: ["This coupon has expired", "This coupon is no longer valid. Please visit the shop for new offers."],
+      error: ["Something went wrong", "Please try again in a little while, or message us on WhatsApp."],
     }[view.kind];
     return (
       <div className="rwd-card">
@@ -61,24 +61,24 @@ export default function RewardClient({ code }: { code: string }) {
   return (
     <div className="rwd-card">
       <p className="eyebrow">LOVE CANDLE · Thank you!</p>
-      <h1>{view.fresh ? "Aapka reward mil gaya" : "Aapka coupon yahi hai"}</h1>
+      <h1>{view.fresh ? "Your reward is here" : "Here is your coupon"}</h1>
       <p className="rwd-sub">Agle order par itna off milega:</p>
       <p className="rwd-value">₹{c.value} off</p>
       <p className="rwd-code" aria-label="Coupon code">{c.code}</p>
-      <button type="button" className="link-btn" onClick={() => copy(c.code)}>{copied ? "Copy ho gaya ✓" : "Code copy karo"}</button>
+      <button type="button" className="link-btn" onClick={() => copy(c.code)}>{copied ? "Copied ✓" : "Copy code"}</button>
       <p className="rwd-meta">Minimum order ₹{c.minOrder} · Valid till {c.expiryLabel}</p>
-      <a className="btn btn-primary btn-block" href={waLink(c.code)} target="_blank" rel="noopener noreferrer">WhatsApp par order karo</a>
+      <a className="btn btn-primary btn-block" href={waLink(c.code)} target="_blank" rel="noopener noreferrer">Order on WhatsApp</a>
       <Link className="btn btn-block" href="/shop">Pehle shop dekho</Link>
       <form className="rwd-phone" onSubmit={savePhone}>
         <label htmlFor="rwd-phone">Apna mobile number (optional)</label>
         <input id="rwd-phone" inputMode="tel" autoComplete="tel" placeholder="10-digit mobile number" value={phone} onChange={(e) => setPhone(e.target.value)} />
         <label className="rwd-consent">
           <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-          <span>Mujhe LOVE CANDLE ke offers aur naye scents ki jaankari WhatsApp/SMS par bhej sakte hain.</span>
+          <span>You may send me LOVE CANDLE offers and new scent updates on WhatsApp/SMS.</span>
         </label>
-        <button type="submit" className="btn btn-ink btn-block" disabled={busy || !phone}>{busy ? "Save ho raha hai…" : "Number save karo"}</button>
+        <button type="submit" className="btn btn-ink btn-block" disabled={busy || !phone}>{busy ? "Saving…" : "Save my number"}</button>
         {phoneMsg && <p className={`msg ${phoneMsg.ok ? "ok" : "err"}`} role="status">{phoneMsg.text}</p>}
-        <p className="rwd-meta" style={{ marginTop: 12 }}>Coupon bina number diye bhi milega. Number sirf offers ke liye hai, kabhi bhi delete karwa sakte ho — WhatsApp par bol dena.</p>
+        <p className="rwd-meta" style={{ marginTop: 12 }}>Your coupon is yours even without a number. The number is only for offers, and you can ask us to delete it anytime on WhatsApp.</p>
       </form>
       <p className="rwd-meta" style={{ marginTop: 16 }}>{loyaltyConfig.brandName} · Light of love</p>
     </div>

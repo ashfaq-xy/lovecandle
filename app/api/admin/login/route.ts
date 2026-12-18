@@ -6,15 +6,15 @@ export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
   const key = `admin-login:${clientIp(req)}`;
-  if (rateLimited(key, 20, 5)) return bad("Bahut zyada koshish. 15 minute baad try karo.", 429);
+  if (rateLimited(key, 20, 5)) return bad("Too many attempts. Please try again after 15 minutes.", 429);
   recordHit(key);
   const expected = process.env.ADMIN_PASSWORD;
-  if (!expected) return bad("ADMIN_PASSWORD set nahi hai (server config).", 500);
+  if (!expected) return bad("ADMIN_PASSWORD is not set (server configuration).", 500);
   let body: { password?: unknown };
   try { body = await req.json(); } catch { return bad("Invalid request"); }
   if (typeof body.password !== "string" || !safeEqual(body.password, expected)) {
     recordFail(key);
-    return bad("Password galat hai.", 401);
+    return bad("Incorrect password.", 401);
   }
   const res = json({ ok: true });
   res.cookies.set(ADMIN_COOKIE, makeAdminToken(), {

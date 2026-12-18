@@ -5,7 +5,7 @@ import { bad, json } from "@/lib/loyalty/http";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
-  if (!isAdmin()) return bad("Login karo pehle.", 401);
+  if (!isAdmin()) return bad("Please sign in first.", 401);
   let body: { count?: unknown };
   try { body = await req.json(); } catch { return bad("Invalid request"); }
   const count = Number(body.count);
@@ -13,5 +13,5 @@ export async function POST(req: Request) {
   try {
     const { batchId, codes } = await generateBatch(count);
     return json({ ok: true, batchId, codes });
-  } catch (e) { console.error("[loyalty] batch failed", e); return bad("Batch nahi ban paya.", 500); }
+  } catch (e) { console.error("[loyalty] batch failed", e); return bad("Could not create the batch.", 500); }
 }

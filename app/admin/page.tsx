@@ -11,7 +11,7 @@ export default function AdminPage() {
     <div className="adm fade">
       <p className="eyebrow">LOVE CANDLE</p>
       <h1>QR Loyalty Admin</h1>
-      {authed ? <Dashboard /> : <><p className="lede" style={{ marginBottom: 8 }}>Cards banane aur coupon check karne ke liye sign in karo.</p><LoginForm /></>}
+      {authed ? <Dashboard /> : <><p className="lede" style={{ marginBottom: 8 }}>Sign in to create cards and check coupons.</p><LoginForm /></>}
     </div>
   );
 }

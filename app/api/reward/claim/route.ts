@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: Request) {
   const ip = clientIp(req);
   const key = `claim:${ip}`;
-  if (rateLimited(key)) return bad("Bahut zyada koshish ho gayi. Thodi der baad try karo.", 429);
+  if (rateLimited(key)) return bad("Too many attempts. Please try again in a little while.", 429);
   recordHit(key);
   let body: { code?: unknown };
   try { body = await req.json(); } catch { return bad("Invalid request"); }
@@ -29,6 +29,6 @@ export async function POST(req: Request) {
     return res;
   } catch (e) {
     console.error("[loyalty] claim failed", e);
-    return bad("Kuch gadbad ho gayi. Thodi der baad try karo.", 500);
+    return bad("Something went wrong. Please try again in a little while.", 500);
   }
 }

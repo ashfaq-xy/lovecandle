@@ -11,11 +11,11 @@ export const loyaltyConfig = {
   couponMinOrder: num(process.env.COUPON_MIN_ORDER, 499), // ₹ minimum order
   couponExpiryDays: num(process.env.COUPON_EXPIRY_DAYS, 30),
   brandName: process.env.LOYALTY_BRAND || "LOVE CANDLE",
-  cardHeadline: process.env.LOYALTY_CARD_TEXT || "Scan karo — agle order par ₹100 off",
+  cardHeadline: process.env.LOYALTY_CARD_TEXT || "Scan for ₹100 off",
   siteUrl: (process.env.NEXT_PUBLIC_SITE_URL || "https://lovecandle.vercel.app").replace(/\/$/, ""),
 };
 
 export const waLink = (couponCode: string) =>
   `https://wa.me/${loyaltyConfig.whatsappNumber}?text=${encodeURIComponent(
-    `Hi LOVE CANDLE! Mera coupon code hai ${couponCode} (₹${loyaltyConfig.couponValue} off, min order ₹${loyaltyConfig.couponMinOrder}). Mujhe order karna hai.`
+    `Hi LOVE CANDLE! My coupon code is ${couponCode} (₹${loyaltyConfig.couponValue} off, minimum order ₹${loyaltyConfig.couponMinOrder}). I would like to place an order.`
   )}`;
