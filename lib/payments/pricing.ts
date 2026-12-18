@@ -10,10 +10,17 @@ export interface PricedOrder {
   lines: PricedLine[];
   subtotal: number;
   discount: number;
-  total: number;
+  paymentFee: number; // online payment fee charged to the customer (see below)
+  total: number; // payable total = subtotal − discount + paymentFee
   amountPaise: number;
   coupon: string | null; // applied coupon code (canonical), or null
 }
+
+// The customer bears Razorpay's 2% platform fee on online payments. The fee
+// is grossed up (2/98 of the goods total) because Razorpay's percentage
+// applies to the full amount charged, fee included. GST on Razorpay's fee
+// is recovered by the business as input credit, so it is not passed on.
+export const PAYMENT_FEE_RATE = 0.02;
 
 export class PricingError extends Error {
   status: number;
@@ -58,7 +65,9 @@ export async function priceOrder(rawItems: unknown, rawCoupon?: unknown): Promis
     coupon = r.coupon.code;
   }
 
-  const total = subtotal - discount;
-  if (total < 1) throw new PricingError("The payable amount is too small for online payment. Please order on WhatsApp.");
-  return { lines, subtotal, discount, total, amountPaise: Math.round(total * 100), coupon };
+  const goodsTotal = subtotal - discount;
+  if (goodsTotal < 1) throw new PricingError("The payable amount is too small for online payment. Please order on WhatsApp.");
+  const paymentFee = Math.round(goodsTotal * (PAYMENT_FEE_RATE / (1 - PAYMENT_FEE_RATE)) * 100) / 100;
+  const total = Math.round((goodsTotal + paymentFee) * 100) / 100;
+  return { lines, subtotal, discount, paymentFee, total, amountPaise: Math.round(total * 100), coupon };
 }

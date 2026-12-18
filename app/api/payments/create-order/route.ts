@@ -30,6 +30,7 @@ export async function POST(req: Request) {
       keyId: razorpayKeyId(),
       subtotal: p.subtotal,
       discount: p.discount,
+      paymentFee: p.paymentFee,
       total: p.total,
       coupon: p.coupon,
     });

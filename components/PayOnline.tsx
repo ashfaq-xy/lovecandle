@@ -7,6 +7,7 @@ export interface PaidOrder {
   orderId: string;
   subtotal: number;
   discount: number;
+  paymentFee: number;
   total: number;
   coupon: string | null;
   couponRedeemed: boolean;
@@ -42,6 +43,7 @@ async function post(url: string, body: unknown) {
 export default function PayOnline({ items, onPaid }: { items: Item[]; onPaid: (p: PaidOrder) => void }) {
   const [couponInput, setCouponInput] = useState("");
   const [applied, setApplied] = useState<{ coupon: string; discount: number; total: number } | null>(null);
+  const [quote, setQuote] = useState<{ subtotal: number; discount: number; paymentFee: number; total: number } | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState("");
   const itemsKey = items.map((i) => `${i.id}:${i.q}`).join(",");
@@ -53,6 +55,7 @@ export default function PayOnline({ items, onPaid }: { items: Item[]; onPaid: (p
     const j = await post("/api/payments/quote", { items, coupon: code });
     if (j.ok && j.coupon) {
       setApplied({ coupon: j.coupon, discount: j.discount, total: j.total });
+      setQuote({ subtotal: j.subtotal, discount: j.discount, paymentFee: j.paymentFee, total: j.total });
       if (!silent) setMsg({ ok: true, text: `Coupon applied — ${money(j.discount)} off. Your total is ${money(j.total)}.` });
     } else {
       setApplied(null);
@@ -62,9 +65,15 @@ export default function PayOnline({ items, onPaid }: { items: Item[]; onPaid: (p
     if (!silent) setBusy("");
   }, [items]);
 
-  // Keep the discount in sync when the bag changes after a coupon was applied.
+  // Keep the totals (including the online payment fee) in sync with the bag,
+  // and re-check an applied coupon when the bag changes.
   useEffect(() => {
-    if (appliedRef.current) applyCoupon(appliedRef.current.coupon, true);
+    if (appliedRef.current) { applyCoupon(appliedRef.current.coupon, true); return; }
+    let live = true;
+    post("/api/payments/quote", { items }).then((j) => {
+      if (live && j.ok) setQuote({ subtotal: j.subtotal, discount: j.discount, paymentFee: j.paymentFee, total: j.total });
+    });
+    return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [itemsKey]);
 
@@ -118,17 +127,27 @@ export default function PayOnline({ items, onPaid }: { items: Item[]; onPaid: (p
             disabled={!!applied}
           />
           {applied ? (
-            <button type="button" className="btn btn-sm" onClick={() => { setApplied(null); setCouponInput(""); setMsg(null); }}>Remove</button>
+            <button type="button" className="btn btn-sm" onClick={() => {
+              setApplied(null); setCouponInput(""); setMsg(null);
+              post("/api/payments/quote", { items }).then((j) => { if (j.ok) setQuote({ subtotal: j.subtotal, discount: j.discount, paymentFee: j.paymentFee, total: j.total }); });
+            }}>Remove</button>
           ) : (
             <button type="button" className="btn btn-sm" onClick={() => applyCoupon(couponInput.trim())} disabled={busy === "coupon" || !couponInput.trim()}>
               {busy === "coupon" ? "Checking…" : "Apply"}
             </button>
           )}
         </div>
-        {applied && <p className="pay-discount">Coupon {applied.coupon}: −{money(applied.discount)} · Total to pay: <strong>{money(applied.total)}</strong></p>}
+        {applied && <p className="pay-discount">Coupon {applied.coupon}: −{money(applied.discount)}</p>}
       </div>
+      {quote && (
+        <div className="pay-breakdown">
+          <div className="pay-line"><span>Online payment fee (2%)</span><span>{money(quote.paymentFee)}</span></div>
+          <div className="pay-line pay-total"><span>Total to pay</span><strong>{money(quote.total)}</strong></div>
+          <p className="pay-note">The 2% fee applies only to online payment. Ordering on WhatsApp has no payment fee.</p>
+        </div>
+      )}
       <button type="button" className="btn btn-primary btn-block" onClick={pay} disabled={busy === "pay" || busy === "coupon"}>
-        {busy === "pay" ? "Opening secure payment…" : applied ? `Pay online · ${money(applied.total)}` : "Pay online"}
+        {busy === "pay" ? "Opening secure payment…" : quote ? `Pay online · ${money(quote.total)}` : "Pay online"}
       </button>
       {msg && <p className={`msg ${msg.ok ? "ok" : "err"}`} role="status">{msg.text}</p>}
     </div>
