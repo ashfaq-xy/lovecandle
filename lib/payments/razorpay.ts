@@ -28,7 +28,7 @@ export async function createRazorpayOrder(amountPaise: number, receipt: string, 
   const j = await r.json().catch(() => null);
   if (!r.ok || !j?.id) {
     console.error("[payments] Razorpay order creation failed", r.status, j?.error?.description || "");
-    throw new Error("order_failed");
+    throw new Error(`order_failed:${r.status}:${j?.error?.description || "unknown"}`);
   }
   return j as RazorpayOrder;
 }

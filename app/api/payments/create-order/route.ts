@@ -37,6 +37,6 @@ export async function POST(req: Request) {
   } catch (e) {
     if (e instanceof PricingError) return bad(e.message, e.status);
     console.error("[payments] create-order failed", e);
-    return bad("Online payment could not be started. Please try again, or order on WhatsApp.", 502);
+    return json({ ok: false, message: "Online payment could not be started. Please try again, or order on WhatsApp.", detail: e instanceof Error ? e.message : "unknown" }, 502);
   }
 }
