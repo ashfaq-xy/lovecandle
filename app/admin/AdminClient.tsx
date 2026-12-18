@@ -64,14 +64,14 @@ export function Dashboard() {
     const j = await post("/api/admin/coupon", { action: "verify", code: coupon });
     if (!j.ok) setVerify({ ok: false, text: j.message || "Could not check the coupon." });
     else if (j.result.status === "valid") setVerify({ ok: true, text: `Valid — ₹${j.result.coupon.value} off, min order ₹${j.result.coupon.minOrder}, expiry ${j.result.coupon.expiryLabel}. Once the order is confirmed, click "Redeem" .` });
-    else setVerify({ ok: false, text: { not_found: "This coupon code was not found. Enter the coupon code (it starts with LOVE), not the card code.", redeemed: "This coupon has already been used.", expired: "This coupon has expired." }[j.result.status as string] || "This coupon is not valid." });
+    else setVerify({ ok: false, text: { not_found: "This code was not found. Please check the coupon code (it starts with LOVE) or the card code and try again.", redeemed: "This coupon has already been used.", expired: "This coupon has expired." }[j.result.status as string] || "This coupon is not valid." });
     setBusy("");
   };
   const doRedeem = async () => {
     setBusy("redeem");
     const j = await post("/api/admin/coupon", { action: "redeem", code: coupon });
     if (!j.ok) setVerify({ ok: false, text: j.message || "Could not redeem the coupon." });
-    else setVerify(j.result === "redeemed" ? { ok: true, text: "Redeemed. This coupon cannot be used again." } : { ok: false, text: { not_found: "Coupon not found. Enter the coupon code (it starts with LOVE), not the card code.", already_redeemed: "This coupon has already been redeemed.", expired: "This coupon has expired." }[j.result as string] || "Redemption failed." });
+    else setVerify(j.result === "redeemed" ? { ok: true, text: "Redeemed. This coupon cannot be used again." } : { ok: false, text: { not_found: "Code not found. Please check the coupon code (it starts with LOVE) or the card code and try again.", already_redeemed: "This coupon has already been redeemed.", expired: "This coupon has expired." }[j.result as string] || "Redemption failed." });
     load(); setBusy("");
   };
   const doDelete = async () => {
@@ -85,7 +85,7 @@ export function Dashboard() {
   return (
     <div>
       <div className="adm-top">
-        <p className="lede">Coupon: ₹{dash?.config.value ?? 100} off · min order ₹{dash?.config.minOrder ?? 499} · {dash?.config.expiryDays ?? 30} din valid</p>
+        <p className="lede">Coupon: ₹{dash?.config.value ?? 100} off · min order ₹{dash?.config.minOrder ?? 499} · valid for {dash?.config.expiryDays ?? 30} days</p>
         <button type="button" className="link-btn" onClick={signOut}>Sign out</button>
       </div>
       {dash ? (
@@ -122,7 +122,7 @@ export function Dashboard() {
       <section className="adm-sec">
         <h2>Recent scans</h2>
         {dash?.recent.length ? (
-          <table className="adm-table"><thead><tr><th>Time</th><th>Coupon</th><th>Phone (consent wale)</th></tr></thead>
+          <table className="adm-table"><thead><tr><th>Time</th><th>Coupon</th><th>Phone (with consent)</th></tr></thead>
             <tbody>{dash.recent.map((r, i) => <tr key={i}><td>{new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(r.scanned_at))}</td><td>{r.coupon_code}</td><td>{r.phone || "—"}</td></tr>)}</tbody></table>
         ) : <p>No scans yet.</p>}
         <p style={{ marginTop: 14 }}><a className="btn btn-sm" href="/api/admin/coupon?csv=1">Download customer list (CSV)</a></p>

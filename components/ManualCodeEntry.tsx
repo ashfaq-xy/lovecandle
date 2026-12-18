@@ -15,10 +15,10 @@ export default function ManualCodeEntry() {
   return (
     <section className="manual" aria-label="Parcel card code">
       <h2>Received a parcel card?</h2>
-      <p>If the QR code will not scan, enter the code printed on your card here to claim your Rs.100 off coupon.</p>
+      <p>If the QR code will not scan, enter the code printed on your card here to claim your ₹100 off coupon.</p>
       <form className="manual-row" onSubmit={go}>
-        <input aria-label="Card code" placeholder="Card code likho" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" />
-        <button type="submit" className="btn btn-primary">Coupon lo</button>
+        <input aria-label="Card code" placeholder="Enter your card code" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" />
+        <button type="submit" className="btn btn-primary">Claim my coupon</button>
       </form>
       {err && <p className="msg err" role="alert">{err}</p>}
     </section>

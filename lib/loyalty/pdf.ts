@@ -13,9 +13,11 @@ const MARGIN_Y = (PAGE_H - 4 * CARD_H) / 2;
 export async function buildCardsPdf(codes: string[]): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   const serif = await pdf.embedFont(StandardFonts.TimesRoman);
+  const serifItalic = await pdf.embedFont(StandardFonts.TimesRomanItalic);
   const sans = await pdf.embedFont(StandardFonts.Helvetica);
   const sansBold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const ink = rgb(0.07, 0.07, 0.07), rose = rgb(0.69, 0.31, 0.43), grey = rgb(0.4, 0.38, 0.36);
+  const cream = rgb(0.99, 0.97, 0.94);
 
   for (let p = 0; p * 8 < codes.length; p++) {
     const page = pdf.addPage([PAGE_W, PAGE_H]);
@@ -26,8 +28,8 @@ export async function buildCardsPdf(codes: string[]): Promise<Uint8Array> {
       const x = MARGIN_X + col * CARD_W;
       const yTop = PAGE_H - MARGIN_Y - row * CARD_H;
       const y = yTop - CARD_H;
-      // card border + cut marks
-      page.drawRectangle({ x, y, width: CARD_W, height: CARD_H, borderColor: grey, borderWidth: 0.5 });
+      // thank-you card background + border + cut marks
+      page.drawRectangle({ x, y, width: CARD_W, height: CARD_H, color: cream, borderColor: rose, borderWidth: 0.8 });
       const cm = 6;
       for (const [cx, cy] of [[x, y], [x + CARD_W, y], [x, yTop], [x + CARD_W, yTop]] as const) {
         page.drawLine({ start: { x: cx - cm, y: cy }, end: { x: cx + cm, y: cy }, thickness: 0.4, color: grey });
@@ -36,16 +38,22 @@ export async function buildCardsPdf(codes: string[]): Promise<Uint8Array> {
       const url = `${loyaltyConfig.siteUrl}/reward/${code}`;
       const png = await QRCode.toBuffer(url, { width: 360, margin: 1, errorCorrectionLevel: "M" });
       const img = await pdf.embedPng(png);
-      const qrSize = 30 * MM;
-      page.drawImage(img, { x: x + 6 * MM, y: y + (CARD_H - qrSize) / 2, width: qrSize, height: qrSize });
-      const tx = x + 40 * MM;
-      page.drawText(loyaltyConfig.brandName, { x: tx, y: yTop - 13 * MM, size: 13, font: serif, color: ink });
-      // Helvetica has no ₹ glyph; print "Rs." on paper (website shows ₹).
-      page.drawText("Scan for", { x: tx, y: yTop - 21 * MM, size: 10, font: sansBold, color: rose });
-      page.drawText(`agle order par Rs.${loyaltyConfig.couponValue} off`, { x: tx, y: yTop - 26 * MM, size: 10, font: sansBold, color: rose });
-      page.drawText(`Min order Rs.${loyaltyConfig.couponMinOrder} · ${loyaltyConfig.couponExpiryDays} din valid`, { x: tx, y: yTop - 32 * MM, size: 7.5, font: sans, color: grey });
-      page.drawText(`Code: ${code}`, { x: tx, y: y + 10 * MM, size: 8, font: sans, color: ink });
-      page.drawText(url.replace(/^https?:\/\//, ""), { x: tx, y: y + 5.5 * MM, size: 5.2, font: sans, color: grey });
+      const qrSize = 28 * MM;
+      const qrX = x + CARD_W - qrSize - 6 * MM;
+      page.drawImage(img, { x: qrX, y: y + (CARD_H - qrSize) / 2, width: qrSize, height: qrSize });
+      const tx = x + 6 * MM;
+      // Thank-you message
+      page.drawText("Thank You!", { x: tx, y: yTop - 13 * MM, size: 17, font: serif, color: rose });
+      page.drawText("for your order", { x: tx, y: yTop - 19 * MM, size: 10, font: serifItalic, color: ink });
+      page.drawText("We hope your candle brings warmth", { x: tx, y: yTop - 25 * MM, size: 7.5, font: sans, color: grey });
+      page.drawText("and light to your home.", { x: tx, y: yTop - 28.5 * MM, size: 7.5, font: sans, color: grey });
+      // Gift / coupon line. Helvetica has no ₹ glyph; print "Rs." on paper (website shows ₹).
+      page.drawText("A little gift for you:", { x: tx, y: yTop - 35 * MM, size: 8, font: sans, color: ink });
+      page.drawText(`Scan to claim Rs.${loyaltyConfig.couponValue} off`, { x: tx, y: yTop - 39.5 * MM, size: 9.5, font: sansBold, color: rose });
+      page.drawText("your next order", { x: tx, y: yTop - 43.5 * MM, size: 9.5, font: sansBold, color: rose });
+      page.drawText(`Coupon code starts with LOVE · Min. order Rs.${loyaltyConfig.couponMinOrder}`, { x: tx, y: y + 8.5 * MM, size: 6, font: sans, color: grey });
+      page.drawText(loyaltyConfig.brandName, { x: tx, y: y + 4.5 * MM, size: 7, font: serif, color: ink });
+      page.drawText(`Code: ${code}`, { x: qrX, y: y + 4.5 * MM, size: 6, font: sans, color: grey });
     }
   }
   return pdf.save();

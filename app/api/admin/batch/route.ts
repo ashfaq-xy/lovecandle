@@ -9,7 +9,7 @@ export async function POST(req: Request) {
   let body: { count?: unknown };
   try { body = await req.json(); } catch { return bad("Invalid request"); }
   const count = Number(body.count);
-  if (!Number.isInteger(count) || count < 1 || count > 500) return bad("Count 1 se 500 ke beech rakho.");
+  if (!Number.isInteger(count) || count < 1 || count > 500) return bad("Please enter a count between 1 and 500.");
   try {
     const { batchId, codes } = await generateBatch(count);
     return json({ ok: true, batchId, codes });

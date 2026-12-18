@@ -52,7 +52,7 @@ export default function RewardClient({ code }: { code: string }) {
         <p className="eyebrow">LOVE CANDLE</p>
         <h1>{text[0]}</h1>
         <p className="rwd-sub">{text[1]}</p>
-        <Link className="btn btn-primary btn-block" href="/shop">Shop dekho</Link>
+        <Link className="btn btn-primary btn-block" href="/shop">Browse the shop</Link>
       </div>
     );
   }
@@ -62,15 +62,15 @@ export default function RewardClient({ code }: { code: string }) {
     <div className="rwd-card">
       <p className="eyebrow">LOVE CANDLE · Thank you!</p>
       <h1>{view.fresh ? "Your reward is here" : "Here is your coupon"}</h1>
-      <p className="rwd-sub">Agle order par itna off milega:</p>
+      <p className="rwd-sub">You get this much off your next order:</p>
       <p className="rwd-value">₹{c.value} off</p>
       <p className="rwd-code" aria-label="Coupon code">{c.code}</p>
       <button type="button" className="link-btn" onClick={() => copy(c.code)}>{copied ? "Copied ✓" : "Copy code"}</button>
       <p className="rwd-meta">Minimum order ₹{c.minOrder} · Valid till {c.expiryLabel}</p>
       <a className="btn btn-primary btn-block" href={waLink(c.code)} target="_blank" rel="noopener noreferrer">Order on WhatsApp</a>
-      <Link className="btn btn-block" href="/shop">Pehle shop dekho</Link>
+      <Link className="btn btn-block" href="/shop">Browse the shop first</Link>
       <form className="rwd-phone" onSubmit={savePhone}>
-        <label htmlFor="rwd-phone">Apna mobile number (optional)</label>
+        <label htmlFor="rwd-phone">Your mobile number (optional)</label>
         <input id="rwd-phone" inputMode="tel" autoComplete="tel" placeholder="10-digit mobile number" value={phone} onChange={(e) => setPhone(e.target.value)} />
         <label className="rwd-consent">
           <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
