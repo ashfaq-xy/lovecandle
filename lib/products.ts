@@ -21,6 +21,8 @@ export type Product = {
   topNotes?: string[];
   heartNotes?: string[];
   baseNotes?: string[];
+  shape?: string;
+  colour?: string;
   wax?: string;
   size?: string;
   burn?: string;
@@ -56,7 +58,7 @@ export function noteGroups(p: Product): NoteGroup[] {
   return g;
 }
 export const specs = (p: Product): [string, string][] =>
-  ([["Wax", p.wax], ["Size", p.size], ["Burn time", p.burn]] as [string, string | undefined][]).filter((x): x is [string, string] => !!(x[1] && x[1].trim()));
+  ([["Shape", p.shape], ["Colour", p.colour], ["Wax", p.wax], ["Size", p.size], ["Burn time", p.burn]] as [string, string | undefined][]).filter((x): x is [string, string] => !!(x[1] && x[1].trim()));
 
 export const findProduct = (id: string) => products.find(p => p.id === id);
 export function related(p: Product, n = 4): Product[] {
