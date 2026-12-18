@@ -1,0 +1,42 @@
+-- LOVE CANDLE parcel-QR loyalty schema (Postgres: Supabase / Neon)
+-- Run once in your database SQL editor.
+
+CREATE TABLE IF NOT EXISTS qr_codes (
+  id          BIGSERIAL PRIMARY KEY,
+  code_hash   TEXT NOT NULL UNIQUE,               -- SHA-256 of the printed code (plaintext never stored)
+  status      TEXT NOT NULL DEFAULT 'unused' CHECK (status IN ('unused','scanned','redeemed','expired')),
+  batch_id    TEXT NOT NULL,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  scanned_at  TIMESTAMPTZ,
+  redeemed_at TIMESTAMPTZ
+);
+
+CREATE TABLE IF NOT EXISTS coupons (
+  id          BIGSERIAL PRIMARY KEY,
+  qr_code_id  BIGINT NOT NULL UNIQUE REFERENCES qr_codes(id),  -- UNIQUE = one coupon per QR, enforced by DB
+  code        TEXT NOT NULL UNIQUE,
+  value       INTEGER NOT NULL,
+  min_order   INTEGER NOT NULL,
+  expiry      TIMESTAMPTZ NOT NULL,
+  status      TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','redeemed','expired')),
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  redeemed_at TIMESTAMPTZ
+);
+
+CREATE TABLE IF NOT EXISTS customers (
+  id           BIGSERIAL PRIMARY KEY,
+  phone        TEXT NOT NULL,
+  consent      BOOLEAN NOT NULL DEFAULT false,
+  qr_code_hash TEXT NOT NULL,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS admin_audit_log (
+  id          BIGSERIAL PRIMARY KEY,
+  action      TEXT NOT NULL,
+  coupon_code TEXT NOT NULL,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_qr_scanned ON qr_codes (scanned_at DESC);
+CREATE INDEX IF NOT EXISTS idx_customers_phone ON customers (phone);

@@ -1,0 +1,89 @@
+import "server-only";
+import { store, type CouponRow } from "./db";
+import { hashCode, newCouponCode, newQrCode, verifyClaimToken } from "./crypto";
+import { loyaltyConfig } from "./config";
+
+export interface CouponDTO { code: string; value: number; minOrder: number; expiry: string; expiryLabel: string; }
+export type RewardView =
+  | { kind: "coupon"; coupon: CouponDTO; fresh: boolean }
+  | { kind: "already" } | { kind: "invalid" } | { kind: "redeemed" } | { kind: "expired" };
+
+const dto = (c: CouponRow): CouponDTO => ({
+  code: c.code, value: c.value, minOrder: c.min_order, expiry: c.expiry,
+  expiryLabel: new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "long", year: "numeric" }).format(new Date(c.expiry)),
+});
+const isExpired = (c: CouponRow) => c.status === "expired" || new Date(c.expiry) < new Date();
+
+/** Claim (or re-show) the coupon for a QR code. Returns the view + whether to set the claim cookie. */
+export async function claimReward(rawCode: string, claimCookie: string | undefined): Promise<{ view: RewardView; setCookieFor?: string }> {
+  const hash = hashCode(rawCode);
+  const result = await store().claim(hash, newCouponCode);
+  if (result.kind === "invalid") return { view: { kind: "invalid" } };
+  if (result.kind === "redeemed") return { view: { kind: "redeemed" } };
+  const coupon = result.coupon;
+  if (!coupon) return { view: { kind: "invalid" } };
+  if (coupon.status === "redeemed") return { view: { kind: "redeemed" } };
+  if (isExpired(coupon)) return { view: { kind: "expired" } };
+  if (result.kind === "claimed") return { view: { kind: "coupon", coupon: dto(coupon), fresh: true }, setCookieFor: hash };
+  // already scanned: only the original scanner (signed cookie) sees the coupon again
+  if (verifyClaimToken(claimCookie, hash)) return { view: { kind: "coupon", coupon: dto(coupon), fresh: false } };
+  return { view: { kind: "already" } };
+}
+
+export async function savePhone(rawCode: string, phone: string, consent: boolean): Promise<boolean> {
+  const hash = hashCode(rawCode);
+  const coupon = await store().couponForQr(hash);
+  if (!coupon) return false;
+  await store().saveCustomer(hash, phone.replace(/[\s-]/g, "").replace(/^\+91/, ""), consent);
+  return true;
+}
+
+// ---------- Admin ----------
+export async function generateBatch(count: number): Promise<{ batchId: string; codes: string[] }> {
+  const batchId = `batch-${new Date().toISOString().slice(0, 10)}-${newQrCode().slice(0, 6)}`;
+  const codes: string[] = [];
+  const seen = new Set<string>();
+  while (codes.length < count) { const c = newQrCode(); if (!seen.has(c)) { seen.add(c); codes.push(c); } }
+  await store().createBatch(codes.map(hashCode), batchId);
+  await store().audit("batch_generated", batchId);
+  return { batchId, codes };
+}
+
+export type VerifyResult =
+  | { status: "valid"; coupon: CouponDTO }
+  | { status: "not_found" | "redeemed" | "expired" };
+
+export async function verifyCoupon(code: string): Promise<VerifyResult> {
+  const c = await store().couponByCode(code);
+  await store().audit("verify", code.trim().toUpperCase());
+  if (!c) return { status: "not_found" };
+  if (c.status === "redeemed") return { status: "redeemed" };
+  if (isExpired(c)) return { status: "expired" };
+  return { status: "valid", coupon: dto(c) };
+}
+
+export async function redeemCoupon(code: string) {
+  const r = await store().redeem(code);
+  await store().audit("redeem", code.trim().toUpperCase());
+  return r;
+}
+
+export async function dashboard() {
+  const s = await store().stats();
+  const recent = await store().recentScans(20);
+  return {
+    ...s,
+    scanRate: s.generated ? Math.round((s.scanned / s.generated) * 100) : 0,
+    redemptionRate: s.coupons ? Math.round((s.redeemed / s.coupons) * 100) : 0,
+    recent,
+    config: { value: loyaltyConfig.couponValue, minOrder: loyaltyConfig.couponMinOrder, expiryDays: loyaltyConfig.couponExpiryDays },
+  };
+}
+
+export async function customersCsv(): Promise<string> {
+  const rows = await store().consentedCustomers();
+  const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
+  return ["phone,consent,created_at", ...rows.map((r) => [esc(r.phone), r.consent, r.created_at].join(","))].join("\n");
+}
+
+export const deleteCustomer = (phone: string) => store().deleteCustomer(phone.replace(/[\s-]/g, "").replace(/^\+91/, ""));
