@@ -145,6 +145,13 @@ input[type=search]::-webkit-search-cancel-button{display:none}
 .drawer-hint{font-size:.82rem;color:var(--soft);margin-bottom:8px}
 .drawer-f .btn{margin-top:10px}
 .drawer-note{font-size:.8rem;color:var(--soft);margin-top:12px;line-height:1.5}
+.pay-box{margin-top:6px}
+.pay-coupon label{font-size:.85rem;color:var(--soft);display:block;margin-bottom:6px}
+.pay-coupon-row{display:flex;gap:8px}
+.pay-coupon-row input{flex:1 1 auto;min-width:0;text-transform:uppercase;letter-spacing:.06em}
+.pay-discount{font-size:.88rem;color:var(--rose-ink);margin-top:8px}
+.pay-box .msg{margin-top:10px}
+.pay-done-t{font-size:1.05rem;font-weight:600;color:#2d5a34;margin-bottom:6px}
 .drawer-cont{display:block;margin:12px auto 0}
 .drawer-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:30px;color:var(--soft)}
 .drawer-empty .btn{margin-top:12px}.drawer-empty-t{font-family:var(--serif);font-size:1.8rem;color:var(--ink)}

@@ -3,14 +3,17 @@ import { store, type CouponRow } from "./db";
 import { hashCode, newCouponCode, newQrCode, verifyClaimToken } from "./crypto";
 import { loyaltyConfig } from "./config";
 
-export interface CouponDTO { code: string; value: number; minOrder: number; expiry: string; expiryLabel: string; }
+export interface CouponDTO { code: string; value: number; minOrder: number; expiry: string; expiryLabel: string; redeemedAtLabel: string | null; }
 export type RewardView =
   | { kind: "coupon"; coupon: CouponDTO; fresh: boolean }
   | { kind: "already" } | { kind: "invalid" } | { kind: "redeemed" } | { kind: "expired" };
 
+const dateLabel = (iso: string) =>
+  new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "long", year: "numeric" }).format(new Date(iso));
 const dto = (c: CouponRow): CouponDTO => ({
   code: c.code, value: c.value, minOrder: c.min_order, expiry: c.expiry,
-  expiryLabel: new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "long", year: "numeric" }).format(new Date(c.expiry)),
+  expiryLabel: dateLabel(c.expiry),
+  redeemedAtLabel: c.redeemed_at ? dateLabel(c.redeemed_at) : null,
 });
 const isExpired = (c: CouponRow) => c.status === "expired" || new Date(c.expiry) < new Date();
 
@@ -51,15 +54,16 @@ export async function generateBatch(count: number): Promise<{ batchId: string; c
 
 export type VerifyResult =
   | { status: "valid"; coupon: CouponDTO }
-  | { status: "not_found" | "redeemed" | "expired" };
+  | { status: "redeemed" | "expired"; coupon: CouponDTO }
+  | { status: "not_found" };
 
 export async function verifyCoupon(code: string): Promise<VerifyResult> {
   let c = await store().couponByCode(code);
   if (!c) c = await store().couponForQr(hashCode(code.trim().toUpperCase()));
   await store().audit("verify", code.trim().toUpperCase());
   if (!c) return { status: "not_found" };
-  if (c.status === "redeemed") return { status: "redeemed" };
-  if (isExpired(c)) return { status: "expired" };
+  if (c.status === "redeemed") return { status: "redeemed", coupon: dto(c) };
+  if (isExpired(c)) return { status: "expired", coupon: dto(c) };
   return { status: "valid", coupon: dto(c) };
 }
 
@@ -77,11 +81,13 @@ export async function redeemCoupon(code: string) {
 export async function dashboard() {
   const s = await store().stats();
   const recent = await store().recentScans(20);
+  const batches = await store().batches(20);
   return {
     ...s,
     scanRate: s.generated ? Math.round((s.scanned / s.generated) * 100) : 0,
     redemptionRate: s.coupons ? Math.round((s.redeemed / s.coupons) * 100) : 0,
     recent,
+    batches,
     config: { value: loyaltyConfig.couponValue, minOrder: loyaltyConfig.couponMinOrder, expiryDays: loyaltyConfig.couponExpiryDays },
   };
 }

@@ -13,6 +13,7 @@ type CartCtx = {
   add: (id: string, qty?: number) => boolean;
   change: (id: string, d: number) => void;
   remove: (id: string) => void;
+  clear: () => void;
   qtyOf: (id: string) => number;
   toast: Toast | null;
   notify: (text: string, kind?: "ok" | "error", bag?: boolean) => void;
@@ -74,9 +75,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [notify]);
   const change = useCallback((id: string, d: number) => setItems(p => p.map(i => (i.id === id ? { ...i, q: Math.min(MAX_QTY, i.q + d) } : i)).filter(i => i.q > 0)), []);
   const remove = useCallback((id: string) => setItems(p => p.filter(i => i.id !== id)), []);
+  const clear = useCallback(() => setItems([]), []);
   const count = useMemo(() => items.reduce((a, i) => a + i.q, 0), [items]);
   const qtyOf = useCallback((id: string) => items.find(i => i.id === id)?.q ?? 0, [items]);
 
-  const value = useMemo(() => ({ items, count, bump, open, setOpen, add, change, remove, qtyOf, toast, notify, dismissToast }), [items, count, bump, open, add, change, remove, qtyOf, toast, notify, dismissToast]);
+  const value = useMemo(() => ({ items, count, bump, open, setOpen, add, change, remove, clear, qtyOf, toast, notify, dismissToast }), [items, count, bump, open, add, change, remove, clear, qtyOf, toast, notify, dismissToast]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

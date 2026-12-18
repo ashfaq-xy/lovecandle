@@ -18,8 +18,9 @@ export interface Store {
   saveCustomer(hash: string, phone: string, consent: boolean): Promise<void>;
   deleteCustomer(phone: string): Promise<number>;
   audit(action: string, couponCode: string): Promise<void>;
-  stats(): Promise<{ generated: number; scanned: number; redeemed: number; coupons: number }>;
-  recentScans(limit: number): Promise<Array<{ scanned_at: string; coupon_code: string; phone: string | null }>>;
+  stats(): Promise<{ generated: number; scanned: number; redeemed: number; coupons: number; liveCoupons: number }>;
+  batches(limit: number): Promise<Array<{ batch_id: string; created_at: string; total: number; scanned: number; redeemed: number }>>;
+  recentScans(limit: number): Promise<Array<{ scanned_at: string; coupon_code: string; coupon_status: string; phone: string | null }>>;
   consentedCustomers(): Promise<CustomerRow[]>;
 }
 
@@ -106,14 +107,22 @@ const pgStore: Store = {
   },
   async stats() {
     const { rows } = await pgPool().query(
-      "SELECT (SELECT count(*) FROM qr_codes) AS generated, (SELECT count(*) FROM qr_codes WHERE scanned_at IS NOT NULL) AS scanned, (SELECT count(*) FROM coupons WHERE status='redeemed') AS redeemed, (SELECT count(*) FROM coupons) AS coupons"
+      "SELECT (SELECT count(*) FROM qr_codes) AS generated, (SELECT count(*) FROM qr_codes WHERE scanned_at IS NOT NULL) AS scanned, (SELECT count(*) FROM coupons WHERE status='redeemed') AS redeemed, (SELECT count(*) FROM coupons) AS coupons, (SELECT count(*) FROM coupons WHERE status='active' AND expiry > now()) AS live_coupons"
     );
     const r = rows[0];
-    return { generated: +r.generated, scanned: +r.scanned, redeemed: +r.redeemed, coupons: +r.coupons };
+    return { generated: +r.generated, scanned: +r.scanned, redeemed: +r.redeemed, coupons: +r.coupons, liveCoupons: +r.live_coupons };
+  },
+  async batches(limit) {
+    const { rows } = await pgPool().query(
+      `SELECT batch_id, min(created_at) AS created_at, count(*) AS total, count(scanned_at) AS scanned, count(redeemed_at) AS redeemed
+       FROM qr_codes GROUP BY batch_id ORDER BY min(created_at) DESC LIMIT $1`, [limit]);
+    return rows.map((r: { batch_id: string; created_at: string; total: string; scanned: string; redeemed: string }) => ({
+      batch_id: r.batch_id, created_at: r.created_at, total: +r.total, scanned: +r.scanned, redeemed: +r.redeemed,
+    }));
   },
   async recentScans(limit) {
     const { rows } = await pgPool().query(
-      `SELECT q.scanned_at, c.code AS coupon_code, (SELECT phone FROM customers cu WHERE cu.qr_code_hash=q.code_hash AND cu.consent ORDER BY cu.id DESC LIMIT 1) AS phone
+      `SELECT q.scanned_at, c.code AS coupon_code, c.status AS coupon_status, (SELECT phone FROM customers cu WHERE cu.qr_code_hash=q.code_hash AND cu.consent ORDER BY cu.id DESC LIMIT 1) AS phone
        FROM qr_codes q JOIN coupons c ON c.qr_code_id=q.id WHERE q.scanned_at IS NOT NULL ORDER BY q.scanned_at DESC LIMIT $1`, [limit]);
     return rows;
   },
@@ -157,11 +166,26 @@ class MemoryStore implements Store {
   async audit(action: string, couponCode: string) { this.auditLog.push({ action, coupon_code: couponCode }); }
   async stats() {
     const qrs = [...this.qrs.values()];
-    return { generated: qrs.length, scanned: qrs.filter((q) => q.scanned_at).length, redeemed: [...this.coupons.values()].filter((c) => c.status === "redeemed").length, coupons: this.coupons.size };
+    const coupons = [...this.coupons.values()];
+    return { generated: qrs.length, scanned: qrs.filter((q) => q.scanned_at).length, redeemed: coupons.filter((c) => c.status === "redeemed").length, coupons: this.coupons.size, liveCoupons: coupons.filter((c) => c.status === "active" && new Date(c.expiry) > new Date()).length };
+  }
+  async batches(limit: number) {
+    const byBatch = new Map<string, QrRow[]>();
+    for (const q of this.qrs.values()) byBatch.set(q.batch_id, [...(byBatch.get(q.batch_id) ?? []), q]);
+    return [...byBatch.entries()]
+      .map(([batch_id, rows]) => ({
+        batch_id,
+        created_at: rows.map((r) => r.created_at).sort()[0],
+        total: rows.length,
+        scanned: rows.filter((r) => r.scanned_at).length,
+        redeemed: rows.filter((r) => r.redeemed_at).length,
+      }))
+      .sort((a, b) => (b.created_at > a.created_at ? 1 : -1))
+      .slice(0, limit);
   }
   async recentScans(limit: number) {
     return [...this.qrs.values()].filter((q) => q.scanned_at).sort((a, b) => (b.scanned_at! > a.scanned_at! ? 1 : -1)).slice(0, limit)
-      .map((q) => ({ scanned_at: q.scanned_at!, coupon_code: this.byQr.get(q.id)?.code ?? "", phone: this.customers.filter((c) => c.qr_code_hash === q.code_hash && c.consent).at(-1)?.phone ?? null }));
+      .map((q) => ({ scanned_at: q.scanned_at!, coupon_code: this.byQr.get(q.id)?.code ?? "", coupon_status: this.byQr.get(q.id)?.status ?? "", phone: this.customers.filter((c) => c.qr_code_hash === q.code_hash && c.consent).at(-1)?.phone ?? null }));
   }
   async consentedCustomers() { return this.customers.filter((c) => c.consent); }
 }

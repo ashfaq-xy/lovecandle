@@ -1,16 +1,24 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useCart } from "@/lib/cart";
 import { findProduct, money, displayName, type Product } from "@/lib/products";
 import { wa } from "@/data/config";
 import { IconClose, IconMinus, IconPlus } from "./Icons";
 import ProductArt from "./ProductArt";
+import PayOnline, { type PaidOrder } from "./PayOnline";
 import { useFocusTrap, useScrollLock } from "@/lib/hooks";
 
 export default function CartDrawer() {
-  const { open, setOpen, items, change, remove, count } = useCart();
+  const { open, setOpen, items, change, remove, clear, count } = useCart();
+  const [payConfigured, setPayConfigured] = useState<boolean | null>(null);
+  const [paid, setPaid] = useState<PaidOrder | null>(null);
   const ref = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!open || payConfigured !== null) return;
+    fetch("/api/payments/config").then((r) => r.json()).then((j) => setPayConfigured(!!j.configured)).catch(() => setPayConfigured(false));
+  }, [open, payConfigured]);
   const rows = items.map(i => ({ ...i, p: findProduct(i.id) })).filter((r): r is typeof r & { p: Product } => !!r.p);
   const priced = rows.filter(r => r.p.price != null);
   const unpriced = rows.length - priced.length;
@@ -26,6 +34,9 @@ export default function CartDrawer() {
 
   const lines = rows.map(r => `• ${displayName(r.p)} (${r.p.id}) × ${r.q}${r.p.price != null ? " – " + money(r.p.price * r.q) : ""}`);
   const msg = `Hi LOVE CANDLE! I'd like to order:\n${lines.join("\n")}${priced.length ? `\nSubtotal: ${money(subtotal)}${unpriced ? " (+ items with prices to confirm)" : ""}` : ""}\n\nPlease confirm availability and total.`;
+  const paidMsg = paid
+    ? `Hi LOVE CANDLE! I have paid online for my order:\n${paid.lines.map(l => `• ${l.name} × ${l.qty} – ${money(l.lineTotal)}`).join("\n")}\nSubtotal: ${money(paid.subtotal)}${paid.coupon ? `\nCoupon ${paid.coupon}: −${money(paid.discount)}` : ""}\nPaid: ${money(paid.total)}\nPayment ID: ${paid.paymentId}\nRazorpay order: ${paid.orderId}\n\nPlease confirm my order and delivery details.`
+    : "";
 
   return (
     <div className={"drawer-root" + (open ? " open" : "")} aria-hidden={!open}>
@@ -65,11 +76,25 @@ export default function CartDrawer() {
               ))}
             </ul>
             <footer className="drawer-f">
-              <div className="drawer-sub"><span>Subtotal</span><strong>{priced.length ? money(subtotal) : "To be confirmed"}</strong></div>
-              {unpriced > 0 && priced.length > 0 && <p className="drawer-hint">{unpriced} item{unpriced > 1 ? "s" : ""} will be priced when you order.</p>}
-              <a className="btn btn-primary btn-block" href={wa(msg)} target="_blank" rel="noopener noreferrer">Order on WhatsApp</a>
-              <p className="drawer-note">No payment is taken on this website. We’ll confirm availability, the total and delivery with you on WhatsApp.</p>
-              <button type="button" className="link-btn drawer-cont" onClick={() => setOpen(false)}>Continue browsing</button>
+              {paid ? (
+                <div className="pay-done" role="status">
+                  <p className="pay-done-t">Payment successful — {money(paid.total)} paid.</p>
+                  <p className="drawer-hint">Payment ID: {paid.paymentId}. Tap below to confirm your order on WhatsApp so we can arrange delivery.</p>
+                  <a className="btn btn-primary btn-block" href={wa(paidMsg)} target="_blank" rel="noopener noreferrer" onClick={() => { clear(); setPaid(null); }}>Confirm order on WhatsApp</a>
+                  <button type="button" className="link-btn drawer-cont" onClick={() => { clear(); setPaid(null); setOpen(false); }}>Done</button>
+                </div>
+              ) : (
+                <>
+                  <div className="drawer-sub"><span>Subtotal</span><strong>{priced.length ? money(subtotal) : "To be confirmed"}</strong></div>
+                  {unpriced > 0 && priced.length > 0 && <p className="drawer-hint">{unpriced} item{unpriced > 1 ? "s" : ""} will be priced when you order.</p>}
+                  {payConfigured && unpriced === 0 && <PayOnline items={items} onPaid={setPaid} />}
+                  <a className={`btn ${payConfigured && unpriced === 0 ? "btn-ink" : "btn-primary"} btn-block`} href={wa(msg)} target="_blank" rel="noopener noreferrer">Order on WhatsApp</a>
+                  <p className="drawer-note">{payConfigured && unpriced === 0
+                    ? "Pay securely online, or order on WhatsApp. After payment, we will confirm your order and delivery details with you on WhatsApp."
+                    : "No payment is taken on this website. We’ll confirm availability, the total and delivery with you on WhatsApp."}</p>
+                  <button type="button" className="link-btn drawer-cont" onClick={() => setOpen(false)}>Continue browsing</button>
+                </>
+              )}
             </footer>
           </>
         )}

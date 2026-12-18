@@ -1,0 +1,52 @@
+import "server-only";
+import crypto from "crypto";
+
+// Razorpay integration (test mode until the account is approved for live).
+// Keys come only from environment variables — never hardcode them here.
+//   RAZORPAY_KEY_ID           server-side key id
+//   RAZORPAY_KEY_SECRET       server-side secret (never sent to the browser)
+//   NEXT_PUBLIC_RAZORPAY_KEY_ID  same key id, exposed to the browser for Checkout
+const API = "https://api.razorpay.com/v1";
+
+export const razorpayConfigured = () =>
+  Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
+
+export const razorpayKeyId = () =>
+  process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_ID || "";
+
+const authHeader = () =>
+  "Basic " + Buffer.from(`${process.env.RAZORPAY_KEY_ID}:${process.env.RAZORPAY_KEY_SECRET}`).toString("base64");
+
+export interface RazorpayOrder { id: string; amount: number; currency: string; status: string; }
+
+export async function createRazorpayOrder(amountPaise: number, receipt: string, notes: Record<string, string>): Promise<RazorpayOrder> {
+  const r = await fetch(`${API}/orders`, {
+    method: "POST",
+    headers: { Authorization: authHeader(), "Content-Type": "application/json" },
+    body: JSON.stringify({ amount: amountPaise, currency: "INR", receipt, notes }),
+  });
+  const j = await r.json().catch(() => null);
+  if (!r.ok || !j?.id) {
+    console.error("[payments] Razorpay order creation failed", r.status, j?.error?.description || "");
+    throw new Error("order_failed");
+  }
+  return j as RazorpayOrder;
+}
+
+export async function fetchRazorpayOrder(orderId: string): Promise<RazorpayOrder | null> {
+  const r = await fetch(`${API}/orders/${encodeURIComponent(orderId)}`, {
+    headers: { Authorization: authHeader() },
+  });
+  if (!r.ok) return null;
+  return (await r.json().catch(() => null)) as RazorpayOrder | null;
+}
+
+/** Verify the Checkout signature: HMAC-SHA256(order_id + "|" + payment_id, secret). */
+export function verifyPaymentSignature(orderId: string, paymentId: string, signature: string): boolean {
+  const secret = process.env.RAZORPAY_KEY_SECRET;
+  if (!secret || !orderId || !paymentId || !signature) return false;
+  const expected = crypto.createHmac("sha256", secret).update(`${orderId}|${paymentId}`).digest("hex");
+  const a = Buffer.from(expected);
+  const b = Buffer.from(signature.trim().toLowerCase());
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
