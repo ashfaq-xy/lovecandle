@@ -55,7 +55,8 @@ export default function ProductPage({ params }: { params: { id: string } }) {
             <NotesLadder p={p} tone={f.deep} />
             {sp.length > 0 && <dl className="specs">{sp.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
             <AddToBag p={p} />
-            <p className="pp-order">Orders are confirmed on WhatsApp. No payment is taken on this website.</p>
+            <p className="pp-order">Price includes GST. Orders are confirmed on WhatsApp, where we share delivery charges and timelines. <Link href="/shipping">Shipping details</Link></p>
+            <p className="pp-order">Bought this candle? <a href={`https://wa.me/918826069662?text=${encodeURIComponent(`Hi LOVE CANDLE! I bought the ${displayName(p)} and I'd like to share my experience.`)}`} target="_blank" rel="noopener noreferrer">Share your experience on WhatsApp</a> — we read every message.</p>
             {isPlaceholder(p) && showPlaceholders && <p className="note">This is a sample entry. Add the real name, photographs, price and scent details in <code>data/products.json</code> and this page updates itself.</p>}
           </div>
         </div>

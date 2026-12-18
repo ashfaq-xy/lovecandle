@@ -31,6 +31,11 @@ main{position:relative;z-index:2;min-height:60vh}
 .eyebrow{font-size:.82rem;color:var(--rose-ink);letter-spacing:.04em;margin-bottom:14px;font-weight:500}
 .lede{font-size:clamp(1.05rem,1.4vw,1.2rem);color:var(--soft);max-width:54ch}
 .note{border:1px dashed var(--line);border-radius:12px;padding:20px 22px;color:var(--soft);background:rgba(251,248,242,.6);font-size:.95rem}
+.policy{max-width:72ch;padding-bottom:clamp(48px,7vw,90px)}
+.policy section{margin-top:34px}
+.policy h2{font-size:clamp(1.3rem,2vw,1.6rem);margin-bottom:10px}
+.policy p{color:var(--soft);line-height:1.65;margin-bottom:10px}
+.policy-updated{font-size:.85rem}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,72px)}
 @media(max-width:780px){.two{grid-template-columns:1fr}}
 

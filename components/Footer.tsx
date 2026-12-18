@@ -25,6 +25,16 @@ export default function Footer() {
           <h2>Scent families</h2>
           <ul>{families.map(f => <li key={f.slug}><Link href={`/shop?cat=${encodeURIComponent(f.name)}`}>{f.name}</Link></li>)}</ul>
         </nav>
+        <nav aria-label="Help" className="ftr-col">
+          <h2>Help</h2>
+          <ul>
+            <li><Link href="/faq">FAQ</Link></li>
+            <li><Link href="/shipping">Shipping &amp; Delivery</Link></li>
+            <li><Link href="/refunds">Refunds &amp; Returns</Link></li>
+            <li><Link href="/privacy">Privacy Policy</Link></li>
+            <li><Link href="/terms">Terms &amp; Conditions</Link></li>
+          </ul>
+        </nav>
         <div className="ftr-col">
           <h2>Get in touch</h2>
           <ul>
@@ -36,8 +46,9 @@ export default function Footer() {
         </div>
       </div>
       <div className="wrap ftr-base">
-        <span>© {new Date().getFullYear()} LOVE CANDLE</span>
-        <span>Orders are confirmed on WhatsApp. No payment is taken on this website.</span>
+        <span>© {new Date().getFullYear()} {site.legalName} · GSTIN {site.gstin}</span>
+        <span>{site.address}</span>
+        <span>All prices include GST. Orders are confirmed on WhatsApp.</span>
       </div>
     </footer>
   );

@@ -4,7 +4,6 @@ import Occasions from "@/components/Occasions";
 import MaskLines from "@/components/home/MaskLines";
 import Parallax from "@/components/home/Parallax";
 import { GiftForm } from "@/components/Forms";
-import { showPlaceholders } from "@/data/content";
 import "@/styles/product.css";
 import "@/styles/home.css";
 export const metadata = { title: "Gifting", description: "Candle gifts for birthdays, anniversaries, weddings, housewarmings and festive moments. Tell us the occasion and we’ll help you choose." };
@@ -32,8 +31,11 @@ export default function Gifting() {
       <section className="wrap two" style={{ marginTop: 70, alignItems: "start" }}>
         <div>
           <h2>Planning a gift?</h2>
-          <p className="lede" style={{ margin: "14px 0 22px" }}>Share a few details and WhatsApp opens with your enquiry ready to send. No payment is taken on this website.</p>
-          {showPlaceholders && <p className="note gnote">Gift combinations, packaging details and personalisation options will be listed here once you confirm what you offer.</p>}
+          <p className="lede" style={{ margin: "14px 0 22px" }}>Share a few details and WhatsApp opens with your enquiry ready to send. We reply personally to help you choose.</p>
+          <div className="note gnote">
+            <p style={{ marginBottom: 8 }}>Every gift order is packed with care and sent with a thank-you card. Planning something bigger?</p>
+            <p>Wedding favours, festive hampers and corporate gifting are welcome — tell us your quantity and date on WhatsApp, and we will plan scents, packaging and timelines with you. Prices include GST, and a GST invoice is available for business orders.</p>
+          </div>
         </div>
         <GiftForm />
       </section>

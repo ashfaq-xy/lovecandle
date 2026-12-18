@@ -1,6 +1,6 @@
+import Link from "next/link";
 import { ContactForm } from "@/components/Forms";
 import { site } from "@/data/config";
-import { showPlaceholders } from "@/data/content";
 import "@/styles/product.css";
 import "@/styles/home.css";
 export const metadata = { title: "Contact", description: "Get in touch with LOVE CANDLE on WhatsApp, email or Instagram." };
@@ -16,8 +16,13 @@ export default function Contact() {
             <dt>Email</dt><dd><a href={`mailto:${site.email}`}>{site.email}</a></dd>
             <dt>WhatsApp</dt><dd><a href={`https://wa.me/${site.whatsapp}`} target="_blank" rel="noopener noreferrer">+{site.whatsapp}</a></dd>
             <dt>Instagram</dt><dd><a href={site.instagram} target="_blank" rel="noopener noreferrer">Follow us</a></dd>
+            <dt>Studio</dt><dd>{site.address}</dd>
+            <dt>GSTIN</dt><dd>{site.gstin}</dd>
           </dl>
-          {showPlaceholders && <p className="note">Shipping, return and privacy policy text goes here once written. Business enquiries are welcome through the form.</p>}
+          <p className="note">
+            Ordering, delivery or refund questions? Our <Link href="/faq">FAQ</Link>, <Link href="/shipping">Shipping &amp; Delivery</Link> and <Link href="/refunds">Refunds &amp; Returns</Link> pages
+            cover the details. For bulk, wedding and corporate gifting enquiries, the form or WhatsApp is the fastest way to reach us.
+          </p>
         </div>
       </div>
     </div>

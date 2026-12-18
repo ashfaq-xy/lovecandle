@@ -86,12 +86,13 @@ export default function CartDrawer() {
               ) : (
                 <>
                   <div className="drawer-sub"><span>Subtotal</span><strong>{priced.length ? money(subtotal) : "To be confirmed"}</strong></div>
+                  <p className="drawer-hint">Prices include GST. Delivery charges are confirmed on WhatsApp.</p>
                   {unpriced > 0 && priced.length > 0 && <p className="drawer-hint">{unpriced} item{unpriced > 1 ? "s" : ""} will be priced when you order.</p>}
                   {payConfigured && unpriced === 0 && <PayOnline items={items} onPaid={setPaid} />}
                   <a className={`btn ${payConfigured && unpriced === 0 ? "btn-ink" : "btn-primary"} btn-block`} href={wa(msg)} target="_blank" rel="noopener noreferrer">Order on WhatsApp</a>
                   <p className="drawer-note">{payConfigured && unpriced === 0
                     ? "Pay securely online, or order on WhatsApp. After payment, we will confirm your order and delivery details with you on WhatsApp."
-                    : "No payment is taken on this website. We’ll confirm availability, the total and delivery with you on WhatsApp."}</p>
+                    : "We’ll confirm availability, the total including delivery, and your delivery timeline with you on WhatsApp before dispatch."}</p>
                   <button type="button" className="link-btn drawer-cont" onClick={() => setOpen(false)}>Continue browsing</button>
                 </>
               )}
