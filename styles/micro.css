@@ -1,0 +1,94 @@
+/* ============ Premium micro-interactions (19 Dec 2026) ============
+   Small moments that make the site feel expensive: press squeeze,
+   fly-to-basket, sticky order bar, shimmer, form ticks, send tick,
+   sliding indicators. All motion ≤400ms ease-out, quiet, and the
+   global prefers-reduced-motion rule still applies on top. */
+
+/* --- 1. Buttons squeeze when pressed --- */
+.btn{transition:background .25s,color .25s,border-color .25s,transform .12s ease-out}
+.btn:active:not(:disabled){transform:translateY(0) scale(.97)}
+.icon-btn{transition:background .2s,transform .12s ease-out}
+.icon-btn:active{transform:scale(.9)}
+.chip{transition:border-color .2s,background .2s,color .2s,transform .12s ease-out}
+.chip:active{transform:scale(.96)}
+.qty button{transition:background .2s,transform .12s ease-out}
+.qty button:active:not(:disabled){transform:scale(.88)}
+.wl-btn:active{transform:scale(.9)}
+.wa:active{transform:scale(.94)}
+.link-btn:active{opacity:.65}
+.seg button:active{transform:scale(.97)}
+.pc-img:active{transform:translateY(-2px) scale(.995)}
+.pg-th button:active{transform:scale(.94)}
+
+/* --- 2. Fly to basket --- */
+.fly-dot{position:fixed;z-index:140;pointer-events:none;border-radius:16px;overflow:hidden;box-shadow:0 14px 30px rgba(28,18,20,.3);display:grid;place-items:center}
+.fly-dot img{width:100%;height:100%;object-fit:cover;display:block}
+.fly-flame{width:26%;height:34%;border-radius:50% 50% 50% 50%/62% 62% 38% 38%;background:radial-gradient(closest-side,#fff3d6,var(--flame) 55%,#e08a3c);box-shadow:0 0 18px 6px rgba(242,182,107,.55)}
+
+/* --- 3. Sticky order bar (product pages, mobile) --- */
+.orderbar{position:fixed;left:0;right:0;bottom:0;z-index:45;background:rgba(251,248,242,.95);backdrop-filter:saturate(1.2) blur(10px);-webkit-backdrop-filter:saturate(1.2) blur(10px);border-top:1px solid var(--line);box-shadow:0 -12px 32px rgba(28,18,20,.12);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:none;transform:translateY(115%);transition:transform .35s var(--ease)}
+.orderbar-in{display:flex;align-items:center;gap:12px;max-width:640px;margin:0 auto}
+.orderbar-p{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.orderbar-p strong{font-size:1.12rem;font-weight:500;white-space:nowrap}
+.orderbar-p span{font-size:.76rem;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.orderbar-add{flex:1 1 auto;min-height:48px}
+.orderbar-wa{flex:none;width:48px;height:48px;border-radius:50%;background:#25D366;display:grid;place-items:center;box-shadow:0 8px 20px rgba(28,18,20,.2);transition:transform .12s ease-out}
+.orderbar-wa:active{transform:scale(.92)}
+.orderbar-wa svg{width:24px;height:24px;color:#fff}
+@media(max-width:900px){
+  .orderbar{display:block}
+  .orderbar.on{transform:none}
+  body:has(.orderbar){padding-bottom:82px}
+  body:has(.orderbar) .wa{bottom:calc(94px + env(safe-area-inset-bottom))}
+}
+
+/* --- Added / sent tick state on buttons --- */
+.btn.added{background:#2d5a34!important;border-color:#2d5a34!important;color:#fff!important}
+.tick-pop{display:inline-flex;animation:tickPop .3s var(--ease) both}
+@keyframes tickPop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+.spin{flex:none;width:16px;height:16px;border-radius:50%;border:2px solid color-mix(in srgb,currentColor 30%,transparent);border-top-color:currentColor;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* --- 4. Loading shimmer --- */
+.shim{position:relative;overflow:hidden;background:linear-gradient(180deg,#efe7d7,#e8dec8)}
+.shim::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 25%,rgba(255,255,255,.6) 50%,transparent 75%);animation:shimSweep 1.15s ease-in-out infinite}
+@keyframes shimSweep{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.arc-skel{display:flex;gap:clamp(14px,2.4vw,28px);align-items:flex-end;justify-content:center;padding:24px clamp(16px,3vw,40px)}
+.skel-arch{flex:1 1 0;max-width:230px;border-radius:999px 999px 12px 12px}
+.skel-arch:nth-child(1){height:62%}.skel-arch:nth-child(2){height:84%}.skel-arch:nth-child(3){height:100%}.skel-arch:nth-child(4){height:74%}
+@media(max-width:640px){.skel-arch:nth-child(4){display:none}}
+.rwd-skel{display:grid;gap:14px;justify-items:center;padding:10px 0 4px}
+.rwd-skel .shim{border-radius:10px}
+.rwd-skel-t{width:62%;height:30px}.rwd-skel-v{width:44%;height:44px}.rwd-skel-c{width:56%;height:22px}.rwd-skel-b{width:100%;height:48px;border-radius:999px}
+.pa[data-photo="1"]:not([data-loaded="1"])::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 25%,rgba(255,255,255,.55) 50%,transparent 75%);animation:shimSweep 1.15s ease-in-out infinite;z-index:1}
+.pa>img{opacity:0;transition:opacity .35s ease-out}
+.pa[data-loaded="1"]>img{opacity:1}
+
+/* --- 5. Form ticks + gentle shake --- */
+.fld{position:relative}
+.fld input,.fld textarea{padding-right:46px}
+.fld select{padding-right:64px}
+.fld-tick{position:absolute;right:12px;top:50%;width:22px;height:22px;border-radius:50%;background:#2d5a34;color:#fff;display:grid;place-items:center;opacity:0;transform:translateY(-50%) scale(.4);transition:opacity .2s var(--ease),transform .2s var(--ease);pointer-events:none}
+.fld-tick svg{width:13px;height:13px}
+.fld.ok .fld-tick{opacity:1;transform:translateY(-50%) scale(1)}
+.fld.ok input,.fld.ok select,.fld.ok textarea{border-color:#7ba37f}
+.fld-area .fld-tick{top:14px;transform:scale(.4)}
+.fld-area.ok .fld-tick{transform:scale(1)}
+.fld-sel .fld-tick{right:38px}
+.news .fld{flex:1 1 220px}
+.manual-row .fld{flex:1 1 200px}
+.pay-coupon-row .fld{flex:1 1 auto;min-width:0}
+.shake{animation:shake .32s ease-in-out}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+
+/* --- 6. Sliding indicators (view toggle + category chips) --- */
+.seg{position:relative}
+.seg-pill{position:absolute;top:3px;bottom:3px;left:0;background:var(--ink);border-radius:999px;opacity:0;transition:transform .3s var(--ease),width .3s var(--ease),opacity .2s;z-index:0}
+.seg button{position:relative;z-index:1;transition:color .25s,transform .12s ease-out}
+.seg.pill-on .seg-pill{opacity:1}
+.seg.pill-on button[aria-pressed="true"]{background:transparent}
+.shop-chips{position:relative}
+.chips-pill{position:absolute;left:0;top:0;background:var(--ink);border-radius:999px;opacity:0;transition:transform .3s var(--ease),width .3s var(--ease),height .3s var(--ease),opacity .2s;z-index:0;pointer-events:none}
+.shop-chips .chip{position:relative;z-index:1}
+.shop-chips.pill-on .chips-pill{opacity:1}
+.shop-chips.pill-on .chip[aria-pressed="true"]{background:transparent;border-color:transparent}

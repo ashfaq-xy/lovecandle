@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { money } from "@/lib/products";
+import { IconCheck } from "./Icons";
 
 export interface PaidOrder {
   paymentId: string;
@@ -46,6 +47,7 @@ export default function PayOnline({ items, onPaid }: { items: Item[]; onPaid: (p
   const [quote, setQuote] = useState<{ subtotal: number; discount: number; paymentFee: number; total: number } | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState("");
+  const [shaking, setShaking] = useState(false);
   const itemsKey = items.map((i) => `${i.id}:${i.q}`).join(",");
   const appliedRef = useRef(applied);
   appliedRef.current = applied;
@@ -59,7 +61,7 @@ export default function PayOnline({ items, onPaid }: { items: Item[]; onPaid: (p
       if (!silent) setMsg({ ok: true, text: `Coupon applied — ${money(j.discount)} off. Your total is ${money(j.total)}.` });
     } else {
       setApplied(null);
-      if (!silent) setMsg({ ok: false, text: j.message || "This coupon could not be applied." });
+      if (!silent) { setMsg({ ok: false, text: j.message || "This coupon could not be applied." }); setShaking(false); requestAnimationFrame(() => setShaking(true)); }
       else setMsg({ ok: false, text: j.message || "The coupon no longer applies to this bag, so it was removed." });
     }
     if (!silent) setBusy("");
@@ -117,15 +119,18 @@ export default function PayOnline({ items, onPaid }: { items: Item[]; onPaid: (p
     <div className="pay-box">
       <div className="pay-coupon">
         <label htmlFor="pay-coupon">Coupon code (optional)</label>
-        <div className="pay-coupon-row">
-          <input
-            id="pay-coupon"
-            placeholder="LOVEXXXXXX"
-            value={couponInput}
-            onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-            autoComplete="off"
-            disabled={!!applied}
-          />
+        <div className={"pay-coupon-row" + (shaking ? " shake" : "")} onAnimationEnd={() => setShaking(false)}>
+          <div className={"fld" + (applied ? " ok" : "")}>
+            <input
+              id="pay-coupon"
+              placeholder="LOVEXXXXXX"
+              value={couponInput}
+              onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+              autoComplete="off"
+              disabled={!!applied}
+            />
+            <span className="fld-tick" aria-hidden="true"><IconCheck strokeWidth={2.4} /></span>
+          </div>
           {applied ? (
             <button type="button" className="btn btn-sm" onClick={() => {
               setApplied(null); setCouponInput(""); setMsg(null);
@@ -133,11 +138,11 @@ export default function PayOnline({ items, onPaid }: { items: Item[]; onPaid: (p
             }}>Remove</button>
           ) : (
             <button type="button" className="btn btn-sm" onClick={() => applyCoupon(couponInput.trim())} disabled={busy === "coupon" || !couponInput.trim()}>
-              {busy === "coupon" ? "Checking…" : "Apply"}
+              {busy === "coupon" ? <><span className="spin" aria-hidden="true" /> Checking…</> : "Apply"}
             </button>
           )}
         </div>
-        {applied && <p className="pay-discount">Coupon {applied.coupon}: −{money(applied.discount)}</p>}
+        {applied && <p className="pay-discount"><span className="tick-pop"><IconCheck width={14} height={14} /></span> Coupon {applied.coupon}: −{money(applied.discount)}</p>}
       </div>
       {quote && (
         <div className="pay-breakdown">
@@ -147,7 +152,7 @@ export default function PayOnline({ items, onPaid }: { items: Item[]; onPaid: (p
         </div>
       )}
       <button type="button" className="btn btn-primary btn-block" onClick={pay} disabled={busy === "pay" || busy === "coupon"}>
-        {busy === "pay" ? "Opening secure payment…" : quote ? `Pay online · ${money(quote.total)}` : "Pay online"}
+        {busy === "pay" ? <><span className="spin" aria-hidden="true" /> Opening secure payment…</> : quote ? `Pay online · ${money(quote.total)}` : "Pay online"}
       </button>
       {msg && <p className={`msg ${msg.ok ? "ok" : "err"}`} role="status">{msg.text}</p>}
     </div>

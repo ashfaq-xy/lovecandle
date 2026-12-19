@@ -1,7 +1,14 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { waLink, loyaltyConfig } from "@/lib/loyalty/config";
+import { IconCheck } from "@/components/Icons";
+
+const phoneOk = (v: string) => {
+  const d = v.replace(/\D/g, "");
+  const ten = d.length > 10 ? d.slice(-10) : d;
+  return /^[6-9]\d{9}$/.test(ten);
+};
 
 type View =
   | { kind: "loading" }
@@ -15,6 +22,8 @@ export default function RewardClient({ code }: { code: string }) {
   const [consent, setConsent] = useState(false);
   const [phoneMsg, setPhoneMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const savedTimer = useRef<ReturnType<typeof setTimeout>>();
 
   useEffect(() => {
     fetch("/api/reward/claim", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) })
@@ -33,11 +42,19 @@ export default function RewardClient({ code }: { code: string }) {
       const r = await fetch("/api/reward/phone", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, phone, consent }) });
       const j = await r.json();
       setPhoneMsg(j.ok ? { ok: true, text: "Thank you! Your number has been saved." } : { ok: false, text: j.message || "Could not save. Please try again." });
+      if (j.ok) { setSaved(true); clearTimeout(savedTimer.current); savedTimer.current = setTimeout(() => setSaved(false), 2400); }
     } catch { setPhoneMsg({ ok: false, text: "Network issue. Please try again." }); }
     setBusy(false);
   };
 
-  if (view.kind === "loading") return <div className="rwd-card"><p className="rwd-sub">One moment… checking your reward.</p></div>;
+  if (view.kind === "loading") return (
+    <div className="rwd-card">
+      <div className="rwd-skel" aria-hidden="true">
+        <span className="shim rwd-skel-t" /><span className="shim rwd-skel-v" /><span className="shim rwd-skel-c" /><span className="shim rwd-skel-b" />
+      </div>
+      <p className="rwd-sub" role="status">One moment… checking your reward.</p>
+    </div>
+  );
 
   if (view.kind !== "coupon") {
     const text = {
@@ -65,18 +82,21 @@ export default function RewardClient({ code }: { code: string }) {
       <p className="rwd-sub">You get this much off your next order:</p>
       <p className="rwd-value">₹{c.value} off</p>
       <p className="rwd-code" aria-label="Coupon code">{c.code}</p>
-      <button type="button" className="link-btn" onClick={() => copy(c.code)}>{copied ? "Copied ✓" : "Copy code"}</button>
+      <button type="button" className="link-btn" onClick={() => copy(c.code)}>{copied ? <><span className="tick-pop"><IconCheck width={15} height={15} /></span> Copied</> : "Copy code"}</button>
       <p className="rwd-meta">Minimum order ₹{c.minOrder} · Valid till {c.expiryLabel}</p>
       <a className="btn btn-primary btn-block" href={waLink(c.code)} target="_blank" rel="noopener noreferrer">Order on WhatsApp</a>
       <Link className="btn btn-block" href="/shop">Browse the shop first</Link>
       <form className="rwd-phone" onSubmit={savePhone}>
         <label htmlFor="rwd-phone">Your mobile number (optional)</label>
-        <input id="rwd-phone" inputMode="tel" autoComplete="tel" placeholder="10-digit mobile number" value={phone} onChange={(e) => setPhone(e.target.value)} />
+        <div className={"fld" + (phoneOk(phone) ? " ok" : "")}>
+          <input id="rwd-phone" inputMode="tel" autoComplete="tel" placeholder="10-digit mobile number" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          <span className="fld-tick" aria-hidden="true"><IconCheck strokeWidth={2.4} /></span>
+        </div>
         <label className="rwd-consent">
           <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
           <span>You may send me LOVE CANDLE offers and new scent updates on WhatsApp/SMS.</span>
         </label>
-        <button type="submit" className="btn btn-ink btn-block" disabled={busy || !phone}>{busy ? "Saving…" : "Save my number"}</button>
+        <button type="submit" className={"btn btn-ink btn-block" + (saved ? " added" : "")} disabled={busy || !phone}>{busy ? <><span className="spin" aria-hidden="true" /> Saving…</> : saved ? <><span className="tick-pop"><IconCheck /></span> Saved</> : "Save my number"}</button>
         {phoneMsg && <p className={`msg ${phoneMsg.ok ? "ok" : "err"}`} role="status">{phoneMsg.text}</p>}
         <p className="rwd-meta" style={{ marginTop: 12 }}>Your coupon is yours even without a number. The number is only for offers, and you can ask us to delete it anytime on WhatsApp.</p>
       </form>

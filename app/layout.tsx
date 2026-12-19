@@ -7,6 +7,7 @@ import "@fontsource/cormorant-garamond/latin-500-italic.css";
 import "@fontsource-variable/jost/index.css";
 import "./globals.css";
 import "@/styles/shared.css";
+import "@/styles/micro.css";
 import type { Metadata, Viewport } from "next";
 import { CartProvider } from "@/lib/cart";
 import { WishlistProvider } from "@/lib/wishlist";

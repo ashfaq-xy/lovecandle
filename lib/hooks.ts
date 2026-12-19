@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 /** SSR-safe media query: returns `fallback` on the server and first render. */
 export function useMedia(query: string, fallback = false) {
@@ -11,6 +11,19 @@ export function useMedia(query: string, fallback = false) {
   return useSyncExternalStore(subscribe, () => window.matchMedia(query).matches, () => fallback);
 }
 export const useReducedMotion = () => useMedia("(prefers-reduced-motion: reduce)", false);
+
+/** Brief "Added ✓" confirmation state for add-to-bag buttons. */
+export function useAddedTick(ms = 1500) {
+  const [added, setAdded] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const markAdded = useCallback(() => {
+    setAdded(true);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setAdded(false), ms);
+  }, [ms]);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  return { added, markAdded };
+}
 export const useFinePointer = () => useMedia("(hover: hover) and (pointer: fine)", false);
 
 /** Lock page scroll while an overlay is open. */

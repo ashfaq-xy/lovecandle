@@ -9,16 +9,19 @@ export default function ProductArt({ p, sizes = "(max-width:768px) 80vw, 420px",
   p: Product; sizes?: string; priority?: boolean; fit?: "contain" | "cover"; showNote?: boolean; className?: string;
 }) {
   const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const src = p.images?.[0];
   const ok = !!src && !failed;
+  // Cached images can finish before React attaches onLoad — check on mount too.
+  const imgRef = (el: HTMLImageElement | null) => { if (el && el.complete && el.naturalWidth > 0) setLoaded(true); };
   return (
-    <div className={"pa " + className} data-photo={ok ? "1" : "0"}>
+    <div className={"pa " + className} data-photo={ok ? "1" : "0"} data-loaded={loaded ? "1" : "0"}>
       {ok ? (
         src.startsWith("http") ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={src} alt={displayName(p)} loading={priority ? "eager" : "lazy"} style={{ objectFit: fit }} onError={() => setFailed(true)} />
+          <img ref={imgRef} src={src} alt={displayName(p)} loading={priority ? "eager" : "lazy"} style={{ objectFit: fit }} onLoad={() => setLoaded(true)} onError={() => setFailed(true)} />
         ) : (
-          <Image src={src} alt={displayName(p)} fill sizes={sizes} priority={priority} style={{ objectFit: fit }} onError={() => setFailed(true)} />
+          <Image ref={imgRef} src={src} alt={displayName(p)} fill sizes={sizes} priority={priority} style={{ objectFit: fit }} onLoad={() => setLoaded(true)} onError={() => setFailed(true)} />
         )
       ) : (
         <>

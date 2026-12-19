@@ -3,6 +3,7 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } f
 import { useSearchParams } from "next/navigation";
 import { products, categories, findProduct, searchText, type Product } from "@/lib/products";
 import { Grid } from "./ProductCard";
+import Reveal from "./Reveal";
 import ScentArchive, { type ArchiveHandle } from "./archive/ScentArchive";
 import MobileTrack from "./archive/MobileTrack";
 import DetailSheet from "./archive/DetailSheet";
@@ -100,6 +101,33 @@ export default function ShopClient() {
   }, []);
 
   useEffect(() => setMounted(true), []);
+
+  /* ---------- sliding indicators (view toggle + category chips) ---------- */
+  const segRef = useRef<HTMLDivElement>(null);
+  const [segPill, setSegPill] = useState<{ x: number; w: number } | null>(null);
+  useEffect(() => {
+    const measure = () => {
+      const btn = segRef.current?.querySelector<HTMLElement>('button[aria-pressed="true"]');
+      if (btn) setSegPill({ x: btn.offsetLeft, w: btn.offsetWidth });
+    };
+    measure();
+    const t = setTimeout(measure, 350); // after fonts settle
+    window.addEventListener("resize", measure);
+    return () => { window.removeEventListener("resize", measure); clearTimeout(t); };
+  }, [view, mounted]);
+
+  const chipsRef = useRef<HTMLDivElement>(null);
+  const [chipPill, setChipPill] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  useEffect(() => {
+    const measure = () => {
+      const chip = chipsRef.current?.querySelector<HTMLElement>('.chip[aria-pressed="true"]');
+      if (chip) setChipPill({ x: chip.offsetLeft, y: chip.offsetTop, w: chip.offsetWidth, h: chip.offsetHeight });
+    };
+    measure();
+    const t = setTimeout(measure, 350);
+    window.addEventListener("resize", measure);
+    return () => { window.removeEventListener("resize", measure); clearTimeout(t); };
+  }, [cat, mounted]);
   // Opening straight from a /shop?v=ID link (refresh, shared URL)
   useEffect(() => {
     const id = deepId.current;
@@ -131,14 +159,16 @@ export default function ShopClient() {
           </div>
           <label htmlFor="shop-sort" className="sr-only">Sort candles</label>
           <select id="shop-sort" value={sort} onChange={e => setSort(e.target.value)}>{SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-          <div className="seg" role="group" aria-label="View">
+          <div ref={segRef} className={"seg" + (segPill ? " pill-on" : "")} role="group" aria-label="View">
+            {segPill && <span className="seg-pill" aria-hidden="true" style={{ transform: `translateX(${segPill.x}px)`, width: segPill.w }} />}
             <button type="button" aria-pressed={view === "archive"} onClick={() => setView("archive")}><IconArc /><span>Archive</span></button>
             <button type="button" aria-pressed={view === "grid"} onClick={() => setView("grid")}><IconGrid /><span>Grid</span></button>
           </div>
         </div>
       </div>
       <div className="shop-bar">
-        <div className="shop-chips" role="group" aria-label="Scent family">
+        <div ref={chipsRef} className={"shop-chips" + (chipPill ? " pill-on" : "")} role="group" aria-label="Scent family">
+          {chipPill && <span className="chips-pill" aria-hidden="true" style={{ transform: `translate(${chipPill.x}px, ${chipPill.y}px)`, width: chipPill.w, height: chipPill.h }} />}
           {["All", ...categories].map(c => (
             <button key={c} type="button" className="chip" aria-pressed={cat === c} onClick={() => setCat(c)}>
               {c}{c !== "All" && <sup>{counts[c]}</sup>}
@@ -148,7 +178,11 @@ export default function ShopClient() {
         <p className="shop-count" role="status" aria-live="polite">{list.length === 0 ? "No candles found" : `${list.length} candle${list.length === 1 ? "" : "s"}${cat !== "All" ? ` in ${cat}` : ""}${dq.trim() ? ` matching “${dq.trim()}”` : ""}`}</p>
       </div>
 
-      {!mounted ? <div className="arc-skel" aria-hidden="true" />
+      {!mounted ? (
+          <div className="arc-skel" aria-hidden="true">
+            <span className="shim skel-arch" /><span className="shim skel-arch" /><span className="shim skel-arch" /><span className="shim skel-arch" />
+          </div>
+        )
         : list.length === 0 ? (
           <div className="shop-empty">
             <p className="shop-empty-t">Nothing matches that search.</p>
@@ -156,7 +190,7 @@ export default function ShopClient() {
             <button type="button" className="btn btn-primary" onClick={clear}>Clear filters</button>
           </div>
         )
-        : view === "grid" ? <div className="wrap shop-grid"><Grid list={list} /></div>
+        : view === "grid" ? <Reveal className="wrap shop-grid"><Grid list={list} /></Reveal>
         : phone ? <MobileTrack key={key} ref={arc} list={list} onOpen={openSheet} />
         : <ScentArchive key={key} ref={arc} list={list} sheetOpen={!!sheet} onOpen={openSheet} />}
 

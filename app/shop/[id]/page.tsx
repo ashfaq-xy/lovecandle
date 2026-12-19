@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { products, findProduct, related, money, displayName, familyOf, familyLabel, blurb, longText, specs, inStock, hasDiscount, discountPct, isPlaceholder } from "@/lib/products";
 import ProductGallery from "@/components/ProductGallery";
 import AddToBag from "@/components/AddToBag";
+import StickyOrderBar from "@/components/StickyOrderBar";
 import NotesLadder from "@/components/NotesLadder";
 import { Grid } from "@/components/ProductCard";
 import Reveal from "@/components/Reveal";
@@ -73,6 +74,7 @@ export default function ProductPage({ params }: { params: { id: string } }) {
         <div className="pp-rel-h"><h2 id="rel-h">More scents to explore</h2><Link href="/shop" className="btn btn-sm">Back to the archive</Link></div>
         <Reveal><Grid list={rel} /></Reveal>
       </section>
+      <StickyOrderBar p={p} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
     </div>
   );
