@@ -202,7 +202,11 @@
   {
     "id": "LC-009",
     "name": "Jar Candle",
-    "images": [],
+    "images": [
+      "/products/jar-candle-1.jpg",
+      "/products/jar-candle-2.jpg",
+      "/products/jar-candle-3.jpg"
+    ],
     "price": 350,
     "originalPrice": null,
     "short": "Our premium jar candle — a long, even burn with a room-filling fragrance.",
