@@ -17,7 +17,7 @@ export default function ProductCard({ p, i = 0, priority = false }: { p: Product
       </div>
       <div className="pc-b">
         <p className="pc-f" style={{ color: f.deep }}>{familyLabel(p)}</p>
-        <h3><Link href={`/shop/${p.id}`}>{displayName(p)}</Link></h3>
+        <h2><Link href={`/shop/${p.id}`}>{displayName(p)}</Link></h2>
         <p className="pc-p"><strong className={p.price == null ? "muted" : ""}>{money(p.price)}</strong>{hasDiscount(p) && <><s>{money(p.originalPrice)}</s><em>{discountPct(p)}% off</em></>}</p>
       </div>
       <QuickAdd p={p} />
