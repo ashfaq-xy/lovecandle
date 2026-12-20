@@ -61,3 +61,12 @@ CREATE TABLE IF NOT EXISTS admin_login_attempts (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_admin_login_ip_time ON admin_login_attempts (ip, created_at DESC);
+
+-- Verified online payments (created automatically by the app on first use):
+-- one row per Razorpay payment, so a replayed verify cannot double-confirm.
+CREATE TABLE IF NOT EXISTS payments (
+  payment_id   TEXT PRIMARY KEY,
+  order_id     TEXT NOT NULL,
+  amount_paise INTEGER NOT NULL,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);

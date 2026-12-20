@@ -1,6 +1,7 @@
 import { bad, json, clientIp, rateLimited, recordHit } from "@/lib/loyalty/http";
 import { priceOrder, PricingError } from "@/lib/payments/pricing";
 import { fetchRazorpayOrder, razorpayConfigured, verifyPaymentSignature } from "@/lib/payments/razorpay";
+import { recordVerifiedPayment } from "@/lib/payments/payment-record";
 import { redeemCoupon } from "@/lib/loyalty/service";
 
 export const dynamic = "force-dynamic";
@@ -27,6 +28,24 @@ export async function POST(req: Request) {
     if (!order || order.amount !== p.amountPaise || order.currency !== "INR") {
       console.error("[payments] amount mismatch", { orderId, expected: p.amountPaise, got: order?.amount });
       return bad("The paid amount does not match this order. Please message us on WhatsApp with your payment ID and we will sort it out.", 400);
+    }
+    // Record the payment once: a replayed verify returns the same success
+    // without redeeming the coupon a second time.
+    const recorded = await recordVerifiedPayment(paymentId, orderId, p.amountPaise);
+    if (recorded === "duplicate") {
+      return json({
+        ok: true,
+        alreadyVerified: true,
+        paymentId,
+        orderId,
+        subtotal: p.subtotal,
+        discount: p.discount,
+        paymentFee: p.paymentFee,
+        total: p.total,
+        coupon: p.coupon,
+        couponRedeemed: false,
+        lines: p.lines,
+      });
     }
     let couponRedeemed = false;
     if (p.coupon) {
