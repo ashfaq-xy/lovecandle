@@ -10,13 +10,14 @@ import MaskLines from "@/components/home/MaskLines";
 import Reveal from "@/components/Reveal";
 import { Grid } from "@/components/ProductCard";
 import { families } from "@/data/families";
-import { products } from "@/lib/products";
+import { getProducts } from "@/lib/products-server";
 import "@/styles/product.css";
 import "@/styles/home.css";
 
 export const metadata = { title: { absolute: "LOVE CANDLE — Light up your little moments" }, description: "Scented candles and thoughtful gifting. Explore the LOVE CANDLE Scent Archive: floral, sweet & gourmand, fresh & clean, woody & warm, romantic and relaxing." };
 
-export default function Home() {
+export default async function Home() {
+  const products = await getProducts();
   const featured = products.filter(p => p.featured).slice(0, 4);
   const show = featured.length ? featured : products.slice(0, 4);
   return (

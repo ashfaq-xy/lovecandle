@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { products, findProduct, related, money, displayName, familyOf, familyLabel, blurb, longText, specs, inStock, hasDiscount, discountPct, isPlaceholder } from "@/lib/products";
+import { findProduct, relatedIn, money, displayName, familyOf, familyLabel, blurb, longText, specs, inStock, hasDiscount, discountPct, isPlaceholder } from "@/lib/products";
+import { getProducts } from "@/lib/products-server";
 import ProductGallery from "@/components/ProductGallery";
 import AddToBag from "@/components/AddToBag";
 import StickyOrderBar from "@/components/StickyOrderBar";
@@ -11,7 +12,7 @@ import Reveal from "@/components/Reveal";
 import { careTips, showPlaceholders } from "@/data/content";
 import "@/styles/product.css";
 
-export const generateStaticParams = () => products.map(p => ({ id: p.id }));
+// Rendered per request so admin price changes show immediately.
 export function generateMetadata({ params }: { params: { id: string } }): Metadata {
   const p = findProduct(params.id);
   if (!p) return { title: "Candle not found" };
@@ -20,13 +21,14 @@ export function generateMetadata({ params }: { params: { id: string } }): Metada
   return { title, description, alternates: { canonical: `/shop/${p.id}` }, openGraph: { title, description, images: p.images?.[0] ? [{ url: p.images[0] }] : [{ url: "/og.jpg" }] } };
 }
 
-export default function ProductPage({ params }: { params: { id: string } }) {
-  const p = findProduct(params.id);
+export default async function ProductPage({ params }: { params: { id: string } }) {
+  const catalogue = await getProducts();
+  const p = catalogue.find((x) => x.id === params.id);
   if (!p) notFound();
   const f = familyOf(p);
   const sp = specs(p);
   const txt = longText(p);
-  const rel = related(p, 4);
+  const rel = relatedIn(catalogue, p, 4);
   const ld = {
     "@context": "https://schema.org", "@type": "Product", name: displayName(p), sku: p.id, category: p.category, description: blurb(p),
     ...(p.images?.length ? { image: p.images } : {}),

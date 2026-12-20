@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode } from "react";
-import { findProduct, inStock, displayName } from "@/lib/products";
+import { inStock, displayName } from "@/lib/products";
+import { useProducts } from "@/lib/products-context";
 
 type Item = { id: string; q: number };
 type Toast = { key: number; text: string; kind: "ok" | "error"; bag?: boolean };
@@ -29,6 +30,7 @@ export const MAX_QTY = 20;
 const KEY = "lc-cart"; // unchanged: existing visitors keep their bag
 
 export function CartProvider({ children }: { children: ReactNode }) {
+  const { find: findProduct } = useProducts();
   const [items, setItems] = useState<Item[]>([]);
   const [open, setOpen] = useState(false);
   const [ready, setReady] = useState(false);

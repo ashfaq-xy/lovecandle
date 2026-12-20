@@ -1,7 +1,8 @@
 "use client";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { products, categories, findProduct, searchText, type Product } from "@/lib/products";
+import { categories, searchText, type Product } from "@/lib/products";
+import { useProducts } from "@/lib/products-context";
 import { Grid } from "./ProductCard";
 import Reveal from "./Reveal";
 import ScentArchive, { type ArchiveHandle } from "./archive/ScentArchive";
@@ -24,6 +25,7 @@ function sortList(a: Product[], sort: string) {
 }
 
 export default function ShopClient() {
+  const { products, find: findProduct } = useProducts();
   const sp = useSearchParams();
   const phone = useMedia("(max-width: 767px)", false);
   const [mounted, setMounted] = useState(false);

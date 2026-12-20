@@ -11,6 +11,8 @@ import "@/styles/micro.css";
 import type { Metadata, Viewport } from "next";
 import { CartProvider } from "@/lib/cart";
 import { WishlistProvider } from "@/lib/wishlist";
+import { ProductsProvider } from "@/lib/products-context";
+import { getProducts } from "@/lib/products-server";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import CartDrawer from "@/components/CartDrawer";
@@ -27,10 +29,16 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#F3EEE3" };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+// Prices can change from the admin at any time, so pages render per request
+// with the merged catalogue (JSON + admin overrides) instead of build-time data.
+export const dynamic = "force-dynamic";
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const catalogue = await getProducts();
   return (
     <html lang="en">
       <body>
+        <ProductsProvider products={catalogue}>
         <CartProvider>
           <WishlistProvider>
             <a href="#main" className="skip">Skip to content</a>
@@ -44,6 +52,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </a></aside>
           </WishlistProvider>
         </CartProvider>
+        </ProductsProvider>
       </body>
     </html>
   );

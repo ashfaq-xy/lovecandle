@@ -40,3 +40,24 @@ CREATE TABLE IF NOT EXISTS admin_audit_log (
 
 CREATE INDEX IF NOT EXISTS idx_qr_scanned ON qr_codes (scanned_at DESC);
 CREATE INDEX IF NOT EXISTS idx_customers_phone ON customers (phone);
+
+-- Admin price/stock overrides (created automatically by the app on first use;
+-- kept here for reference). The catalogue stays in data/products.json.
+CREATE TABLE IF NOT EXISTS product_overrides (
+  product_id     TEXT PRIMARY KEY,
+  price          NUMERIC NULL,
+  original_price NUMERIC NULL,
+  stock          TEXT NULL,
+  updated_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Admin login lockout (created automatically by the app on first use):
+-- 5 failed logins from one IP within 15 minutes blocks that IP until the
+-- failures age out of the window.
+CREATE TABLE IF NOT EXISTS admin_login_attempts (
+  id         BIGSERIAL PRIMARY KEY,
+  ip         TEXT NOT NULL,
+  success    BOOLEAN NOT NULL DEFAULT false,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_admin_login_ip_time ON admin_login_attempts (ip, created_at DESC);

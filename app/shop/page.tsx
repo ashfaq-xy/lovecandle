@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import ShopClient from "@/components/ShopClient";
 import { Grid } from "@/components/ProductCard";
-import { products, displayName } from "@/lib/products";
+import { displayName } from "@/lib/products";
+import { getProducts } from "@/lib/products-server";
 import "@/styles/product.css";
 import "@/styles/loyalty.css";
 import ManualCodeEntry from "@/components/ManualCodeEntry";
@@ -11,7 +12,8 @@ export const metadata = {
   description: "Browse every LOVE CANDLE scented candle in the Scent Archive, filed by scent family: floral, sweet & gourmand, fresh & clean, woody & warm, romantic and relaxing.",
 };
 
-export default function Shop() {
+export default async function Shop() {
+  const products = await getProducts();
   const ld = {
     "@context": "https://schema.org", "@type": "ItemList", name: "LOVE CANDLE — The Scent Archive",
     itemListElement: products.map((p, i) => ({ "@type": "ListItem", position: i + 1, name: displayName(p), url: `/shop/${p.id}` })),

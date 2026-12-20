@@ -31,6 +31,8 @@ export function rateLimited(key: string, maxHits = 30, maxFails = 8): boolean {
 }
 export function recordHit(key: string) { bucket(key).hits.push(Date.now()); }
 export function recordFail(key: string) { bucket(key).fails.push(Date.now()); }
+/** Forget recorded failures (e.g. after a successful admin login). */
+export function clearFails(key: string) { bucket(key).fails = []; }
 
 export const validCodeFormat = (code: unknown): code is string =>
   typeof code === "string" && /^[A-Za-z0-9-]{6,24}$/.test(code.trim());

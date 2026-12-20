@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import PricesSection from "./PricesSection";
 
 type Msg = { ok: boolean; text: string } | null;
 interface Dash {
@@ -150,6 +151,8 @@ export function Dashboard() {
       ) : loadErr ? (
         <p className="msg err" role="alert">Could not load the stats. <button type="button" className="link-btn" onClick={load}>Try again</button></p>
       ) : <p className="lede">Loading stats…</p>}
+
+      <PricesSection />
 
       <section className="adm-sec">
         <h2>Create new cards</h2>

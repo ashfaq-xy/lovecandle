@@ -1,11 +1,13 @@
 "use client";
 import Link from "next/link";
 import { useWishlist } from "@/lib/wishlist";
-import { findProduct, type Product } from "@/lib/products";
+import { type Product } from "@/lib/products";
+import { useProducts } from "@/lib/products-context";
 import { Grid } from "./ProductCard";
 import CandleArt from "./CandleArt";
 
 export default function WishlistView() {
+  const { find: findProduct } = useProducts();
   const { ids } = useWishlist();
   const list = ids.map(findProduct).filter((p): p is Product => !!p);
   if (!list.length) return (
