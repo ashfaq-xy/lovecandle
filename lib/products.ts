@@ -29,7 +29,12 @@ export type Product = {
 };
 
 export const products = raw as unknown as Product[];
-export const categories = families.map(f => f.name);
+export const familyCount = (name: string) => products.filter(p => p.category === name).length;
+// Only families that actually have candles are shown as cards, chips or
+// filters. A family with no products (e.g. Relaxing today) stays defined in
+// data/families.ts and reappears automatically once a product uses it.
+export const activeFamilies = families.filter(f => familyCount(f.name) > 0);
+export const categories = activeFamilies.map(f => f.name);
 
 export const money = (p: number | null) =>
   p == null ? "Price coming soon" : "₹" + (Number.isInteger(p) ? p.toLocaleString("en-IN") : p.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));

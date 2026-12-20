@@ -80,7 +80,7 @@
 .st-art-2~.st-txt,.st-2 .st-txt{position:relative}
 
 /* gifting */
-.gift{position:relative;padding:clamp(72px,10vw,140px) 0;background:var(--bg)}
+.gift{position:relative;padding:clamp(72px,10vw,140px) 0;background:var(--bg);overflow:hidden}
 .gift-in{display:grid;grid-template-columns:.9fr 1.1fr;gap:clamp(28px,6vw,100px);align-items:center}
 .gift-art{position:relative;aspect-ratio:4/5;width:min(100%,460px);margin-inline:auto}
 .gift-art .arch-in{background:linear-gradient(180deg,rgba(255,255,255,.55),#EFB7C5)}
@@ -129,6 +129,7 @@ dl.contact dt{color:var(--soft)}dl.contact dd{margin:0}dl.contact a{text-decorat
   .hero h1{font-size:clamp(3.4rem,17vw,6.4rem)}
   .hero-cap{display:none}
   .st-in,.gift-in,.about-in,.news-in{grid-template-columns:1fr}
+  .gift-bow{right:-6%;width:68%}
   .st-in.rev .st-art{order:0}
   .st{min-height:auto}.st-art{width:min(86%,420px)}
   .occ a{grid-template-columns:1fr auto}.occ-l{display:none}

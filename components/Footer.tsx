@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { site } from "@/data/config";
-import { families } from "@/data/families";
+import { activeFamilies } from "@/lib/products";
 
 export default function Footer() {
   return (
@@ -23,7 +23,7 @@ export default function Footer() {
         </nav>
         <nav aria-label="Scent families" className="ftr-col">
           <h2>Scent families</h2>
-          <ul>{families.map(f => <li key={f.slug}><Link href={`/shop?cat=${encodeURIComponent(f.name)}`}>{f.name}</Link></li>)}</ul>
+          <ul>{activeFamilies.map(f => <li key={f.slug}><Link href={`/shop?cat=${encodeURIComponent(f.name)}`}>{f.name}</Link></li>)}</ul>
         </nav>
         <nav aria-label="Help" className="ftr-col">
           <h2>Help</h2>
