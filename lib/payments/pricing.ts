@@ -57,9 +57,9 @@ export async function priceOrder(rawItems: unknown, rawCoupon?: unknown): Promis
   const couponCode = typeof rawCoupon === "string" ? rawCoupon.trim().toUpperCase() : "";
   if (couponCode) {
     const r = await verifyCoupon(couponCode);
-    if (r.status === "not_found") throw new PricingError("This coupon code was not found. Please check the code (it starts with LOVE) and try again.");
-    if (r.status === "redeemed") throw new PricingError("This coupon has already been used.");
-    if (r.status === "expired") throw new PricingError("This coupon has expired.");
+    // One generic message for every invalid state, so the quote endpoint
+    // cannot be used to probe whether a guessed code exists or was used.
+    if (r.status !== "valid") throw new PricingError("This coupon code is not valid. Please check the code and try again.");
     if (subtotal < r.coupon.minOrder) {
       throw new PricingError(`This coupon needs a minimum order of ₹${r.coupon.minOrder}. Your bag total is ₹${subtotal} — add ₹${r.coupon.minOrder - subtotal} more to use it.`);
     }

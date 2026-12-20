@@ -5,9 +5,19 @@ export const json = (data: unknown, status = 200) => NextResponse.json(data, { s
 export const bad = (message: string, status = 400) => json({ ok: false, message }, status);
 
 export function clientIp(req: Request): string {
+  // Prefer x-real-ip: Vercel sets it to the real client IP (identical to
+  // x-forwarded-for, which Vercel overwrites to prevent spoofing). Fall back
+  // to the LAST x-forwarded-for entry — the one appended by the nearest
+  // trusted proxy — never the first, which a client can spoof to rotate
+  // rate-limit buckets.
+  const realIp = req.headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp;
   const xff = req.headers.get("x-forwarded-for");
-  if (xff) return xff.split(",")[0].trim();
-  return req.headers.get("x-real-ip") || "unknown";
+  if (xff) {
+    const parts = xff.split(",").map((s) => s.trim()).filter(Boolean);
+    if (parts.length) return parts[parts.length - 1];
+  }
+  return "unknown";
 }
 
 // Small in-memory rate limiter (per server instance; fine for this scale).

@@ -1,1 +1,33 @@
-export default {};
+/** Security headers for every route.
+ * A full script/style CSP is deliberately deferred: Next.js inline scripts
+ * and Razorpay Checkout (checkout.js + bank/UPI pages inside its iframe)
+ * need a nonce-based policy and browser testing to avoid silently breaking
+ * payments. The directives below block framing/clickjacking and common
+ * content-sniffing/referrer leaks without touching checkout. */
+const baseHeaders = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+  { key: "X-Frame-Options", value: "DENY" },
+  {
+    key: "Content-Security-Policy",
+    value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'",
+  },
+];
+
+const adminHeaders = [
+  ...baseHeaders.filter((h) => h.key !== "Referrer-Policy"),
+  { key: "Referrer-Policy", value: "no-referrer" },
+  { key: "X-Robots-Tag", value: "noindex, nofollow" },
+];
+
+export default {
+  async headers() {
+    // Admin rules come last so their stricter values win on those paths.
+    return [
+      { source: "/:path*", headers: baseHeaders },
+      { source: "/admin", headers: adminHeaders },
+      { source: "/api/admin/:path*", headers: adminHeaders },
+    ];
+  },
+};
