@@ -62,8 +62,11 @@ export const specs = (p: Product): [string, string][] =>
 
 export const findProduct = (id: string) => products.find(p => p.id === id);
 export function related(p: Product, n = 4): Product[] {
-  const same = products.filter(x => x.id !== p.id && x.category === p.category);
-  const rest = products.filter(x => x.id !== p.id && x.category !== p.category);
+  return relatedIn(products, p, n);
+}
+export function relatedIn(list: Product[], p: Product, n = 4): Product[] {
+  const same = list.filter(x => x.id !== p.id && x.category === p.category);
+  const rest = list.filter(x => x.id !== p.id && x.category !== p.category);
   return [...same, ...rest].slice(0, n);
 }
 export const searchText = (p: Product) =>

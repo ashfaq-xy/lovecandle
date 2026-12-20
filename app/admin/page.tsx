@@ -10,8 +10,8 @@ export default function AdminPage() {
   return (
     <div className="adm fade">
       <p className="eyebrow">LOVE CANDLE</p>
-      <h1>QR Loyalty Admin</h1>
-      {authed ? <Dashboard /> : <><p className="lede" style={{ marginBottom: 8 }}>Sign in to create cards and check coupons.</p><LoginForm /></>}
+      <h1>LOVE CANDLE Admin</h1>
+      {authed ? <Dashboard /> : <><p className="lede" style={{ marginBottom: 8 }}>Sign in to manage prices, create cards and check coupons.</p><LoginForm /></>}
     </div>
   );
 }

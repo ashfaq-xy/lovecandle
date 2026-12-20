@@ -40,4 +40,11 @@
 .adm-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
 .adm-warn{color:#8a2338;font-size:.88rem;margin-top:10px}
 .adm-sec .msg{margin-top:12px}
-@media (max-width:560px){.adm-sec{padding:16px}.adm-row .btn{flex:1 1 auto}}
+.adm-price-row{border-top:1px solid var(--line);padding:14px 0}
+.adm-price-row:first-child{border-top:none;padding-top:4px}
+.adm-price-name{color:var(--ink);font-weight:600;margin-bottom:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.adm-price-name span{color:var(--soft);font-weight:400;font-size:.85rem}
+.adm-price-fields{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.adm-price-fields>div{flex:1 1 140px}
+.adm-price-row .msg{margin-top:10px}
+@media (max-width:560px){.adm-sec{padding:16px}.adm-row .btn{flex:1 1 auto}.adm-price-fields .btn{flex:1 1 100%}}

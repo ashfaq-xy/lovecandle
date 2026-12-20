@@ -1,5 +1,6 @@
 import "server-only";
-import { findProduct, displayName, inStock } from "@/lib/products";
+import { displayName, inStock } from "@/lib/products";
+import { getProducts } from "@/lib/products-server";
 import { verifyCoupon } from "@/lib/loyalty/service";
 
 // Server-side pricing for online payment. The amount is always computed here
@@ -33,6 +34,7 @@ export async function priceOrder(rawItems: unknown, rawCoupon?: unknown): Promis
   if (!Array.isArray(rawItems) || rawItems.length === 0 || rawItems.length > 50) {
     throw new PricingError("Your bag is empty. Please add a candle first.");
   }
+  const catalogue = await getProducts(); // includes admin price overrides
   const lines: PricedLine[] = [];
   const seen = new Set<string>();
   for (const raw of rawItems) {
@@ -42,7 +44,7 @@ export async function priceOrder(rawItems: unknown, rawCoupon?: unknown): Promis
       throw new PricingError("Something in your bag looks wrong. Please refresh the page and try again.");
     }
     seen.add(id);
-    const p = findProduct(id);
+    const p = catalogue.find((x) => x.id === id);
     if (!p) throw new PricingError("One item in your bag is no longer available. Please refresh the page and try again.");
     if (!inStock(p)) throw new PricingError(`${displayName(p)} is currently out of stock. Please remove it and try again.`);
     if (p.price == null) throw new PricingError(`${displayName(p)} does not have an online price yet. Please order it on WhatsApp so we can confirm the price with you.`);

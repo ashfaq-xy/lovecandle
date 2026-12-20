@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useCart } from "@/lib/cart";
-import { findProduct, money, displayName, type Product } from "@/lib/products";
+import { money, displayName, type Product } from "@/lib/products";
+import { useProducts } from "@/lib/products-context";
 import { wa } from "@/data/config";
 import { IconClose, IconMinus, IconPlus } from "./Icons";
 import ProductArt from "./ProductArt";
@@ -10,6 +11,7 @@ import PayOnline, { type PaidOrder } from "./PayOnline";
 import { useFocusTrap, useScrollLock } from "@/lib/hooks";
 
 export default function CartDrawer() {
+  const { find: findProduct } = useProducts();
   const { open, setOpen, items, change, remove, clear, count } = useCart();
   const [payConfigured, setPayConfigured] = useState<boolean | null>(null);
   const [paid, setPaid] = useState<PaidOrder | null>(null);
