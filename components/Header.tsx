@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useCart } from "@/lib/cart";
 import { useWishlist } from "@/lib/wishlist";
 import { site } from "@/data/config";
-import { families } from "@/data/families";
+import { activeFamilies } from "@/lib/products";
 import { IconBag, IconClose, IconHeart, IconMenu, IconSearch } from "./Icons";
 import { useFocusTrap, useReducedMotion, useScrollLock } from "@/lib/hooks";
 
@@ -114,7 +114,7 @@ export default function Header() {
           <input id="hdr-q" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Search by name or scent family" autoComplete="off" />
           <button type="submit" className="btn btn-primary">Search</button>
           <button type="button" className="icon-btn" onClick={() => setSearch(false)} aria-label="Close search"><IconClose /></button>
-          <div className="sr-chips">{families.map(f => <Link key={f.slug} href={`/shop?cat=${encodeURIComponent(f.name)}`} className="chip" onClick={() => setSearch(false)}>{f.name}</Link>)}</div>
+          <div className="sr-chips">{activeFamilies.map(f => <Link key={f.slug} href={`/shop?cat=${encodeURIComponent(f.name)}`} className="chip" onClick={() => setSearch(false)}>{f.name}</Link>)}</div>
         </form>
       </div>
     </>

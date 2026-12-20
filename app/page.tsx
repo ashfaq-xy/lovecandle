@@ -9,12 +9,15 @@ import FamilyTile from "@/components/home/FamilyTile";
 import MaskLines from "@/components/home/MaskLines";
 import Reveal from "@/components/Reveal";
 import { Grid } from "@/components/ProductCard";
-import { families } from "@/data/families";
+import { activeFamilies } from "@/lib/products";
 import { getProducts } from "@/lib/products-server";
 import "@/styles/product.css";
 import "@/styles/home.css";
 
-export const metadata = { title: { absolute: "LOVE CANDLE — Light up your little moments" }, description: "Scented candles and thoughtful gifting. Explore the LOVE CANDLE Scent Archive: floral, sweet & gourmand, fresh & clean, woody & warm, romantic and relaxing." };
+export const metadata = { title: { absolute: "LOVE CANDLE — Light up your little moments" }, description: "Scented candles and thoughtful gifting. Explore the LOVE CANDLE Scent Archive by scent family." };
+
+const COUNT_WORDS = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight"];
+const familyCountWord = COUNT_WORDS[activeFamilies.length] ?? String(activeFamilies.length);
 
 export default async function Home() {
   const products = await getProducts();
@@ -32,9 +35,9 @@ export default async function Home() {
         <Reveal className="wrap">
           <div className="sec-h">
             <h2 id="fam-h"><MaskLines lines={["Find a scent", "that feels like you"]} /></h2>
-            <p className="lede rv-i" style={{ ["--i" as any]: 3 }}>Six families, from soft florals to slow, woody evenings. Pick a mood and the archive does the rest.</p>
+            <p className="lede rv-i" style={{ ["--i" as any]: 3 }}>{familyCountWord} families, from soft florals to slow, woody evenings. Pick a mood and the archive does the rest.</p>
           </div>
-          <div className="fam-grid">{families.map((f, i) => <FamilyTile key={f.slug} f={f} i={i + 2} />)}</div>
+          <div className="fam-grid">{activeFamilies.map((f, i) => <FamilyTile key={f.slug} f={f} i={i + 2} />)}</div>
         </Reveal>
       </section>
 

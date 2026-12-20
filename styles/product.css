@@ -73,3 +73,5 @@
 .fam h3,.fam h2{font-size:clamp(1.9rem,2.8vw,2.6rem);line-height:1.02;color:var(--ink);margin-top:auto;padding-top:80px;font-weight:400}
 .fam p{color:var(--dp);font-size:.95rem;max-width:26ch;margin-top:8px}
 .fam small{display:block;margin-top:14px;font-size:.82rem;font-weight:500;letter-spacing:.03em}
+@media(max-width:900px){.fam{min-height:220px}.fam h3,.fam h2{padding-top:64px}}
+@media(max-width:560px){.fam{min-height:0;padding:22px}.fam h3,.fam h2{padding-top:52px;font-size:1.8rem}.fam-g svg{width:52px}.fam p{margin-top:6px}.fam small{margin-top:10px}}
