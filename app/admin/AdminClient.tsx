@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import PricesSection from "./PricesSection";
 import OrdersSection from "./OrdersSection";
+import TwoFactorSection from "./TwoFactorSection";
 
 type Msg = { ok: boolean; text: string } | null;
 interface Dash {
@@ -30,6 +31,8 @@ export function LoginForm() {
   const [pw, setPw] = useState(""); const [busy, setBusy] = useState(false); const [m, setM] = useState<Msg>(null);
   const [captcha, setCaptcha] = useState<{ question: string; token: string } | null>(null);
   const [captchaAnswer, setCaptchaAnswer] = useState("");
+  const [twoFactorRequired, setTwoFactorRequired] = useState(false);
+  const [twoFactorCode, setTwoFactorCode] = useState("");
   const loadCaptcha = async () => {
     try {
       const r = await fetch("/api/admin/login/captcha");
@@ -43,8 +46,10 @@ export function LoginForm() {
       password: pw,
       captchaToken: captcha?.token,
       captchaAnswer: captchaAnswer.trim(),
+      twoFactorCode: twoFactorCode.trim(),
     });
     if (j.ok) { router.refresh(); return; }
+    if (j.twoFactorRequired) setTwoFactorRequired(true);
     setM({ ok: false, text: j.message || "Sign-in failed." });
     if (j.captchaRequired) await loadCaptcha();
     setBusy(false);
@@ -69,7 +74,24 @@ export function LoginForm() {
           />
         </>
       )}
-      <button className="btn btn-primary btn-block" style={{ marginTop: 16 }} disabled={busy || !pw || (!!captcha && !captchaAnswer.trim())}>{busy ? "Signing in…" : "Sign in"}</button>
+      {twoFactorRequired && (
+        <>
+          <label htmlFor="adm-2fa" style={{ marginTop: 16, display: "block" }}>
+            Authenticator code
+          </label>
+          <input
+            id="adm-2fa"
+            type="text"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            placeholder="6-digit code, or a recovery code"
+            value={twoFactorCode}
+            onChange={(e) => setTwoFactorCode(e.target.value)}
+            autoFocus
+          />
+        </>
+      )}
+      <button className="btn btn-primary btn-block" style={{ marginTop: 16 }} disabled={busy || !pw || (!!captcha && !captchaAnswer.trim()) || (twoFactorRequired && !twoFactorCode.trim())}>{busy ? "Signing in…" : "Sign in"}</button>
       {m && <p className="msg err" role="alert">{m.text}</p>}
     </form>
   );
@@ -183,6 +205,8 @@ export function Dashboard() {
       ) : loadErr ? (
         <p className="msg err" role="alert">Could not load the stats. <button type="button" className="link-btn" onClick={load}>Try again</button></p>
       ) : <p className="lede">Loading stats…</p>}
+
+      <TwoFactorSection />
 
       <PricesSection />
       <OrdersSection />

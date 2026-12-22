@@ -12,6 +12,7 @@ import {
   takeLoginToken,
   verifyCaptcha,
 } from "@/lib/loyalty/login-guard";
+import { twoFactorStatus, verifyTwoFactorCode } from "@/lib/loyalty/two-factor";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +43,7 @@ export async function POST(req: Request) {
 
   const expected = process.env.ADMIN_PASSWORD;
   if (!expected) return bad("Admin sign-in is not configured.", 500);
-  let body: { password?: unknown; captchaToken?: unknown; captchaAnswer?: unknown };
+  let body: { password?: unknown; captchaToken?: unknown; captchaAnswer?: unknown; twoFactorCode?: unknown };
   try { body = await req.json(); } catch { return bad("Invalid request"); }
 
   // 2) Atomic attempt gate: claims the single in-flight slot for this
@@ -80,6 +81,43 @@ export async function POST(req: Request) {
       },
       401
     );
+  }
+
+  // 4) Two-factor code, only once the admin has enrolled and confirmed
+  //    it. Until then sign-in stays password-only, so a half-finished
+  //    setup can never lock the admin out. A missing code is a prompt,
+  //    not a failure; a wrong code counts as a failure and gets the
+  //    same backoff/CAPTCHA treatment as a wrong password.
+  const twoFactor = await twoFactorStatus();
+  if (twoFactor.enabled) {
+    const code = typeof body.twoFactorCode === "string" ? body.twoFactorCode.trim() : "";
+    if (!code) {
+      await releaseLoginAttempt(ip);
+      return json(
+        {
+          ok: false,
+          twoFactorRequired: true,
+          message: "Enter the 6-digit code from your authenticator app (or a recovery code).",
+          captchaRequired: state.captchaRequired,
+        },
+        401
+      );
+    }
+    // "not-enabled" here means the check itself could not run (database
+    // outage) — fall back to password-only rather than lock the admin out.
+    if ((await verifyTwoFactorCode(code)) === "bad") {
+      const next = await recordGuardFailure(ip);
+      return json(
+        {
+          ok: false,
+          twoFactorRequired: true,
+          message: "That code did not match. Please enter the current code from your authenticator app.",
+          retryAfter: next.retryAfter,
+          captchaRequired: next.captchaRequired,
+        },
+        401
+      );
+    }
   }
 
   await recordGuardSuccess(ip);
