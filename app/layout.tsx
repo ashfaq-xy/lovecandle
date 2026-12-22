@@ -18,6 +18,7 @@ import Footer from "@/components/Footer";
 import CartDrawer from "@/components/CartDrawer";
 import Toast from "@/components/Toast";
 import ChristmasBanner from "@/components/ChristmasBanner";
+import PostHogProvider from "@/components/PostHogProvider";
 import { wa } from "@/data/config";
 
 const base = (process.env.NEXT_PUBLIC_SITE_URL || "https://lovecandle.vercel.app").replace(/\/$/, "");
@@ -39,6 +40,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="en">
       <body>
+        <PostHogProvider>
         <ProductsProvider products={catalogue}>
         <CartProvider>
           <WishlistProvider>
@@ -55,6 +57,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </WishlistProvider>
         </CartProvider>
         </ProductsProvider>
+        </PostHogProvider>
       </body>
     </html>
   );

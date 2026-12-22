@@ -33,11 +33,11 @@ export function middleware(req: NextRequest) {
     const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
     const csp = [
       "default-src 'self'",
-      `script-src 'self' 'nonce-${nonce}' https://checkout.razorpay.com`,
+      `script-src 'self' 'nonce-${nonce}' https://checkout.razorpay.com https://*.posthog.com`,
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https:",
       "font-src 'self' data:",
-      "connect-src 'self' https://*.razorpay.com",
+      "connect-src 'self' https://*.razorpay.com https://*.posthog.com",
       "frame-src https://*.razorpay.com https://checkout.razorpay.com",
       "object-src 'none'",
       "base-uri 'self'",

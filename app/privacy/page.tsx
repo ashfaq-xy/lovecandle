@@ -11,7 +11,7 @@ export default function Privacy() {
       eyebrow="Privacy Policy"
       title="Your information stays yours."
       lede="We collect only what we need to make, deliver and support your order — and we never sell it."
-      updated="18 December 2026"
+      updated="22 December 2026"
       sections={[
         {
           h: "What we collect",
@@ -38,9 +38,9 @@ export default function Privacy() {
           ],
         },
         {
-          h: "Cookies",
+          h: "Cookies and analytics",
           body: [
-            "This website uses only the minimal browser storage needed for your shopping bag, wishlist and reward coupons to work. We do not use advertising trackers.",
+            "This website uses the minimal browser storage needed for your shopping bag, wishlist and reward coupons to work. We also use PostHog, a privacy-focused analytics service, to understand how visitors use the site — for example which pages are viewed, which products attract interest, and where visitors drop off before ordering. PostHog records anonymous usage events such as page views and clicks, together with general device and browser information; it does not record your screen, and we do not use it to identify you or to build advertising profiles. We use this information only to improve the website and our product range, and we do not sell it. If you prefer not to be included, you can block analytics cookies in your browser settings, use a private browsing window, or write to us and we will help you opt out.",
           ],
         },
         {
