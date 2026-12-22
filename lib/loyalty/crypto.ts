@@ -30,6 +30,19 @@ const secretFor = (name: "CLAIM_SECRET" | "ADMIN_SECRET" | "CAPTCHA_SECRET") => 
   return "dev-only-claim-secret-change-me";
 };
 
+/** AES-256 keys for encrypting the admin 2FA secret at rest, newest
+ *  first. Encryption uses the first key (ADMIN_SECRET when set, else
+ *  CLAIM_SECRET); decryption tries every key, so setting ADMIN_SECRET
+ *  later never makes an enrolled 2FA secret unreadable. */
+export function twoFactorEncryptionKeys(): Buffer[] {
+  const derive = (s: string) => createHash("sha256").update(`lc-admin-2fa:${s}`).digest();
+  const keys: Buffer[] = [];
+  const admin = process.env.ADMIN_SECRET;
+  if (admin && admin.length >= 32) keys.push(derive(admin));
+  keys.push(derive(secretFor("CLAIM_SECRET")));
+  return keys.filter((k, i) => keys.findIndex((x) => x.equals(k)) === i);
+}
+
 const sign = (payload: string) => createHmac("sha256", secretFor("CLAIM_SECRET")).update(payload).digest("hex");
 const signAdmin = (payload: string) => createHmac("sha256", secretFor("ADMIN_SECRET")).update(payload).digest("hex");
 export const signCaptcha = (payload: string) => createHmac("sha256", secretFor("CAPTCHA_SECRET")).update(payload).digest("hex");
