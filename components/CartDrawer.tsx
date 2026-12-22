@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCart } from "@/lib/cart";
 import { money, displayName, type Product } from "@/lib/products";
 import { useProducts } from "@/lib/products-context";
@@ -16,6 +17,7 @@ export default function CartDrawer() {
   const [payConfigured, setPayConfigured] = useState<boolean | null>(null);
   const [paid, setPaid] = useState<PaidOrder | null>(null);
   const ref = useRef<HTMLElement>(null);
+  const router = useRouter();
 
   useEffect(() => {
     if (!open || payConfigured !== null) return;
@@ -36,9 +38,15 @@ export default function CartDrawer() {
 
   const lines = rows.map(r => `• ${displayName(r.p)} (${r.p.id}) × ${r.q}${r.p.price != null ? " – " + money(r.p.price * r.q) : ""}`);
   const msg = `Hi LOVE CANDLE! I'd like to order:\n${lines.join("\n")}${priced.length ? `\nSubtotal: ${money(subtotal)}${unpriced ? " (+ items with prices to confirm)" : ""}` : ""}\n\nPlease confirm availability and total.`;
-  const paidMsg = paid
-    ? `Hi LOVE CANDLE! I have paid online for my order:\n${paid.lines.map(l => `• ${l.name} × ${l.qty} – ${money(l.lineTotal)}`).join("\n")}\nSubtotal: ${money(paid.subtotal)}${paid.coupon ? `\nCoupon ${paid.coupon}: −${money(paid.discount)}` : ""}\nOnline payment fee (2%): ${money(paid.paymentFee)}\nPaid: ${money(paid.total)}\nPayment ID: ${paid.paymentId}\nRazorpay order: ${paid.orderId}\n\nPlease confirm my order and delivery details.`
-    : "";
+  const buildPaidMsg = (o: PaidOrder) =>
+    `Hi LOVE CANDLE! I have paid online for my order:\n${o.lines.map(l => `• ${l.name} × ${l.qty} – ${money(l.lineTotal)}`).join("\n")}\nSubtotal: ${money(o.subtotal)}${o.coupon ? `\nCoupon ${o.coupon}: −${money(o.discount)}` : ""}\nOnline payment fee (2%): ${money(o.paymentFee)}\nPaid: ${money(o.total)}\nPayment ID: ${o.paymentId}\nRazorpay order: ${o.orderId}\n\nPlease confirm my order and delivery details.`;
+  const paidMsg = paid ? buildPaidMsg(paid) : "";
+  const handlePaid = (o: PaidOrder) => {
+    try {
+      sessionStorage.setItem("lc-paid", JSON.stringify({ total: o.total, paymentId: o.paymentId, msg: buildPaidMsg(o) }));
+      clear(); setOpen(false); router.push("/thank-you");
+    } catch { setPaid(o); }
+  };
 
   return (
     <div className={"drawer-root" + (open ? " open" : "")} aria-hidden={!open}>
@@ -90,7 +98,7 @@ export default function CartDrawer() {
                   <div className="drawer-sub"><span>Subtotal</span><strong>{priced.length ? money(subtotal) : "To be confirmed"}</strong></div>
                   <p className="drawer-hint">Prices include GST. Delivery charges are confirmed on WhatsApp.</p>
                   {unpriced > 0 && priced.length > 0 && <p className="drawer-hint">{unpriced} item{unpriced > 1 ? "s" : ""} will be priced when you order.</p>}
-                  {payConfigured && unpriced === 0 && <PayOnline items={items} onPaid={setPaid} />}
+                  {payConfigured && unpriced === 0 && <PayOnline items={items} onPaid={handlePaid} />}
                   <a className={`btn ${payConfigured && unpriced === 0 ? "btn-ink" : "btn-primary"} btn-block`} href={wa(msg)} target="_blank" rel="noopener noreferrer">Order on WhatsApp</a>
                   <p className="drawer-note">{payConfigured && unpriced === 0
                     ? "Pay securely online, or order on WhatsApp. After payment, we will confirm your order and delivery details with you on WhatsApp."

@@ -37,7 +37,7 @@ export default function ProductGallery({ p }: { p: Product }) {
           {imgs.map((s, k) => (
             <li key={s}>
               <button type="button" onClick={() => setI(k)} aria-label={`Show image ${k + 1} of ${imgs.length}`} aria-current={k === i ? "true" : undefined} className={k === i ? "on" : ""}>
-                {s.startsWith("http") ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={s} alt="" /> : <Image src={s} alt="" fill sizes="80px" style={{ objectFit: "cover" }} />}
+                {s.startsWith("http") ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={s} alt={`${displayName(p)}, image ${k + 1}`} /> : <Image src={s} alt={`${displayName(p)}, image ${k + 1}`} fill sizes="80px" style={{ objectFit: "cover" }} />}
               </button>
             </li>
           ))}
