@@ -2,23 +2,20 @@ import { cookies } from "next/headers";
 import { claimReward } from "@/lib/loyalty/service";
 import { hashCode, makeClaimToken } from "@/lib/loyalty/crypto";
 import { claimCookieName } from "@/lib/loyalty/admin-auth";
-import { bad, clientIp, json, rateLimited, recordFail, recordHit, validCodeFormat } from "@/lib/loyalty/http";
+import { bad, clientIp, json, validCodeFormat } from "@/lib/loyalty/http";
+import { dbRateLimited } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
-  const ip = clientIp(req);
-  const key = `claim:${ip}`;
-  if (rateLimited(key)) return bad("Too many attempts. Please try again in a little while.", 429);
-  recordHit(key);
+  if (await dbRateLimited(`claim:${clientIp(req)}`, 30)) return bad("Too many attempts. Please try again in a little while.", 429);
   let body: { code?: unknown };
   try { body = await req.json(); } catch { return bad("Invalid request"); }
-  if (!validCodeFormat(body.code)) { recordFail(key); return json({ ok: true, view: { kind: "invalid" } }); }
+  if (!validCodeFormat(body.code)) return json({ ok: true, view: { kind: "invalid" } });
   const code = body.code.trim().toUpperCase();
   const cookieName = claimCookieName(hashCode(code));
   try {
     const { view, setCookieFor } = await claimReward(code, cookies().get(cookieName)?.value);
-    if (view.kind === "invalid") recordFail(key);
     const res = json({ ok: true, view });
     if (setCookieFor) {
       res.cookies.set(cookieName, makeClaimToken(setCookieFor), {

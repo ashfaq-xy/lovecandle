@@ -70,3 +70,43 @@ CREATE TABLE IF NOT EXISTS payments (
   amount_paise INTEGER NOT NULL,
   created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Online orders with customer/delivery details (created automatically).
+CREATE TABLE IF NOT EXISTS orders (
+  id TEXT PRIMARY KEY,
+  razorpay_order_id TEXT UNIQUE,
+  payment_id TEXT UNIQUE,
+  status TEXT NOT NULL DEFAULT 'created' CHECK (status IN ('created','paid','failed')),
+  customer_name TEXT NOT NULL,
+  customer_phone TEXT NOT NULL,
+  customer_address TEXT NOT NULL,
+  customer_pincode TEXT NOT NULL,
+  items JSONB NOT NULL,
+  subtotal NUMERIC NOT NULL,
+  discount NUMERIC NOT NULL DEFAULT 0,
+  delivery NUMERIC NOT NULL DEFAULT 0,
+  total NUMERIC NOT NULL,
+  amount_paise INTEGER NOT NULL,
+  coupon TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  paid_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_orders_created ON orders (created_at DESC);
+
+-- Admin-editable settings (delivery charge etc.), newsletter, rate limits.
+CREATE TABLE IF NOT EXISTS store_settings (
+  key TEXT PRIMARY KEY, value TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS newsletter_subscribers (
+  email TEXT PRIMARY KEY, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS rate_limit_events (
+  id BIGSERIAL PRIMARY KEY, bucket TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_rate_bucket_time ON rate_limit_events (bucket, created_at DESC);
+
+-- Coupon reservation (double-spend protection).
+ALTER TABLE coupons ADD COLUMN IF NOT EXISTS reserved_order_id TEXT;
+ALTER TABLE coupons ADD COLUMN IF NOT EXISTS reserved_until TIMESTAMPTZ;

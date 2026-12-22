@@ -1,0 +1,23 @@
+import { bad, clientIp, json } from "@/lib/loyalty/http";
+import { dbRateLimited } from "@/lib/rate-limit";
+import { subscribeNewsletter } from "@/lib/orders";
+
+export const dynamic = "force-dynamic";
+
+// POST { email } → saves the signup (duplicates are a friendly no-op).
+export async function POST(req: Request) {
+  if (await dbRateLimited(`newsletter:${clientIp(req)}`, 10)) return bad("Too many attempts. Please try again in a little while.", 429);
+  let body: { email?: unknown };
+  try { body = await req.json(); } catch { return bad("Invalid request"); }
+  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    return bad("Please enter a valid email address.");
+  }
+  try {
+    const result = await subscribeNewsletter(email);
+    return json({ ok: true, already: result === "already" });
+  } catch (e) {
+    console.error("[newsletter] subscribe failed", e);
+    return bad("Could not save your signup. Please try again.", 500);
+  }
+}

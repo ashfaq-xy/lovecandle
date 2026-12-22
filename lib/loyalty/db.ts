@@ -1,5 +1,5 @@
 import "server-only";
-import { Pool } from "pg";
+import { pgPool } from "@/lib/db";
 import { loyaltyConfig } from "./config";
 
 export type QrStatus = "unused" | "scanned" | "redeemed" | "expired";
@@ -15,7 +15,7 @@ export interface Store {
   couponForQr(hash: string): Promise<CouponRow | null>;
   couponByCode(code: string): Promise<CouponRow | null>;
   redeem(code: string): Promise<"redeemed" | "not_found" | "already_redeemed" | "expired">;
-  saveCustomer(hash: string, phone: string, consent: boolean): Promise<void>;
+  saveCustomer(hash: string, phone: string, consent: boolean): Promise<boolean>;
   deleteCustomer(phone: string): Promise<number>;
   audit(action: string, couponCode: string): Promise<void>;
   stats(): Promise<{ generated: number; scanned: number; redeemed: number; coupons: number; liveCoupons: number }>;
@@ -27,17 +27,6 @@ export interface Store {
 const expiryIso = () => new Date(Date.now() + loyaltyConfig.couponExpiryDays * 86400_000).toISOString();
 
 // ---------- Postgres store ----------
-let pool: Pool | null = null;
-function pgPool(): Pool {
-  if (!pool) {
-    pool = new Pool({
-      connectionString: process.env.DATABASE_URL,
-      ssl: process.env.DATABASE_URL?.includes("localhost") ? undefined : { rejectUnauthorized: false },
-      max: 5,
-    });
-  }
-  return pool;
-}
 
 const pgStore: Store = {
   async createBatch(hashes, batchId) {
@@ -96,7 +85,26 @@ const pgStore: Store = {
     } catch (e) { await client.query("ROLLBACK"); throw e; } finally { client.release(); }
   },
   async saveCustomer(hash, phone, consent) {
-    await pgPool().query("INSERT INTO customers (phone, consent, qr_code_hash) VALUES ($1,$2,$3)", [phone, consent, hash]);
+    if (!consent) return false; // never store a number without consent
+    const client = await pgPool().connect();
+    try {
+      await client.query("BEGIN");
+      // One row per (card, phone); cap distinct numbers per card so a
+      // leaked card code cannot stuff the customer list.
+      const existing = await client.query(
+        "SELECT id FROM customers WHERE qr_code_hash=$1 AND phone=$2 FOR UPDATE", [hash, phone]);
+      if (existing.rows.length) {
+        await client.query("UPDATE customers SET consent=true WHERE id=$1", [existing.rows[0].id]);
+        await client.query("COMMIT");
+        return true;
+      }
+      const { rows } = await client.query(
+        "SELECT count(DISTINCT phone)::int AS n FROM customers WHERE qr_code_hash=$1", [hash]);
+      if (Number(rows[0]?.n ?? 0) >= 3) { await client.query("ROLLBACK"); return false; }
+      await client.query("INSERT INTO customers (phone, consent, qr_code_hash) VALUES ($1,true,$2)", [phone, hash]);
+      await client.query("COMMIT");
+      return true;
+    } catch (e) { await client.query("ROLLBACK").catch(() => {}); throw e; } finally { client.release(); }
   },
   async deleteCustomer(phone) {
     const r = await pgPool().query("DELETE FROM customers WHERE phone=$1", [phone]);
@@ -161,7 +169,14 @@ class MemoryStore implements Store {
     if (qr) { qr.status = "redeemed"; qr.redeemed_at = c.redeemed_at; }
     return "redeemed" as const;
   }
-  async saveCustomer(hash: string, phone: string, consent: boolean) { this.customers.push({ id: this.seq++, phone, consent, qr_code_hash: hash, created_at: new Date().toISOString() }); }
+  async saveCustomer(hash: string, phone: string, consent: boolean) {
+    if (!consent) return false;
+    const existing = this.customers.find((c) => c.qr_code_hash === hash && c.phone === phone);
+    if (existing) { existing.consent = true; return true; }
+    if (new Set(this.customers.filter((c) => c.qr_code_hash === hash).map((c) => c.phone)).size >= 3) return false;
+    this.customers.push({ id: this.seq++, phone, consent: true, qr_code_hash: hash, created_at: new Date().toISOString() });
+    return true;
+  }
   async deleteCustomer(phone: string) { const n = this.customers.length; this.customers = this.customers.filter((c) => c.phone !== phone); return n - this.customers.length; }
   async audit(action: string, couponCode: string) { this.auditLog.push({ action, coupon_code: couponCode }); }
   async stats() {

@@ -26,7 +26,29 @@ export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   if (!isHoneypotPath(pathname)) {
-    return NextResponse.next();
+    // Content-Security-Policy in report-only mode first: it must not
+    // silently break Razorpay Checkout (checkout.js + bank/UPI iframes).
+    // Once reports are clean in production, switch the header name to
+    // Content-Security-Policy to enforce it.
+    const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
+    const csp = [
+      "default-src 'self'",
+      `script-src 'self' 'nonce-${nonce}' https://checkout.razorpay.com`,
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data: blob: https:",
+      "font-src 'self' data:",
+      "connect-src 'self' https://*.razorpay.com",
+      "frame-src https://*.razorpay.com https://checkout.razorpay.com",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "frame-ancestors 'none'",
+      "form-action 'self' https://*.razorpay.com",
+    ].join("; ");
+    const requestHeaders = new Headers(req.headers);
+    requestHeaders.set("x-nonce", nonce);
+    const res = NextResponse.next({ request: { headers: requestHeaders } });
+    res.headers.set("Content-Security-Policy-Report-Only", csp);
+    return res;
   }
 
   const forwardedFor = req.headers.get("x-forwarded-for");
@@ -54,6 +76,9 @@ export function middleware(req: NextRequest) {
 
 export const config = {
   matcher: [
+    // All pages (for the CSP header) except Next internals and static
+    // files; the honeypot paths above are matched explicitly as well.
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|webp|svg|ico|txt|xml)$).*)",
     "/wp-admin",
     "/wp-admin/:path*",
     "/wp-login.php",

@@ -33,12 +33,17 @@ export async function claimReward(rawCode: string, claimCookie: string | undefin
   return { view: { kind: "already" } };
 }
 
-export async function savePhone(rawCode: string, phone: string, consent: boolean): Promise<boolean> {
+export async function savePhone(
+  rawCode: string, phone: string, consent: boolean, claimCookie: string | undefined
+): Promise<boolean> {
+  if (!consent) return false; // no consent, no storage
   const hash = hashCode(rawCode);
+  // Only the browser that claimed this card (signed cookie) may attach a
+  // number to it — holding the printed code alone is not enough.
+  if (!verifyClaimToken(claimCookie, hash)) return false;
   const coupon = await store().couponForQr(hash);
   if (!coupon) return false;
-  await store().saveCustomer(hash, phone.replace(/[\s-]/g, "").replace(/^\+91/, ""), consent);
-  return true;
+  return store().saveCustomer(hash, phone.replace(/[\s-]/g, "").replace(/^\+91/, ""), true);
 }
 
 // ---------- Admin ----------
@@ -60,7 +65,7 @@ export type VerifyResult =
 export async function verifyCoupon(code: string): Promise<VerifyResult> {
   let c = await store().couponByCode(code);
   if (!c) c = await store().couponForQr(hashCode(code.trim().toUpperCase()));
-  await store().audit("verify", code.trim().toUpperCase());
+  await store().audit("verify", hashCode(code).slice(0, 16)); // hashed: raw codes stay out of logs
   if (!c) return { status: "not_found" };
   if (c.status === "redeemed") return { status: "redeemed", coupon: dto(c) };
   if (isExpired(c)) return { status: "expired", coupon: dto(c) };
@@ -74,7 +79,7 @@ export async function redeemCoupon(code: string) {
     if (byCard) target = byCard.code;
   }
   const r = await store().redeem(target);
-  await store().audit("redeem", code.trim().toUpperCase());
+  await store().audit("redeem", hashCode(code).slice(0, 16));
   return r;
 }
 

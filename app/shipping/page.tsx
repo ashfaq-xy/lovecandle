@@ -34,7 +34,7 @@ export default function Shipping() {
         {
           h: "Delivery charges",
           body: [
-            "Delivery charges depend on the size of your order and your delivery pin code, and are confirmed on WhatsApp before dispatch — there are no surprise charges later. All product prices on this website are inclusive of GST.",
+            "Delivery charges are shown at checkout where they apply. If no delivery charge is shown at checkout, it will be confirmed with you on WhatsApp before dispatch — there are no surprise charges later. All product prices on this website are inclusive of GST.",
           ],
         },
         {

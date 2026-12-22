@@ -11,12 +11,13 @@ const phoneOk = (v: string) => {
 };
 
 type View =
+  | { kind: "ready" }
   | { kind: "loading" }
   | { kind: "coupon"; coupon: { code: string; value: number; minOrder: number; expiryLabel: string }; fresh: boolean }
   | { kind: "already" | "invalid" | "redeemed" | "expired" | "error" };
 
 export default function RewardClient({ code }: { code: string }) {
-  const [view, setView] = useState<View>({ kind: "loading" });
+  const [view, setView] = useState<View>({ kind: "ready" });
   const [copied, setCopied] = useState(false);
   const [phone, setPhone] = useState("");
   const [consent, setConsent] = useState(false);
@@ -25,12 +26,15 @@ export default function RewardClient({ code }: { code: string }) {
   const [saved, setSaved] = useState(false);
   const savedTimer = useRef<ReturnType<typeof setTimeout>>();
 
-  useEffect(() => {
+  // Explicit tap to claim: opening the page alone (or a crawler/preview
+  // fetching the link) must never burn the card's one coupon.
+  const claim = () => {
+    setView({ kind: "loading" });
     fetch("/api/reward/claim", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) })
       .then((r) => r.json())
       .then((j) => setView(j.ok ? j.view : { kind: "error" }))
       .catch(() => setView({ kind: "error" }));
-  }, [code]);
+  };
 
   const copy = useCallback(async (text: string) => {
     try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* clipboard unavailable */ }
@@ -38,6 +42,7 @@ export default function RewardClient({ code }: { code: string }) {
 
   const savePhone = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true); setPhoneMsg(null);
+    if (!consent) { setPhoneMsg({ ok: false, text: "Please tick the consent box so we may save your number for offers." }); setBusy(false); return; }
     try {
       const r = await fetch("/api/reward/phone", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, phone, consent }) });
       const j = await r.json();
@@ -46,6 +51,15 @@ export default function RewardClient({ code }: { code: string }) {
     } catch { setPhoneMsg({ ok: false, text: "Network issue. Please try again." }); }
     setBusy(false);
   };
+
+  if (view.kind === "ready") return (
+    <div className="rwd-card">
+      <p className="eyebrow">LOVE CANDLE · Thank you!</p>
+      <h1>Your reward is waiting</h1>
+      <p className="rwd-sub">Tap below to claim your coupon. It can be claimed only once, on this phone.</p>
+      <button type="button" className="btn btn-primary btn-block" onClick={claim}>Claim my reward</button>
+    </div>
+  );
 
   if (view.kind === "loading") return (
     <div className="rwd-card">
