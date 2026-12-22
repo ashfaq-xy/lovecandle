@@ -33,13 +33,18 @@ export function LoginForm() {
   const [captchaAnswer, setCaptchaAnswer] = useState("");
   const [twoFactorRequired, setTwoFactorRequired] = useState(false);
   const [twoFactorCode, setTwoFactorCode] = useState("");
-  const loadCaptcha = async () => {
+  const loadCaptcha = async (onlyIfRequired = false) => {
     try {
       const r = await fetch("/api/admin/login/captcha");
       const j = await r.json();
-      if (j.ok) { setCaptcha({ question: j.question, token: j.token }); setCaptchaAnswer(""); }
+      if (j.ok && (!onlyIfRequired || j.captchaRequired)) {
+        setCaptcha({ question: j.question, token: j.token }); setCaptchaAnswer("");
+      }
     } catch {}
   };
+  // Show the verification question up front when failures have already
+  // piled up, instead of only after a wasted first submit.
+  useEffect(() => { loadCaptcha(true); }, []);
   const go = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true); setM(null);
     const j = await post("/api/admin/login", {

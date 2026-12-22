@@ -3,29 +3,33 @@ import { randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { pgPool } from "@/lib/db";
 import { signCaptcha } from "./crypto";
 
-// Admin login guard — atomic attempt gate, account+IP design.
+// Admin login guard — verify first, pace only failures.
 //
-//  - Each login attempt must first CLAIM a slot in Neon inside one
-//    transaction (row locks on the account row and the account+IP row),
-//    so parallel bursts cannot slip past the backoff/CAPTCHA check.
-//  - Backoff (exponential, capped 15 min, never a permanent lock) is
-//    keyed by account+IP: an attacker flooding wrong passwords slows
-//    down their own IP, not the real admin on a different connection.
-//  - A global account counter still forces a CAPTCHA after 3 failures
-//    from anywhere, so rotating IPs does not avoid the CAPTCHA. Once
-//    global failures reach 3, attempts from ANY IP are also paced
-//    (escalating gap, capped ~15s) and only one attempt runs at a
-//    time globally, so IP rotation cannot speed up guessing. The
-//    real admin is never locked out: at worst a few seconds' wait,
-//    and a successful sign-in clears the global counter.
+//  - Credentials are ALWAYS verified. Backoff state never rejects an
+//    attempt before the password/CAPTCHA/2FA check, so the real admin
+//    with the correct credentials signs in even while someone else is
+//    flooding wrong passwords from another browser/IP. (The earlier
+//    design rejected attempts up front once failures piled up, which
+//    locked the owner out — that was the bug this replaces.)
+//  - Friction applies to WRONG attempts only: the failure response is
+//    held for an escalating delay (capped ~15s), a CAPTCHA is forced
+//    after 3 failures from anywhere (IP rotation does not avoid it),
+//    and per-IP flood caps answer 429. Guessing therefore stays slow
+//    while a correct sign-in is never told to wait and retry.
+//  - Attempts are still serialized through one in-flight slot (claimed
+//    atomically in Neon) so parallel bursts cannot guess in bulk; an
+//    attempt that finds the slot busy WAITS for it inside the same
+//    request instead of being rejected, and proceeds anyway after a
+//    bounded wait so it can never be starved out.
 //  - CAPTCHA is a self-hosted math question (no API key, no cost).
-//  - Database failures fail open to the per-IP token bucket only, so a
-//    Neon outage never locks the real admin out.
+//  - Database failures fail open, so a Neon outage never locks the
+//    real admin out.
 
 export const CAPTCHA_AFTER_FAILURES = 3;
 const MAX_BACKOFF_SECONDS = 15 * 60;
 const DECAY_MS = 60 * 60 * 1000;
-const SLOT_SECONDS = 20; // one in-flight attempt per account+IP (and globally)
+const SLOT_SECONDS = 25; // one in-flight attempt globally; busy slot = wait, never reject
+const SLOT_WAIT_MS = 30_000; // max time an attempt queues for the slot before proceeding anyway
 const MAX_GLOBAL_GAP_SECONDS = 15; // pacing cap once global failures pile up
 
 /** Gap enforced between attempts once global failures reach the
@@ -42,8 +46,25 @@ export function backoffSeconds(fails: number): number {
 
 export interface GuardState {
   fails: number;
+  globalFails: number;
+  /** Suggested wait before another attempt, for display only. A correct
+   *  sign-in is never blocked by this. */
   retryAfter: number;
   captchaRequired: boolean;
+}
+
+/** How long a WRONG attempt's response is held. Escalates with the
+ *  failure counts (per-IP and global, so IP rotation does not help),
+ *  capped so a held request stays bounded. Correct sign-ins are
+ *  never delayed by this. */
+export function failureDelaySeconds(state: GuardState): number {
+  const worst = Math.max(state.fails, state.globalFails);
+  if (worst < CAPTCHA_AFTER_FAILURES) return 1;
+  return globalGapSeconds(worst);
+}
+
+export async function paceFailure(state: GuardState): Promise<void> {
+  await new Promise((r) => setTimeout(r, failureDelaySeconds(state) * 1000));
 }
 
 const stateFrom = (
@@ -61,9 +82,13 @@ const stateFrom = (
   const globalRetry = globalLastFailAt && gap > 0
     ? Math.max(0, Math.ceil((globalLastFailAt + gap * 1000 - Date.now()) / 1000))
     : 0;
-  const retryAfter = Math.max(ipRetry, globalRetry);
+  // Display hint only (never blocks a correct sign-in); capped at the
+  // failure-pacing maximum so it never promises a longer wait than a
+  // wrong attempt actually gets.
+  const retryAfter = Math.min(Math.max(ipRetry, globalRetry), MAX_GLOBAL_GAP_SECONDS);
   return {
     fails: decayedIp,
+    globalFails,
     retryAfter,
     captchaRequired: decayedIp >= CAPTCHA_AFTER_FAILURES || globalFails >= CAPTCHA_AFTER_FAILURES,
   };
@@ -135,20 +160,38 @@ export async function getGuardState(ip = "unknown"): Promise<GuardState> {
   }
 }
 
-/** Atomically claim the single in-flight attempt slot for account+IP.
- *  Returns the state; retryAfter > 0 means the attempt must wait. */
-export async function beginLoginAttempt(ip: string): Promise<GuardState> {
+export interface AttemptClaim {
+  state: GuardState;
+  /** False only if the bounded slot wait elapsed and the attempt
+   *  proceeded without the slot (never rejected). */
+  claimed: boolean;
+}
+
+/** Claim the single in-flight attempt slot, WAITING for it if another
+ *  attempt is running. Backoff state is reported but never blocks the
+ *  attempt: credentials are verified regardless, and only wrong
+ *  attempts are paced (see paceFailure). */
+export async function beginLoginAttempt(ip: string): Promise<AttemptClaim> {
+  const deadline = Date.now() + SLOT_WAIT_MS;
+  for (;;) {
+    const claim = await tryClaimSlot(ip);
+    if (claim) return { state: claim, claimed: true };
+    if (Date.now() >= deadline) return { state: await getGuardState(ip), claimed: false };
+    await new Promise((r) => setTimeout(r, 400));
+  }
+}
+
+/** One atomic slot-claim try. Returns the guard state on success,
+ *  null when another attempt holds the slot. */
+async function tryClaimSlot(ip: string): Promise<GuardState | null> {
   if (!process.env.DATABASE_URL) {
     if (!useMemory()) return stateFrom(0, null, 0);
     const r = memRow(ipKey(ip));
     const gl = memRow(GLOBAL);
-    const state = await getGuardState(ip);
-    if (state.retryAfter > 0) return state;
-    const slotUntil = Math.max(r.slotUntil, gl.slotUntil);
-    if (slotUntil > Date.now()) return { ...state, retryAfter: Math.ceil((slotUntil - Date.now()) / 1000) };
+    if (Math.max(r.slotUntil, gl.slotUntil) > Date.now()) return null;
     r.slotUntil = Date.now() + SLOT_SECONDS * 1000;
     gl.slotUntil = r.slotUntil;
-    return state;
+    return getGuardState(ip);
   }
   try {
     await ensureTable();
@@ -166,35 +209,30 @@ export async function beginLoginAttempt(ip: string): Promise<GuardState> {
       const byKey = new Map(rows.map((r: { account: string; fail_count: number; last_fail_at: string | null; slot_until: string | null }) => [r.account, r]));
       const ipRow = byKey.get(ipKey(ip))!;
       const glRow = byKey.get(GLOBAL)!;
-      const glLast = glRow.last_fail_at ? new Date(glRow.last_fail_at).getTime() : null;
-      const globalFails = glLast && Date.now() - glLast > DECAY_MS ? 0 : Number(glRow.fail_count ?? 0);
-      const state = stateFrom(
-        Number(ipRow.fail_count ?? 0),
-        ipRow.last_fail_at ? new Date(ipRow.last_fail_at).getTime() : null,
-        globalFails,
-        globalFails > 0 ? glLast : null
-      );
-      if (state.retryAfter > 0) { await client.query("COMMIT"); return state; }
       const slotUntil = Math.max(
         ipRow.slot_until ? new Date(ipRow.slot_until).getTime() : 0,
         glRow.slot_until ? new Date(glRow.slot_until).getTime() : 0
       );
-      if (slotUntil > Date.now()) {
-        await client.query("COMMIT");
-        return { ...state, retryAfter: Math.max(1, Math.ceil((slotUntil - Date.now()) / 1000)) };
-      }
+      if (slotUntil > Date.now()) { await client.query("COMMIT"); return null; }
       await client.query(
         "UPDATE admin_login_guard SET slot_until = now() + ($3 || ' seconds')::interval WHERE account IN ($1,$2)",
         [GLOBAL, ipKey(ip), String(SLOT_SECONDS)]
       );
       await client.query("COMMIT");
-      return state;
+      const glLast = glRow.last_fail_at ? new Date(glRow.last_fail_at).getTime() : null;
+      const globalFails = glLast && Date.now() - glLast > DECAY_MS ? 0 : Number(glRow.fail_count ?? 0);
+      return stateFrom(
+        Number(ipRow.fail_count ?? 0),
+        ipRow.last_fail_at ? new Date(ipRow.last_fail_at).getTime() : null,
+        globalFails,
+        globalFails > 0 ? glLast : null
+      );
     } catch (e) {
       await client.query("ROLLBACK").catch(() => {});
       throw e;
     } finally { client.release(); }
   } catch (e) {
-    console.error("[admin] login gate failed, falling back to token bucket", e);
+    console.error("[admin] login gate failed, proceeding without slot", e);
     return stateFrom(0, null, 0);
   }
 }

@@ -5,12 +5,13 @@ import { bad, clientIp, json } from "@/lib/loyalty/http";
 import { dbRateLimited } from "@/lib/rate-limit";
 import {
   beginLoginAttempt,
-  getGuardState,
+  paceFailure,
   recordGuardFailure,
   recordGuardSuccess,
   releaseLoginAttempt,
   takeLoginToken,
   verifyCaptcha,
+  type GuardState,
 } from "@/lib/loyalty/login-guard";
 import { twoFactorStatus, verifyTwoFactorCode } from "@/lib/loyalty/two-factor";
 
@@ -27,67 +28,68 @@ const tooMany = (retryAfter: number, captchaRequired: boolean) =>
     { status: 429, headers: { "Retry-After": String(retryAfter) } }
   );
 
+/** A wrong attempt: record it, hold the response (escalating delay, so
+ *  guessing stays slow even across rotating IPs), and apply the per-IP
+ *  flood caps. Correct credentials never pass through here. */
+async function failure(ip: string, message: string, extra: Record<string, unknown> = {}) {
+  const next: GuardState = await recordGuardFailure(ip);
+  await paceFailure(next);
+  if (await dbRateLimited(`admin-login:${ip}`, 30)) return tooMany(60, next.captchaRequired);
+  const token = takeLoginToken(ip);
+  if (!token.ok) return tooMany(token.retryAfter, next.captchaRequired);
+  return json(
+    { ok: false, message, retryAfter: next.retryAfter, captchaRequired: next.captchaRequired, ...extra },
+    401
+  );
+}
+
 export async function POST(req: Request) {
   const ip = clientIp(req);
-
-  // 1) Per-IP flood caps: DB-backed limiter + token bucket (429).
-  if (await dbRateLimited(`admin-login:${ip}`, 30)) {
-    const state = await getGuardState(ip);
-    return tooMany(60, state.captchaRequired);
-  }
-  const token = takeLoginToken(ip);
-  if (!token.ok) {
-    const state = await getGuardState(ip);
-    return tooMany(token.retryAfter, state.captchaRequired);
-  }
-
   const expected = process.env.ADMIN_PASSWORD;
   if (!expected) return bad("Admin sign-in is not configured.", 500);
   let body: { password?: unknown; captchaToken?: unknown; captchaAnswer?: unknown; twoFactorCode?: unknown };
   try { body = await req.json(); } catch { return bad("Invalid request"); }
 
-  // 2) Atomic attempt gate: claims the single in-flight slot for this
-  //    account+IP and applies exponential backoff. Parallel bursts and
-  //    multi-IP guessing cannot slip past; the account is never
-  //    permanently locked, and another IP's failures do not slow the
-  //    real admin down (they only trigger the CAPTCHA).
-  const state = await beginLoginAttempt(ip);
-  if (state.retryAfter > 0) return tooMany(state.retryAfter, state.captchaRequired);
+  // Verify first, pace only failures. The attempt slot serializes
+  // sign-ins (waiting inside this request if another attempt is in
+  // flight), but backoff state never rejects an attempt before the
+  // credentials are checked — so the real admin signs in with the
+  // correct password/code even while someone else is flooding wrong
+  // passwords from another browser. Only wrong attempts are slowed.
+  const { state } = await beginLoginAttempt(ip);
 
-  // 3) After 3 failures a CAPTCHA must be solved before the password is
-  //    even checked. A wrong CAPTCHA counts as a failure too, so guessing
-  //    the small math answer is slowed by the same backoff.
+  const passwordOk = typeof body.password === "string" && safeEqual(body.password, expected);
+
+  // After 3 failures a CAPTCHA must also be solved. If the password is
+  // right but the CAPTCHA is missing/wrong, that is a prompt, not a
+  // failure: no counter bump, no delay, and the 2FA code is not
+  // consumed. The message is identical either way, so it does not
+  // reveal whether the password was correct.
   if (state.captchaRequired && !(await verifyCaptcha(body.captchaToken, body.captchaAnswer))) {
-    const next = await recordGuardFailure(ip);
-    return json(
-      {
-        ok: false,
-        message: "Please solve the verification question correctly and try again.",
-        retryAfter: next.retryAfter,
-        captchaRequired: true,
-      },
-      401
-    );
+    if (passwordOk) {
+      await releaseLoginAttempt(ip);
+      return json(
+        {
+          ok: false,
+          message: "Please solve the verification question correctly and try again.",
+          retryAfter: 0,
+          captchaRequired: true,
+        },
+        401
+      );
+    }
+    return failure(ip, "Please solve the verification question correctly and try again.", {
+      captchaRequired: true,
+    });
   }
 
-  if (typeof body.password !== "string" || !safeEqual(body.password, expected)) {
-    const next = await recordGuardFailure(ip);
-    return json(
-      {
-        ok: false,
-        message: "Incorrect password.",
-        retryAfter: next.retryAfter,
-        captchaRequired: next.captchaRequired,
-      },
-      401
-    );
-  }
+  if (!passwordOk) return failure(ip, "Incorrect password.");
 
-  // 4) Two-factor code, only once the admin has enrolled and confirmed
-  //    it. Until then sign-in stays password-only, so a half-finished
-  //    setup can never lock the admin out. A missing code is a prompt,
-  //    not a failure; a wrong code counts as a failure and gets the
-  //    same backoff/CAPTCHA treatment as a wrong password.
+  // Two-factor code, only once the admin has enrolled and confirmed
+  // it. Until then sign-in stays password-only, so a half-finished
+  // setup can never lock the admin out. A missing code is a prompt,
+  // not a failure; a wrong code counts as a failure and gets the
+  // same pacing/CAPTCHA treatment as a wrong password.
   const twoFactor = await twoFactorStatus();
   if (twoFactor.enabled) {
     const code = typeof body.twoFactorCode === "string" ? body.twoFactorCode.trim() : "";
@@ -106,16 +108,10 @@ export async function POST(req: Request) {
     // "not-enabled" here means the check itself could not run (database
     // outage) — fall back to password-only rather than lock the admin out.
     if ((await verifyTwoFactorCode(code)) === "bad") {
-      const next = await recordGuardFailure(ip);
-      return json(
-        {
-          ok: false,
-          twoFactorRequired: true,
-          message: "That code did not match. Please enter the current code from your authenticator app.",
-          retryAfter: next.retryAfter,
-          captchaRequired: next.captchaRequired,
-        },
-        401
+      return failure(
+        ip,
+        "That code did not match. Please enter the current code from your authenticator app.",
+        { twoFactorRequired: true }
       );
     }
   }
