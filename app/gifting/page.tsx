@@ -21,7 +21,7 @@ export default function Gifting() {
           <div className="gift-art rv-i" style={{ ["--i" as any]: 2 }} aria-hidden="true">
             <div className="arch"><div className="arch-in" /></div>
             <div className="gift-bow" style={{ top: "6%", right: "-10%", width: "92%" }} data-speed="-0.08" data-rot="5"><Image src="/brand/bow.webp" alt="" width={620} height={680} priority sizes="(max-width:760px) 70vw, 30vw" /></div>
-            <div className="gift-candle" style={{ top: "34%" }} data-speed="-0.04"><Image src="/brand/candle.webp" alt="" width={687} height={421} sizes="40vw" style={{ width: "128%", marginLeft: "-14%", height: "auto" }} /></div>
+            <div className="gift-candle" style={{ top: "34%" }} data-speed="-0.04"><Image src="/brand/candle.webp" alt="A lit LOVE CANDLE scented candle, ready for gifting" width={687} height={421} sizes="40vw" style={{ width: "128%", marginLeft: "-14%", height: "auto" }} /></div>
           </div>
         </Reveal>
       </section>

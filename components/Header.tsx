@@ -83,7 +83,7 @@ export default function Header() {
             <ul>{links.map(([h, l]) => <li key={h}><Link href={h} aria-current={isOn(path, h) ? "page" : undefined} className={isOn(path, h) ? "on" : ""}>{l}</Link></li>)}</ul>
           </nav>
           <Link href="/" className="hdr-logo" aria-label="LOVE CANDLE — home">
-            <Image src="/brand/wordmark.webp" alt="" width={640} height={259} priority sizes="190px" />
+            <Image src="/brand/wordmark.webp" alt="LOVE CANDLE" width={640} height={259} priority sizes="190px" />
           </Link>
           <div className="hdr-tools">
             <button type="button" className="icon-btn" onClick={() => setSearch(true)} aria-label="Search candles"><IconSearch /></button>

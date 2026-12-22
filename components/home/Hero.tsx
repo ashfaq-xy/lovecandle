@@ -10,7 +10,7 @@ export default function Hero() {
       <div className="hero-blos" aria-hidden="true"><div data-speed="0.07"><Image src="/brand/blossoms.webp" alt="" width={487} height={515} sizes="(max-width:760px) 34vw, 20vw" /></div></div>
       <div className="hero-candle" aria-hidden="true">
         <div data-speed="-0.035">
-          <Image src="/brand/candle.webp" alt="" width={687} height={421} priority sizes="(max-width:760px) 96vw, 62vw" />
+          <Image src="/brand/candle.webp" alt="A lit LOVE CANDLE scented candle" width={687} height={421} priority sizes="(max-width:760px) 96vw, 62vw" />
           <span className="hero-flame" data-flame-origin><i className="hf-core" />{[0, 1, 2, 3, 4, 5].map(k => <b key={k} className="mote" style={{ ["--k" as any]: k }} />)}</span>
         </div>
       </div>
