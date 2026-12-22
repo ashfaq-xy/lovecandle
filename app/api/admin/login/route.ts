@@ -56,7 +56,7 @@ export async function POST(req: Request) {
   // 3) After 3 failures a CAPTCHA must be solved before the password is
   //    even checked. A wrong CAPTCHA counts as a failure too, so guessing
   //    the small math answer is slowed by the same backoff.
-  if (state.captchaRequired && !verifyCaptcha(body.captchaToken, body.captchaAnswer)) {
+  if (state.captchaRequired && !(await verifyCaptcha(body.captchaToken, body.captchaAnswer))) {
     const next = await recordGuardFailure(ip);
     return json(
       {
@@ -92,6 +92,8 @@ export async function POST(req: Request) {
 
 export async function DELETE() {
   const res = json({ ok: true });
-  res.cookies.set(ADMIN_COOKIE, "", { httpOnly: true, path: "/", maxAge: 0 });
+  res.cookies.set(ADMIN_COOKIE, "", {
+    httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 0,
+  });
   return res;
 }
