@@ -13,9 +13,9 @@ export default function AdminPage() {
   const weakPassword = authed && (process.env.ADMIN_PASSWORD?.length ?? 0) < 12;
   if (weakPassword) console.warn("[admin] ADMIN_PASSWORD is shorter than 12 characters; please set a stronger one.");
   return (
-    <div className="adm fade">
-      <p className="eyebrow">LOVE CANDLE</p>
-      <h1>LOVE CANDLE Admin</h1>
+    <div className={authed ? "adm fade" : "adm adm-login fade"}>
+      <p className="eyebrow">Love Candle</p>
+      <h1>Love Candle Admin</h1>
       {weakPassword && (
         <p role="alert" style={{ border: "1px solid #b45309", background: "#fffbeb", color: "#92400e", padding: "10px 14px", borderRadius: 8, marginBottom: 16 }}>
           Security note: the admin password is shorter than 12 characters. Please set a longer
