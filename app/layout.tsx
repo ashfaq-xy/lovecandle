@@ -19,7 +19,7 @@ import CartDrawer from "@/components/CartDrawer";
 import Toast from "@/components/Toast";
 import { wa } from "@/data/config";
 
-const base = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+const base = (process.env.NEXT_PUBLIC_SITE_URL || "https://lovecandle.vercel.app").replace(/\/$/, "");
 export const metadata: Metadata = {
   metadataBase: new URL(base),
   title: { default: "LOVE CANDLE — Light of Love", template: "%s — LOVE CANDLE" },
