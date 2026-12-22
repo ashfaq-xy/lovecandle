@@ -27,17 +27,48 @@ const fmtDateTime = (iso: string) =>
 export function LoginForm() {
   const router = useRouter();
   const [pw, setPw] = useState(""); const [busy, setBusy] = useState(false); const [m, setM] = useState<Msg>(null);
+  const [captcha, setCaptcha] = useState<{ question: string; token: string } | null>(null);
+  const [captchaAnswer, setCaptchaAnswer] = useState("");
+  const loadCaptcha = async () => {
+    try {
+      const r = await fetch("/api/admin/login/captcha");
+      const j = await r.json();
+      if (j.ok) { setCaptcha({ question: j.question, token: j.token }); setCaptchaAnswer(""); }
+    } catch {}
+  };
   const go = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true); setM(null);
-    const j = await post("/api/admin/login", { password: pw });
-    if (j.ok) router.refresh(); else setM({ ok: false, text: j.message || "Sign-in failed." });
+    const j = await post("/api/admin/login", {
+      password: pw,
+      captchaToken: captcha?.token,
+      captchaAnswer: captchaAnswer.trim(),
+    });
+    if (j.ok) { router.refresh(); return; }
+    setM({ ok: false, text: j.message || "Sign-in failed." });
+    if (j.captchaRequired) await loadCaptcha();
     setBusy(false);
   };
   return (
     <form onSubmit={go} style={{ maxWidth: 420 }}>
       <label htmlFor="adm-pw">Admin password</label>
       <input id="adm-pw" type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} autoFocus />
-      <button className="btn btn-primary btn-block" style={{ marginTop: 16 }} disabled={busy || !pw}>{busy ? "Signing in…" : "Sign in"}</button>
+      {captcha && (
+        <>
+          <label htmlFor="adm-captcha" style={{ marginTop: 16, display: "block" }}>
+            Verification: what is {captcha.question}?
+          </label>
+          <input
+            id="adm-captcha"
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            value={captchaAnswer}
+            onChange={(e) => setCaptchaAnswer(e.target.value)}
+            aria-label={`Verification question: what is ${captcha.question}?`}
+          />
+        </>
+      )}
+      <button className="btn btn-primary btn-block" style={{ marginTop: 16 }} disabled={busy || !pw || (!!captcha && !captchaAnswer.trim())}>{busy ? "Signing in…" : "Sign in"}</button>
       {m && <p className="msg err" role="alert">{m.text}</p>}
     </form>
   );
