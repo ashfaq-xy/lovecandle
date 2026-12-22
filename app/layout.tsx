@@ -17,6 +17,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import CartDrawer from "@/components/CartDrawer";
 import Toast from "@/components/Toast";
+import ChristmasBanner from "@/components/ChristmasBanner";
 import { wa } from "@/data/config";
 
 const base = (process.env.NEXT_PUBLIC_SITE_URL || "https://lovecandle.vercel.app").replace(/\/$/, "");
@@ -43,6 +44,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <WishlistProvider>
             <a href="#main" className="skip">Skip to content</a>
             <Header />
+            <ChristmasBanner />
             <main id="main">{children}</main>
             <Footer />
             <CartDrawer />

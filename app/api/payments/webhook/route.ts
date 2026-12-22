@@ -1,0 +1,33 @@
+import { json } from "@/lib/loyalty/http";
+import { verifyWebhookSignature, webhookConfigured } from "@/lib/payments/razorpay";
+import { markOrderPaid } from "@/lib/orders";
+
+export const dynamic = "force-dynamic";
+
+// Razorpay webhook (payment.captured / order.paid). Records the payment
+// and redeems the coupon even if the customer closes the browser after
+// paying. Idempotent with the browser verify path.
+export async function POST(req: Request) {
+  if (!webhookConfigured()) return json({ ok: false, message: "Webhook not configured." }, 503);
+  const raw = await req.text();
+  if (!verifyWebhookSignature(raw, req.headers.get("x-razorpay-signature"))) {
+    return json({ ok: false, message: "Invalid signature." }, 400);
+  }
+  let event: { event?: string; payload?: Record<string, { entity?: Record<string, unknown> }> };
+  try { event = JSON.parse(raw); } catch { return json({ ok: false, message: "Invalid payload." }, 400); }
+  const payment = event.payload?.payment?.entity;
+  const orderEntity = event.payload?.order?.entity;
+  const orderId = String(payment?.order_id ?? orderEntity?.id ?? "");
+  const paymentId = String(payment?.id ?? "");
+  const amount = Number(payment?.amount ?? orderEntity?.amount ?? 0);
+  if ((event.event === "payment.captured" || event.event === "order.paid") && orderId && paymentId && amount > 0) {
+    try {
+      const marked = await markOrderPaid(orderId, paymentId, amount);
+      if (!marked) console.error("[payments] webhook for unknown/mismatched order", orderId);
+    } catch (e) {
+      console.error("[payments] webhook handling failed", e);
+      return json({ ok: false, message: "Handling failed." }, 500);
+    }
+  }
+  return json({ ok: true });
+}

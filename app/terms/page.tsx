@@ -35,7 +35,7 @@ export default function Terms() {
         {
           h: "Payments",
           body: [
-            "You may pay online through our secure payment partner, Razorpay, or as confirmed with us on WhatsApp. Online payments carry a 2% payment fee, shown clearly at checkout before you pay; there is no payment fee on WhatsApp-confirmed orders paid by other means. Please never share card details, PINs or one-time codes with anyone claiming to represent us.",
+            "You may pay online through our secure payment partner, Razorpay, or as confirmed with us on WhatsApp. There is no extra fee for paying online; the total shown at checkout is the amount payable. Please never share card details, PINs or one-time codes with anyone claiming to represent us.",
           ],
         },
         {

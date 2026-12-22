@@ -1,5 +1,5 @@
 import "server-only";
-import { Pool } from "pg";
+import { pgPool } from "@/lib/db";
 
 // Price/stock overrides set from the website admin. The catalogue itself
 // (names, descriptions, photos) stays in data/products.json; only price,
@@ -12,17 +12,6 @@ export interface ProductOverride {
   stock: string | null;
 }
 
-let pool: Pool | null = null;
-function pgPool(): Pool {
-  if (!pool) {
-    pool = new Pool({
-      connectionString: process.env.DATABASE_URL,
-      ssl: process.env.DATABASE_URL?.includes("localhost") ? undefined : { rejectUnauthorized: false },
-      max: 5,
-    });
-  }
-  return pool;
-}
 
 let tableReady: Promise<void> | null = null;
 function ensureTable(): Promise<void> {

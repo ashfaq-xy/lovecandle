@@ -39,7 +39,7 @@ export default function CartDrawer() {
   const lines = rows.map(r => `• ${displayName(r.p)} (${r.p.id}) × ${r.q}${r.p.price != null ? " – " + money(r.p.price * r.q) : ""}`);
   const msg = `Hi LOVE CANDLE! I'd like to order:\n${lines.join("\n")}${priced.length ? `\nSubtotal: ${money(subtotal)}${unpriced ? " (+ items with prices to confirm)" : ""}` : ""}\n\nPlease confirm availability and total.`;
   const buildPaidMsg = (o: PaidOrder) =>
-    `Hi LOVE CANDLE! I have paid online for my order:\n${o.lines.map(l => `• ${l.name} × ${l.qty} – ${money(l.lineTotal)}`).join("\n")}\nSubtotal: ${money(o.subtotal)}${o.coupon ? `\nCoupon ${o.coupon}: −${money(o.discount)}` : ""}\nOnline payment fee (2%): ${money(o.paymentFee)}\nPaid: ${money(o.total)}\nPayment ID: ${o.paymentId}\nRazorpay order: ${o.orderId}\n\nPlease confirm my order and delivery details.`;
+    `Hi LOVE CANDLE! I have paid online for my order:\n${o.lines.map(l => `• ${l.name} × ${l.qty} – ${money(l.lineTotal)}`).join("\n")}\nSubtotal: ${money(o.subtotal)}${o.coupon ? `\nCoupon ${o.coupon}: −${money(o.discount)}` : ""}\nDelivery: ${o.deliveryConfigured ? (o.delivery > 0 ? money(o.delivery) : "Free") : "To be confirmed"}\nPaid: ${money(o.total)}\nPayment ID: ${o.paymentId}\nRazorpay order: ${o.orderId}${o.customer ? `\n\nName: ${o.customer.name}\nPhone: ${o.customer.phone}\nAddress: ${o.customer.address} – ${o.customer.pincode}` : ""}\n\nPlease confirm my order and delivery details.`;
   const paidMsg = paid ? buildPaidMsg(paid) : "";
   const handlePaid = (o: PaidOrder) => {
     try {

@@ -45,7 +45,7 @@ export default function Refunds() {
         {
           h: "How refunds are paid",
           body: [
-            "Approved refunds are processed within 5–7 working days. Online payments are refunded to the original payment method; WhatsApp-confirmed orders are refunded by bank transfer or UPI, as you prefer. Any online payment fee charged at checkout is refunded only when the order is cancelled by us or cannot be fulfilled.",
+            "Approved refunds are processed within 5–7 working days. Online payments are refunded to the original payment method; WhatsApp-confirmed orders are refunded by bank transfer or UPI, as you prefer.",
           ],
         },
         {

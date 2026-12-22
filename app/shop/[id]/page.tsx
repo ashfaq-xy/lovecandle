@@ -77,7 +77,7 @@ export default async function ProductPage({ params }: { params: { id: string } }
         <Reveal><Grid list={rel} /></Reveal>
       </section>
       <StickyOrderBar p={p} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
     </div>
   );
 }

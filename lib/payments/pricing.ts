@@ -2,6 +2,7 @@ import "server-only";
 import { displayName, inStock } from "@/lib/products";
 import { getProducts } from "@/lib/products-server";
 import { verifyCoupon } from "@/lib/loyalty/service";
+import { getDeliverySettings } from "@/lib/orders";
 
 // Server-side pricing for online payment. The amount is always computed here
 // from the product data — amounts sent by the browser are never trusted.
@@ -11,17 +12,17 @@ export interface PricedOrder {
   lines: PricedLine[];
   subtotal: number;
   discount: number;
-  paymentFee: number; // online payment fee charged to the customer (see below)
-  total: number; // payable total = subtotal − discount + paymentFee
+  delivery: number; // delivery charge included in the total (0 until set in admin)
+  deliveryConfigured: boolean; // false until Ashfaq sets a delivery charge in admin
+  total: number; // payable total = subtotal − discount + delivery
   amountPaise: number;
   coupon: string | null; // applied coupon code (canonical), or null
 }
 
-// The customer bears Razorpay's 2% platform fee on online payments. The fee
-// is grossed up (2/98 of the goods total) because Razorpay's percentage
-// applies to the full amount charged, fee included. GST on Razorpay's fee
-// is recovered by the business as input credit, so it is not passed on.
-export const PAYMENT_FEE_RATE = 0.02;
+// No online payment fee is charged to the customer: the business bears
+// Razorpay's platform fee (decision 22 Dec 2026 — a uniform 2% surcharge
+// line is a rule risk on UPI/RuPay debit). The customer pays exactly
+// items − coupon discount + delivery.
 
 export class PricingError extends Error {
   status: number;
@@ -69,7 +70,11 @@ export async function priceOrder(rawItems: unknown, rawCoupon?: unknown): Promis
 
   const goodsTotal = subtotal - discount;
   if (goodsTotal < 1) throw new PricingError("The payable amount is too small for online payment. Please order on WhatsApp.");
-  const paymentFee = Math.round(goodsTotal * (PAYMENT_FEE_RATE / (1 - PAYMENT_FEE_RATE)) * 100) / 100;
-  const total = Math.round((goodsTotal + paymentFee) * 100) / 100;
-  return { lines, subtotal, discount, paymentFee, total, amountPaise: Math.round(total * 100), coupon };
+  const settings = await getDeliverySettings();
+  const deliveryConfigured = settings.flatFee > 0 || settings.freeAbove > 0;
+  const delivery = deliveryConfigured && !(settings.freeAbove > 0 && goodsTotal >= settings.freeAbove)
+    ? settings.flatFee
+    : 0;
+  const total = Math.round((goodsTotal + delivery) * 100) / 100;
+  return { lines, subtotal, discount, delivery, deliveryConfigured, total, amountPaise: Math.round(total * 100), coupon };
 }

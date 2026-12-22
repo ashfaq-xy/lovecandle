@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import PricesSection from "./PricesSection";
+import OrdersSection from "./OrdersSection";
 
 type Msg = { ok: boolean; text: string } | null;
 interface Dash {
@@ -184,6 +185,7 @@ export function Dashboard() {
       ) : <p className="lede">Loading stats…</p>}
 
       <PricesSection />
+      <OrdersSection />
 
       <section className="adm-sec">
         <h2>Create new cards</h2>
@@ -225,7 +227,7 @@ export function Dashboard() {
         <h2>Check a coupon</h2>
         <p>Enter the coupon code the customer sent on WhatsApp (it starts with LOVE), or the code printed on their card. Check it first, and redeem only once the order is confirmed — a redeemed coupon cannot be used again. Coupons from online orders are redeemed automatically after payment.</p>
         <div className="adm-row">
-          <div><label htmlFor="adm-coupon">Coupon or card code</label><input id="adm-coupon" placeholder="LOVEXXXXXX" value={coupon} onChange={(e) => { setCoupon(e.target.value.toUpperCase()); setConfirmRedeem(false); }} autoComplete="off" /></div>
+          <div><label htmlFor="adm-coupon">Coupon or card code</label><input id="adm-coupon" placeholder="LOVEXXXXXXXXXX" value={coupon} onChange={(e) => { setCoupon(e.target.value.toUpperCase()); setConfirmRedeem(false); }} autoComplete="off" /></div>
           <button type="button" className="btn" onClick={doVerify} disabled={busy === "verify" || !coupon.trim()}>{busy === "verify" ? "Checking…" : "Check"}</button>
           {confirmRedeem ? (
             <>

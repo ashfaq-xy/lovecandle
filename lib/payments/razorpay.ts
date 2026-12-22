@@ -17,7 +17,7 @@ export const razorpayKeyId = () =>
 const authHeader = () =>
   "Basic " + Buffer.from(`${process.env.RAZORPAY_KEY_ID}:${process.env.RAZORPAY_KEY_SECRET}`).toString("base64");
 
-export interface RazorpayOrder { id: string; amount: number; currency: string; status: string; }
+export interface RazorpayOrder { id: string; amount: number; currency: string; status: string; notes?: Record<string, string>; }
 
 export async function createRazorpayOrder(amountPaise: number, receipt: string, notes: Record<string, string>): Promise<RazorpayOrder> {
   const r = await fetch(`${API}/orders`, {
@@ -28,7 +28,7 @@ export async function createRazorpayOrder(amountPaise: number, receipt: string, 
   const j = await r.json().catch(() => null);
   if (!r.ok || !j?.id) {
     console.error("[payments] Razorpay order creation failed", r.status, j?.error?.description || "");
-    throw new Error(`order_failed:${r.status}:${j?.error?.description || "unknown"}`);
+    throw new Error(`order_failed:${r.status}`); // internal detail stays in server logs only
   }
   return j as RazorpayOrder;
 }
@@ -50,3 +50,15 @@ export function verifyPaymentSignature(orderId: string, paymentId: string, signa
   const b = Buffer.from(signature.trim().toLowerCase());
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
+
+/** Verify a Razorpay webhook signature over the RAW request body using
+ *  RAZORPAY_WEBHOOK_SECRET (set in the Razorpay dashboard + Vercel env). */
+export function verifyWebhookSignature(rawBody: string, signature: string | null): boolean {
+  const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
+  if (!secret || !signature) return false;
+  const expected = crypto.createHmac("sha256", secret).update(rawBody).digest("hex");
+  const a = Buffer.from(expected);
+  const b = Buffer.from(signature.trim().toLowerCase());
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+export const webhookConfigured = () => Boolean(process.env.RAZORPAY_WEBHOOK_SECRET);

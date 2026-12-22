@@ -27,7 +27,7 @@ export default function Faq() {
         {
           h: "What are the delivery charges?",
           body: [
-            "Charges depend on your order size and pin code and are confirmed on WhatsApp before dispatch — no surprises later. All product prices include GST.",
+            "Delivery is shown at checkout where it applies; otherwise it is confirmed with you on WhatsApp before dispatch — no surprises later. All product prices include GST.",
           ],
         },
         {
@@ -37,9 +37,9 @@ export default function Faq() {
           ],
         },
         {
-          h: "Why is there a 2% fee on online payment?",
+          h: "Is there any extra fee for paying online?",
           body: [
-            "Online payments carry a small processing fee charged by the payment gateway. We show it clearly at checkout as a 2% payment fee so our candle prices stay honest for everyone. Orders confirmed and paid on WhatsApp by other means have no payment fee.",
+            "No. The total you see at checkout is what you pay — we bear the payment gateway charges ourselves. Delivery, where it applies, is shown at checkout or confirmed with you on WhatsApp before dispatch.",
           ],
         },
         {

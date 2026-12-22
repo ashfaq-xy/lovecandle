@@ -83,17 +83,21 @@ export function Newsletter() {
   const { shaking, shake, stop } = useShake();
   return (
     <>
-      <form noValidate className={shaking ? "shake" : undefined} onAnimationEnd={stop} style={{ marginTop: 4 }} onSubmit={e => {
+      <form noValidate className={shaking ? "shake" : undefined} onAnimationEnd={stop} style={{ marginTop: 4 }} onSubmit={async e => {
         e.preventDefault();
         const email = v.trim();
         if (!ok(email)) { setM({ t: "Please enter a valid email address.", e: true }); shake(); return; }
-        setM({ t: "Almost there: your email app is opening so you can send your subscription request.", e: false });
         run();
-        location.href = `mailto:${site.email}?subject=${encodeURIComponent("Newsletter signup")}&body=${encodeURIComponent(email)}`;
+        try {
+          const r = await fetch("/api/newsletter", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) });
+          const j = await r.json().catch(() => null);
+          if (j?.ok) { setM({ t: j.already ? "You are already on the list. Thank you!" : "Thank you! You are on the list for new scents and offers.", e: false }); setV(""); }
+          else setM({ t: j?.message || "Could not save your signup. Please try again.", e: true });
+        } catch { setM({ t: "Network issue. Please try again.", e: true }); }
       }}>
         <Fld valid={ok(v.trim())}><input name="email" type="email" placeholder="Your email" aria-label="Email address" autoComplete="email" value={v} onChange={e => setV(e.target.value)} /></Fld>
         <button className={"btn btn-ink" + (phase === "sent" ? " added" : "")}>
-          <SendLabel phase={phase} idle="Subscribe" sent="Almost there" />
+          <SendLabel phase={phase} idle="Subscribe" sent="Subscribed" />
         </button>
       </form>
       <Msg m={m} />
