@@ -104,6 +104,8 @@ export default function TwoFactorSection() {
             </div>
           )}
           {confirmDisable ? (
+            <>
+            <p className="adm-warn">Are you sure? Turning this off makes sign-in password-only again — anyone who learns the password could sign in without your phone.</p>
             <div className="adm-row">
               <div>
                 <label htmlFor="adm-2fa-off-pw">Enter your admin password to turn it off</label>
@@ -120,6 +122,7 @@ export default function TwoFactorSection() {
               </button>
               <button type="button" className="btn" onClick={() => { setConfirmDisable(false); setDisablePw(""); }}>Cancel</button>
             </div>
+            </>
           ) : (
             <button type="button" className="btn" onClick={() => setConfirmDisable(true)}>Turn off two-factor authentication</button>
           )}
