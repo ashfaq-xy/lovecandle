@@ -1,6 +1,7 @@
 "use client";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import ProductArt from "../ProductArt";
+import QuickAdd from "../QuickAdd";
 import MaskSwap from "./MaskSwap";
 import { FamilyGlyph, IconNext, IconPause, IconPlay, IconPrev } from "../Icons";
 import { LOOP_MIN, Metrics, PERSP, clamp, layout, makeMetrics, mod, smooth } from "./geometry";
@@ -402,6 +403,7 @@ const ScentArchive = forwardRef<ArchiveHandle, Props>(function ScentArchive({ li
               </span>
             </MaskSwap>
             <button type="button" className="btn btn-ink btn-sm cap-cta" onClick={() => open()}>View details</button>
+            <QuickAdd key={p.id} p={p} />
           </div>
         </div>
         <button type="button" className="arc-nav next" onClick={() => stepBy(1)} aria-label="Next candle" disabled={N < 2}><IconNext /></button>

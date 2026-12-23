@@ -119,6 +119,8 @@
 .sheet-scroll{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain}
 .sheet-back{position:fixed;top:18px;left:clamp(16px,3vw,40px);z-index:5;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px 0 12px;border-radius:999px;background:rgba(251,248,242,.85);border:1px solid var(--line);font-size:.9rem;backdrop-filter:blur(8px);transition:all .25s}
 .sheet-back:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
+.sheet-bag{position:fixed;top:18px;right:clamp(16px,3vw,40px);z-index:5;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:rgba(251,248,242,.85);border:1px solid var(--line);backdrop-filter:blur(8px);transition:all .25s}
+.sheet-bag:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
 .sheet-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,44%);min-height:100%}
 .sheet-text{min-height:100svh;padding:clamp(96px,12vh,120px) clamp(24px,5vw,80px) 64px clamp(24px,6vw,110px);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:6px;max-width:760px}
 .sheet-art{position:sticky;top:0;height:100svh;display:grid;place-items:center;padding:clamp(20px,4vh,44px) clamp(20px,3vw,48px);background:radial-gradient(90% 70% at 50% 40%,color-mix(in srgb,var(--t) 20%,#fff),color-mix(in srgb,var(--t) 62%,#fff))}
@@ -152,6 +154,7 @@
 .mt-d{color:var(--soft);font-size:.95rem;max-width:30ch}
 .mt-p{display:flex;gap:10px;align-items:baseline;justify-content:center;flex-wrap:wrap;margin:2px 0 8px}.mt-p strong{font-weight:500;font-size:1.1rem}
 .mt-p em{font-style:normal;font-size:.72rem;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--soft)}
+.mt-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .mt-pg{display:flex;align-items:center;gap:14px;padding:0 var(--pad)}
 .mt-bar{flex:1;display:flex}
 .mt-bar button{flex:1;height:30px;display:flex;align-items:center;min-width:6px}
@@ -166,6 +169,7 @@
   .sheet-art{position:relative;height:min(62svh,560px);order:-1;padding:70px 20px 14px}
   .sheet-text{min-height:0;justify-content:flex-start;padding:24px 22px 60px;max-width:none}
   .sheet-back{top:12px}
+  .sheet-bag{top:12px}
 }
 @media(max-width:767px){
   .shop-top{padding-top:14px}.shop-top h1{font-size:1.9rem}
