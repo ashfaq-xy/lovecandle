@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { Dash, Msg, TableState, fmtDateTime, post } from "./shared";
+import { Dash, Msg, TableState, fmtDate, fmtDateTime, post } from "./shared";
 
 export default function CouponsSection() {
   const [dash, setDash] = useState<Dash | null>(null);
@@ -68,16 +68,18 @@ export default function CouponsSection() {
         ) : (
           <div className="adm-table-wrap">
             <table className="adm-table adm-scans-table">
-              <thead><tr><th>Time</th><th>Coupon</th><th>Status</th><th>Phone (with consent)</th></tr></thead>
+              <thead><tr><th>Time</th><th>Coupon</th><th>Status</th><th>Expiry</th><th>Phone (with consent)</th></tr></thead>
               <tbody>{dash.recent.map((r, i) => (
                 <tr key={i}>
                   <td data-label="Time">{fmtDateTime(r.scanned_at)}</td>
                   <td data-label="Coupon" className="adm-mono">{r.coupon_code}</td>
                   <td data-label="Status">
-                    <span className={`adm-badge ${r.coupon_status === "redeemed" ? "adm-badge-failed" : "adm-badge-paid"}`}>
-                      {r.coupon_status === "redeemed" ? "Redeemed" : "Live"}
-                    </span>
+                    {(() => { const expired = r.coupon_status !== "redeemed" && r.coupon_expiry && new Date(r.coupon_expiry) < new Date(); return (
+                    <span className={`adm-badge ${r.coupon_status === "redeemed" || expired ? "adm-badge-failed" : "adm-badge-paid"}`}>
+                      {r.coupon_status === "redeemed" ? "Redeemed" : expired ? "Expired" : "Live"}
+                    </span> ); })()}
                   </td>
+                  <td data-label="Expiry">{r.coupon_expiry ? fmtDate(r.coupon_expiry) : "—"}</td>
                   <td data-label="Phone">{r.phone || "—"}</td>
                 </tr>
               ))}</tbody>
