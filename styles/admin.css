@@ -1,0 +1,98 @@
+/* Love Candle — admin dashboard layout (sidebar shell + sections) */
+.adm-shell{display:flex;min-height:100dvh;background:var(--bg)}
+.adm-sidebar{position:fixed;inset:0 auto 0 0;width:232px;z-index:60;display:flex;flex-direction:column;
+  padding:26px 18px;background:var(--night);color:#f3e9de}
+.adm-brand{font-family:var(--serif);font-size:1.65rem;line-height:1.1;color:#f6efe6}
+.adm-brand-sub{font-size:.78rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--petal);margin:4px 0 26px}
+.adm-nav{display:flex;flex-direction:column;gap:4px}
+.adm-nav-link{display:block;padding:10px 14px;border-radius:10px;font-size:.98rem;color:#e9dfd4;transition:background .2s,color .2s}
+.adm-nav-link:hover{background:rgba(255,255,255,.08);color:#fff}
+.adm-nav-link.on{background:var(--rose-deep);color:#fff;font-weight:600}
+.adm-sidebar .adm-nav-link:focus-visible,.adm-drawer .adm-nav-link:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+.adm-body{flex:1;min-width:0;margin-left:232px;display:flex;flex-direction:column}
+.adm-topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:14px;
+  padding:14px clamp(18px,3vw,36px);background:rgba(243,238,227,.94);backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.adm-title{font-size:clamp(1.7rem,3vw,2.2rem);color:var(--night);margin-right:auto}
+.adm-top-actions{display:flex;align-items:center;gap:10px;flex:none}
+.adm-top-link{display:inline-flex;align-items:center;min-height:40px;padding:0 18px;border:1px solid var(--line);
+  border-radius:999px;background:var(--card);font-size:.92rem;font-weight:600;color:var(--ink);transition:border-color .2s,color .2s}
+.adm-top-link:hover{border-color:var(--rose-ink);color:var(--rose-ink)}
+.adm-main{width:100%;max-width:1080px;margin:0 auto;padding:clamp(18px,3vw,32px) clamp(16px,3vw,36px) 56px}
+.adm-weak{border:1px solid #b45309;background:#fffbeb;color:#92400e;padding:10px 14px;border-radius:10px;margin-bottom:16px;font-size:.94rem}
+.adm-topbar .adm-menu-btn{display:none}
+.adm-icon-btn{width:42px;height:42px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;
+  background:var(--card);font-size:1.15rem;line-height:1;flex:none}
+.adm-drawer{display:none}
+.adm-scrim{display:none}
+
+.adm-page .adm-grid{margin:16px 0}
+.adm-sub{color:var(--soft);font-size:.96rem}
+.adm-sec{margin:16px 0;padding:clamp(18px,3vw,26px)}
+.adm-sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.adm-empty{color:var(--soft);font-size:.95rem;padding:10px 0 4px}
+.adm-attention{display:flex;flex-direction:column}
+.adm-attention li{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  padding:11px 0;border-bottom:1px solid var(--line);font-size:.96rem}
+.adm-attention li:last-child{border-bottom:none}
+.adm-attention .link-btn{flex:none;font-weight:600}
+
+.adm-toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin:6px 0 14px}
+.adm-toolbar label{margin-top:0}
+.adm-toolbar .adm-search{flex:1 1 240px}
+.adm-toolbar select{min-width:180px}
+.adm-badge{display:inline-block;padding:3px 11px;border-radius:999px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.adm-badge-paid{background:#e3efe0;color:#2d5a34}
+.adm-badge-created{background:#f7ecd2;color:#7c5410}
+.adm-badge-failed{background:#f7e1e4;color:#8a2338}
+.adm-mono{font-size:.86rem;word-break:break-all}
+.adm-cell-input{min-height:42px;padding:8px 12px;border-radius:9px}
+.adm-products-table td{vertical-align:middle}
+.adm-products-table .adm-cell-input{max-width:170px}
+.adm-product-name{font-weight:600;color:var(--ink)}
+.adm-product-name .badge{margin-left:8px}
+.adm-row-msg{margin-top:8px;font-weight:400}
+.adm-shell :focus-visible,.adm-login :focus-visible{outline:2px solid var(--rose-ink);outline-offset:3px}
+
+/* Mobile: top bar + slide-out menu, tables become cards */
+@media (max-width:860px){
+  .adm-sidebar{display:none}
+  .adm-body{margin-left:0}
+  .adm-topbar .adm-menu-btn{display:grid}
+  .adm-topbar{padding:10px 14px;gap:10px}
+  .adm-title{font-size:1.55rem}
+  .adm-top-link{padding:0 13px;min-height:38px;font-size:.88rem}
+  .adm-main{padding:16px 14px 44px}
+  .adm-scrim{display:block;position:fixed;inset:0;z-index:70;background:rgba(28,18,20,.5);border:0;padding:0}
+  .adm-drawer{display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;width:min(280px,84vw);z-index:80;
+    padding:22px 18px;background:var(--night);color:#f3e9de;transform:translateX(-102%);
+    transition:transform .35s var(--ease-io);box-shadow:30px 0 80px rgba(28,18,20,.3);visibility:hidden}
+  .adm-drawer.open{transform:none;visibility:visible}
+  .adm-drawer-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .adm-drawer .adm-icon-btn{background:transparent;border-color:rgba(255,255,255,.35);color:#fff}
+  .adm-drawer .adm-brand-sub{margin-bottom:18px}
+
+  .adm-table-wrap{overflow:visible}
+  .adm-table-wrap .adm-table{min-width:0}
+  .adm-orders-table,.adm-products-table,.adm-cards-table,.adm-scans-table{display:block}
+  .adm-orders-table thead,.adm-products-table thead,.adm-cards-table thead,.adm-scans-table thead{display:none}
+  .adm-orders-table tbody,.adm-products-table tbody,.adm-cards-table tbody,.adm-scans-table tbody{display:flex;flex-direction:column;gap:12px}
+  .adm-orders-table tr,.adm-products-table tr,.adm-cards-table tr,.adm-scans-table tr{display:block;
+    border:1px solid var(--line);border-radius:14px;background:#fff;padding:8px 14px}
+  .adm-orders-table td,.adm-products-table td,.adm-cards-table td,.adm-scans-table td{display:flex;
+    align-items:center;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid var(--line);text-align:right}
+  .adm-orders-table td:last-child,.adm-products-table td:last-child,
+  .adm-cards-table td:last-child,.adm-scans-table td:last-child{border-bottom:none}
+  .adm-orders-table td::before,.adm-products-table td::before,
+  .adm-cards-table td::before,.adm-scans-table td::before{content:attr(data-label);flex:none;text-align:left;
+    color:var(--soft);font-size:.74rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase}
+  .adm-products-table .adm-cell-input{max-width:150px;text-align:right}
+  .adm-products-table td .btn{min-width:110px}
+  .adm-toolbar select{min-width:0;width:100%}
+  .adm-toolbar>div{flex:1 1 150px}
+}
+@media (max-width:420px){
+  .adm-top-link{padding:0 10px}
+  .adm-title{font-size:1.35rem}
+}
