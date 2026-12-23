@@ -1,6 +1,7 @@
 "use client";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import ProductArt from "../ProductArt";
+import QuickAdd from "../QuickAdd";
 import WishlistButton from "../WishlistButton";
 import { discountPct, displayName, familyLabel, familyOf, hasDiscount, inStock, isPlaceholder, money, blurb, type Product } from "@/lib/products";
 import type { ArchiveHandle } from "./ScentArchive";
@@ -55,7 +56,10 @@ const MobileTrack = forwardRef<ArchiveHandle, { list: Product[]; onOpen: (p: Pro
                 <h2>{displayName(p)}{isPlaceholder(p) && <em className="cap-tag">Sample entry</em>}</h2>
                 <p className="mt-d">{blurb(p)}</p>
                 <p className="mt-p"><strong className={p.price == null ? "muted" : ""}>{money(p.price)}</strong>{hasDiscount(p) && <><s>{money(p.originalPrice)}</s><em>{discountPct(p)}% off</em></>}{!inStock(p) && <em className="oos">Out of stock</em>}</p>
-                <button type="button" className="btn btn-ink btn-sm" onClick={e => onOpen(p, (e.currentTarget.closest(".mt-card")!.querySelector(".mt-img") as HTMLElement).getBoundingClientRect())}>View details</button>
+                <div className="mt-actions">
+                  <button type="button" className="btn btn-ink btn-sm" onClick={e => onOpen(p, (e.currentTarget.closest(".mt-card")!.querySelector(".mt-img") as HTMLElement).getBoundingClientRect())}>View details</button>
+                  <QuickAdd p={p} />
+                </div>
               </div>
             </article>
           );

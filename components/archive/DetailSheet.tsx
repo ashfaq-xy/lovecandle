@@ -5,7 +5,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import AddToBag from "../AddToBag";
 import CandleArt from "../CandleArt";
 import NotesLadder from "../NotesLadder";
-import { IconPrev } from "../Icons";
+import { IconBag, IconPrev } from "../Icons";
+import { useCart } from "@/lib/cart";
 import { blurb, discountPct, displayName, familyLabel, familyOf, hasDiscount, inStock, isPlaceholder, longText, money, specs, type Product } from "@/lib/products";
 import { useFocusTrap, useReducedMotion, useScrollLock } from "@/lib/hooks";
 import { showPlaceholders } from "@/data/content";
@@ -79,6 +80,7 @@ export default function DetailSheet({ p, rect, closing, getRect, onRequestClose,
   const [from] = useState(() => clipFrom(rect));
   const [poster, setPoster] = useState(false);
   const fam = familyOf(p);
+  const { count, bump, setOpen } = useCart();
   const nSpecs = specs(p);
   const txt = longText(p) || blurb(p);
 
@@ -120,6 +122,9 @@ export default function DetailSheet({ p, rect, closing, getRect, onRequestClose,
     <div ref={ref} className="sheet" role="dialog" aria-modal="true" aria-label={displayName(p)} style={{ clipPath: from, ["--t" as any]: fam.tint, ["--dp" as any]: fam.deep }}>
       <div className="sheet-scroll">
         <button type="button" className="sheet-back" onClick={onRequestClose}><IconPrev width={18} height={18} /><span>Back to the archive</span></button>
+        <button type="button" className="sheet-bag" onClick={() => setOpen(true)} aria-label={`Open bag, ${count} item${count === 1 ? "" : "s"}`}>
+          <IconBag />{count > 0 && <span key={bump} className="cnt bump">{count}</span>}
+        </button>
         <div className="sheet-grid">
           <div className="sheet-text">
             <div className="mk"><p className="rv sh-fam"><span style={{ color: fam.deep }}>{familyLabel(p)}</span>{isPlaceholder(p) && <em className="cap-tag">Sample entry</em>}</p></div>
