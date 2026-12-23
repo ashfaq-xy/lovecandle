@@ -5,7 +5,7 @@ export type Msg = { ok: boolean; text: string } | null;
 export interface Dash {
   generated: number; scanned: number; redeemed: number; coupons: number; liveCoupons: number;
   scanRate: number; redemptionRate: number;
-  recent: Array<{ scanned_at: string; coupon_code: string; coupon_status: string; phone: string | null }>;
+  recent: Array<{ scanned_at: string; coupon_code: string; coupon_status: string; coupon_expiry: string; phone: string | null }>;
   batches: Array<{ batch_id: string; created_at: string; total: number; scanned: number; redeemed: number }>;
   config: { value: number; minOrder: number; expiryDays: number };
 }
