@@ -150,4 +150,19 @@ export async function customersCsv(): Promise<string> {
   return lines.join("\n");
 }
 
+export async function customersList() {
+  const [customers, orders] = await Promise.all([store().consentedCustomers(), listOrders(10000)]);
+  const byPhone = new Map<string, { name: string; phone: string; address: string; pincode: string; orders: number; total: number; lastOrder: string | null; consent: boolean }>();
+  for (const o of orders) { // newest first, so first sighting is the latest delivery details
+    const row = byPhone.get(o.customer.phone) ?? { ...o.customer, orders: 0, total: 0, lastOrder: o.createdAt, consent: false };
+    row.orders++; row.total += o.total; byPhone.set(o.customer.phone, row);
+  }
+  for (const c of customers) {
+    const row = byPhone.get(c.phone);
+    if (row) row.consent = true;
+    else byPhone.set(c.phone, { name: "", phone: c.phone, address: "", pincode: "", orders: 0, total: 0, lastOrder: null, consent: true });
+  }
+  return [...byPhone.values()].sort((a, b) => (b.lastOrder ?? "") > (a.lastOrder ?? "") ? 1 : -1);
+}
+
 export const deleteCustomer = (phone: string) => store().deleteCustomer(phone.replace(/[\s-]/g, "").replace(/^\+91/, ""));

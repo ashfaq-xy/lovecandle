@@ -75,17 +75,17 @@
 
   .adm-table-wrap{overflow:visible}
   .adm-table-wrap .adm-table{min-width:0}
-  .adm-orders-table,.adm-products-table,.adm-cards-table,.adm-scans-table{display:block}
-  .adm-orders-table thead,.adm-products-table thead,.adm-cards-table thead,.adm-scans-table thead{display:none}
-  .adm-orders-table tbody,.adm-products-table tbody,.adm-cards-table tbody,.adm-scans-table tbody{display:flex;flex-direction:column;gap:12px}
-  .adm-orders-table tr,.adm-products-table tr,.adm-cards-table tr,.adm-scans-table tr{display:block;
+  .adm-orders-table,.adm-products-table,.adm-cards-table,.adm-scans-table,.adm-customers-table{display:block}
+  .adm-orders-table thead,.adm-products-table thead,.adm-cards-table thead,.adm-scans-table thead,.adm-customers-table thead{display:none}
+  .adm-orders-table tbody,.adm-products-table tbody,.adm-cards-table tbody,.adm-scans-table tbody,.adm-customers-table tbody{display:flex;flex-direction:column;gap:12px}
+  .adm-orders-table tr,.adm-products-table tr,.adm-cards-table tr,.adm-scans-table tr,.adm-customers-table tr{display:block;
     border:1px solid var(--line);border-radius:14px;background:#fff;padding:8px 14px}
-  .adm-orders-table td,.adm-products-table td,.adm-cards-table td,.adm-scans-table td{display:flex;
+  .adm-orders-table td,.adm-products-table td,.adm-cards-table td,.adm-scans-table td,.adm-customers-table td{display:flex;
     align-items:center;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid var(--line);text-align:right}
   .adm-orders-table td:last-child,.adm-products-table td:last-child,
-  .adm-cards-table td:last-child,.adm-scans-table td:last-child{border-bottom:none}
+  .adm-cards-table td:last-child,.adm-scans-table td:last-child,.adm-customers-table td:last-child{border-bottom:none}
   .adm-orders-table td::before,.adm-products-table td::before,
-  .adm-cards-table td::before,.adm-scans-table td::before{content:attr(data-label);flex:none;text-align:left;
+  .adm-cards-table td::before,.adm-scans-table td::before,.adm-customers-table td::before{content:attr(data-label);flex:none;text-align:left;
     color:var(--soft);font-size:.74rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase}
   .adm-products-table .adm-cell-input{max-width:150px;text-align:right}
   .adm-products-table td .btn{min-width:110px}

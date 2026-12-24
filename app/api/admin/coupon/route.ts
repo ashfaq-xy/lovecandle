@@ -1,5 +1,5 @@
 import { isAdmin } from "@/lib/loyalty/admin-auth";
-import { dashboard, deleteCustomer, redeemCoupon, verifyCoupon, customersCsv } from "@/lib/loyalty/service";
+import { dashboard, deleteCustomer, redeemCoupon, verifyCoupon, customersCsv, customersList } from "@/lib/loyalty/service";
 import { bad, json, validCodeFormat, validPhone } from "@/lib/loyalty/http";
 import { NextResponse } from "next/server";
 
@@ -14,6 +14,7 @@ export async function GET(req: Request) {
       const csv = await customersCsv();
       return new NextResponse(csv, { headers: { "Content-Type": "text/csv", "Content-Disposition": 'attachment; filename="lovecandle-customers.csv"' } });
     }
+    if (url.searchParams.get("list") === "1") return json({ ok: true, customers: await customersList() });
     return json({ ok: true, ...(await dashboard()) });
   } catch (e) { console.error("[loyalty] dashboard failed", e); return bad("Could not load the data.", 500); }
 }
