@@ -2,40 +2,52 @@
 
 import { Suspense, useEffect } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import posthog from "posthog-js";
 
 // PostHog analytics, env-gated: with no NEXT_PUBLIC_POSTHOG_KEY set the
 // provider renders children only and nothing is loaded or sent, so the
 // site works exactly as before until the key is added in Vercel.
+// posthog-js loads via dynamic import once the page is idle instead of a
+// static import, so its ~100 KB never sits in the first-load bundle of
+// every page (Lighthouse "unused JavaScript"). Pageviews before the
+// library arrives are queued and sent once it is ready.
 const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
 const host = process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com";
 
-let started = false;
+type PostHog = typeof import("posthog-js").default;
+let client: PostHog | null = null;
+let loading: Promise<PostHog | null> | null = null;
+const queuedPageviews: string[] = [];
 
-function init() {
-  if (started || !key || typeof window === "undefined") return;
-  // Never track the admin area.
-  if (window.location.pathname.startsWith("/admin")) return;
-  started = true;
-  posthog.init(key, {
-    api_host: host,
-    // Pageviews are captured manually below so App Router route
-    // changes are counted once each.
-    capture_pageview: false,
-    capture_pageleave: true,
-    autocapture: true,
-    // Privacy + free-quota choices: no session recording, and no
-    // person profiles for anonymous visitors.
-    disable_session_recording: true,
-    person_profiles: "identified_only",
-    // Drop anything that would be sent from an admin page, even if
-    // the visitor navigated there after analytics started.
-    before_send: (event) => {
-      const url = String(event?.properties?.$current_url || "");
-      if (url.includes("/admin")) return null;
-      return event;
-    },
-  });
+function load(): Promise<PostHog | null> {
+  if (client) return Promise.resolve(client);
+  if (!key || typeof window === "undefined") return Promise.resolve(null);
+  if (window.location.pathname.startsWith("/admin")) return Promise.resolve(null);
+  if (!loading) {
+    loading = import("posthog-js")
+      .then((mod) => {
+        const posthog = mod.default;
+        posthog.init(key, {
+          api_host: host,
+          capture_pageview: false,
+          capture_pageleave: true,
+          autocapture: true,
+          disable_session_recording: true,
+          person_profiles: "identified_only",
+          before_send: (event) => {
+            const url = String(event?.properties?.$current_url || "");
+            if (url.includes("/admin")) return null;
+            return event;
+          },
+        });
+        client = posthog;
+        for (const url of queuedPageviews.splice(0)) {
+          posthog.capture("$pageview", { $current_url: url });
+        }
+        return posthog;
+      })
+      .catch(() => null);
+  }
+  return loading;
 }
 
 function PageviewTracker() {
@@ -44,12 +56,24 @@ function PageviewTracker() {
 
   useEffect(() => {
     if (!key || !pathname || pathname.startsWith("/admin")) return;
-    init();
-    if (!started) return;
     const query = searchParams?.toString();
-    posthog.capture("$pageview", {
-      $current_url: window.location.origin + pathname + (query ? `?${query}` : ""),
-    });
+    const url = window.location.origin + pathname + (query ? `?${query}` : "");
+    if (client) {
+      client.capture("$pageview", { $current_url: url });
+      return;
+    }
+    queuedPageviews.push(url);
+    const start = () => void load();
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (w.requestIdleCallback) {
+      const id = w.requestIdleCallback(start, { timeout: 3000 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const id = window.setTimeout(start, 1500);
+    return () => window.clearTimeout(id);
   }, [pathname, searchParams]);
 
   return null;

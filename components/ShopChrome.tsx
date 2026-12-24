@@ -2,7 +2,11 @@
 import { usePathname } from "next/navigation";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import CartDrawer from "@/components/CartDrawer";
+import dynamic from "next/dynamic";
+// The bag drawer (with checkout) is closed on first paint, so its code
+// loads lazily instead of in every page's first-load bundle. Open state
+// lives in cart context, so a bag tap before it loads still opens it.
+const CartDrawer = dynamic(() => import("@/components/CartDrawer"), { ssr: false });
 import Toast from "@/components/Toast";
 import ChristmasBanner from "@/components/ChristmasBanner";
 import { wa } from "@/data/config";
