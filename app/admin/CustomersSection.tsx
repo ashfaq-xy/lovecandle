@@ -4,7 +4,7 @@ import { Msg, TableState, fmtDate, post, rupees } from "./shared";
 
 interface Customer {
   name: string; phone: string; address: string; pincode: string;
-  orders: number; total: number; lastOrder: string | null; consent: boolean;
+  orders: number; total: number; paidTotal: number; unpaidTotal: number; lastOrder: string | null; consent: boolean;
 }
 
 export default function CustomersSection() {
@@ -45,7 +45,7 @@ export default function CustomersSection() {
         ) : (
           <div className="adm-table-wrap">
             <table className="adm-table adm-customers-table">
-              <thead><tr><th>Name</th><th>Phone</th><th>Address</th><th>PIN</th><th>Orders</th><th>Last order</th><th>Consent</th></tr></thead>
+              <thead><tr><th>Name</th><th>Phone</th><th>Address</th><th>PIN</th><th>Orders</th><th>Paid</th><th>Last order</th><th>Consent</th></tr></thead>
               <tbody>
                 {customers.map((c) => (
                   <tr key={c.phone}>
@@ -54,6 +54,7 @@ export default function CustomersSection() {
                     <td data-label="Address">{c.address || "—"}</td>
                     <td data-label="PIN">{c.pincode || "—"}</td>
                     <td data-label="Orders">{c.orders ? `${c.orders} · ${rupees(c.total)}` : "0"}</td>
+                    <td data-label="Paid">{!c.orders ? "—" : c.paidTotal && c.unpaidTotal ? `Paid ${rupees(c.paidTotal)} · Not paid ${rupees(c.unpaidTotal)}` : c.paidTotal ? `Paid · ${rupees(c.paidTotal)}` : `Not paid · ${rupees(c.unpaidTotal)}`}</td>
                     <td data-label="Last order">{c.lastOrder ? fmtDate(c.lastOrder) : "—"}</td>
                     <td data-label="Consent">{c.consent ? "Yes" : "No"}</td>
                   </tr>
