@@ -20,7 +20,7 @@ export default function CustomersSection() {
     <div className="adm-page">
       <section className="adm-sec">
         <h2>Customer list</h2>
-        <p>Download the list of customer numbers collected with consent, as a CSV file.</p>
+        <p>Download customer numbers collected with consent, together with their delivery and order details, as a CSV file.</p>
         <p><a className="btn btn-sm" href="/api/admin/coupon?csv=1">Download customer list (CSV)</a></p>
       </section>
 
