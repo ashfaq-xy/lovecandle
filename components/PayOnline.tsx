@@ -54,6 +54,7 @@ export default function PayOnline({ items, onPaid }: { items: Item[]; onPaid: (p
   const [applied, setApplied] = useState<{ coupon: string; discount: number; total: number } | null>(null);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [customer, setCustomer] = useState({ name: "", phone: "", address: "", pincode: "" });
+  const [pinCheck, setPinCheck] = useState<{ state: "idle" | "checking" | "ok" | "invalid" | "unavailable"; label: string }>({ state: "idle", label: "" });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState("");
   const [shaking, setShaking] = useState(false);
@@ -86,11 +87,32 @@ export default function PayOnline({ items, onPaid }: { items: Item[]; onPaid: (p
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [itemsKey]);
 
+  // Verify the PIN code as soon as 6 digits are typed and show where
+  // it belongs (area, district, state). A PIN the lookup says does not
+  // exist blocks payment; a lookup outage does not.
+  useEffect(() => {
+    const pin = customer.pincode.trim();
+    if (!/^[1-9]\d{5}$/.test(pin)) { setPinCheck({ state: "idle", label: "" }); return; }
+    setPinCheck({ state: "checking", label: "" });
+    let live = true;
+    const t = setTimeout(() => {
+      fetch(`/api/pincode?pin=${pin}`).then((r) => r.json()).then((j) => {
+        if (!live) return;
+        if (j.status === "ok") setPinCheck({ state: "ok", label: j.label || "" });
+        else if (j.status === "invalid") setPinCheck({ state: "invalid", label: "" });
+        else setPinCheck({ state: "unavailable", label: "" });
+      }).catch(() => { if (live) setPinCheck({ state: "unavailable", label: "" }); });
+    }, 400);
+    return () => { live = false; clearTimeout(t); };
+  }, [customer.pincode]);
+
   const customerError = (): string | null => {
     if (customer.name.trim().length < 2) return "Please enter your full name for delivery.";
     if (!/^[6-9]\d{9}$/.test(customer.phone.replace(/[\s-]/g, "").replace(/^\+91/, ""))) return "Please enter a valid 10-digit mobile number.";
     if (customer.address.trim().length < 10) return "Please enter your full delivery address.";
     if (!/^[1-9]\d{5}$/.test(customer.pincode.trim())) return "Please enter a valid 6-digit PIN code.";
+    if (pinCheck.state === "invalid") return "Please enter a valid PIN code.";
+    if (pinCheck.state === "checking") return "Checking your PIN code — one moment, please.";
     return null;
   };
 
@@ -150,7 +172,12 @@ export default function PayOnline({ items, onPaid }: { items: Item[]; onPaid: (p
         <label htmlFor="pay-address">Delivery address</label>
         <textarea id="pay-address" autoComplete="street-address" rows={2} placeholder="House / flat, street, area, city, state" {...field("address")} />
         <label htmlFor="pay-pincode">PIN code</label>
-        <input id="pay-pincode" inputMode="numeric" autoComplete="postal-code" placeholder="6-digit PIN code" maxLength={6} {...field("pincode")} />
+        <input id="pay-pincode" inputMode="numeric" autoComplete="postal-code" placeholder="6-digit PIN code" maxLength={6} aria-describedby="pay-pin-status" {...field("pincode")} />
+        <p id="pay-pin-status" className={`pay-pin-status ${pinCheck.state}`} role="status" aria-live="polite">
+          {pinCheck.state === "checking" && "Checking PIN code…"}
+          {pinCheck.state === "ok" && pinCheck.label}
+          {pinCheck.state === "invalid" && "Please enter a valid PIN code."}
+        </p>
       </div>
       <div className="pay-coupon">
         <label htmlFor="pay-coupon">Coupon code (optional)</label>

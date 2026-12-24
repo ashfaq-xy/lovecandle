@@ -199,3 +199,6 @@ input[type=search]::-webkit-search-cancel-button{display:none}
 .pay-delivery-t{font-weight:600;margin:0 0 8px}
 .pay-delivery label{display:block;font-size:.85rem;margin:10px 0 4px}
 .pay-delivery input,.pay-delivery textarea{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--line,#ddd);border-radius:10px;font:inherit;background:transparent;color:inherit}
+.pay-pin-status{margin:6px 0 0;font-size:.85rem;min-height:1.1em;color:var(--soft)}
+.pay-pin-status.ok{color:#2d5a34}
+.pay-pin-status.invalid{color:#8a2338}

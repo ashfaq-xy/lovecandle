@@ -45,6 +45,7 @@
 .adm-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:18px;border-bottom:1px solid var(--line)}
 .adm-top .link-btn{border:1px solid var(--line);border-radius:999px;padding:8px 18px;background:var(--card);text-decoration:none;font-weight:600;color:var(--ink)}
 .adm-top .link-btn:hover{border-color:var(--rose-ink);color:var(--rose-ink)}
+.adm-pin-area{font-size:.82rem;color:var(--soft)}
 .adm-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .adm-table-wrap .adm-table{min-width:520px}
 .adm-batch{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
