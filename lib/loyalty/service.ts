@@ -2,6 +2,7 @@ import "server-only";
 import { store, type CouponRow } from "./db";
 import { hashCode, newCouponCode, newQrCode, verifyClaimToken } from "./crypto";
 import { loyaltyConfig } from "./config";
+import { listOrders } from "@/lib/orders";
 
 export interface CouponDTO { code: string; value: number; minOrder: number; expiry: string; expiryLabel: string; redeemedAtLabel: string | null; }
 export type RewardView =
@@ -98,9 +99,55 @@ export async function dashboard() {
 }
 
 export async function customersCsv(): Promise<string> {
-  const rows = await store().consentedCustomers();
-  const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
-  return ["phone,consent,created_at", ...rows.map((r) => [esc(r.phone), r.consent, r.created_at].join(","))].join("\n");
+  const [customers, orders] = await Promise.all([
+    store().consentedCustomers(),
+    listOrders(10000),
+  ]);
+  // Quote every field; neutralise spreadsheet formula injection in
+  // customer-typed text (name/address) with a leading apostrophe.
+  const esc = (v: unknown) => {
+    const s = v == null ? "" : String(v);
+    return `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`;
+  };
+  const header =
+    "phone,consent,created_at,name,address,pincode,order_id,items,subtotal,discount,delivery_charge,total,payment_status,coupon,order_date,paid_at";
+  const byPhone = new Map(customers.map((c) => [c.phone, c]));
+  const orderedPhones = new Set<string>();
+  const lines = [header];
+  // One row per order, with the delivery details captured at checkout.
+  for (const o of orders) {
+    orderedPhones.add(o.customer.phone);
+    const c = byPhone.get(o.customer.phone);
+    lines.push(
+      [
+        o.customer.phone,
+        c ? c.consent : "",
+        c ? new Date(c.created_at).toISOString() : "",
+        o.customer.name,
+        o.customer.address,
+        o.customer.pincode,
+        o.id,
+        o.lines.map((l) => `${l.name} x${l.qty}`).join("; "),
+        o.subtotal,
+        o.discount,
+        o.delivery,
+        o.total,
+        o.status,
+        o.coupon ?? "",
+        o.createdAt,
+        o.paidAt ?? "",
+      ].map(esc).join(",")
+    );
+  }
+  // Consented customers who have not ordered yet: delivery fields blank.
+  for (const c of customers) {
+    if (orderedPhones.has(c.phone)) continue;
+    lines.push(
+      [c.phone, c.consent, new Date(c.created_at).toISOString(), "", "", "", "", "", "", "", "", "", "", "", "", ""]
+        .map(esc).join(",")
+    );
+  }
+  return lines.join("\n");
 }
 
 export const deleteCustomer = (phone: string) => store().deleteCustomer(phone.replace(/[\s-]/g, "").replace(/^\+91/, ""));
