@@ -3,6 +3,7 @@ import { dbRateLimited } from "@/lib/rate-limit";
 import { priceOrder, PricingError } from "@/lib/payments/pricing";
 import { createRazorpayOrder, razorpayConfigured, razorpayKeyId } from "@/lib/payments/razorpay";
 import { attachRazorpayOrder, createOrderRecord, failOrderRecord, OrderError, validateCustomer } from "@/lib/orders";
+import { lookupPinCode } from "@/lib/pincode";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,11 @@ export async function POST(req: Request) {
   let recordId: string | null = null;
   try {
     const customer = validateCustomer(body.customer);
+    // A PIN code that does not exist stops the payment here too, so the
+    // check cannot be bypassed from the browser. A lookup outage does not.
+    if ((await lookupPinCode(customer.pincode)).status === "invalid") {
+      throw new OrderError("Please enter a valid PIN code.");
+    }
     const p = await priceOrder(body.items, body.coupon);
     const record = await createOrderRecord(p, customer);
     recordId = record.id;

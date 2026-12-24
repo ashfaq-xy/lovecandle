@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Msg, TableState, fmtDate, post, rupees } from "./shared";
 
 interface Customer {
-  name: string; phone: string; address: string; pincode: string;
+  name: string; phone: string; address: string; pincode: string; pinArea?: string;
   orders: number; total: number; paidTotal: number; unpaidTotal: number; lastOrder: string | null; consent: boolean;
 }
 
@@ -52,7 +52,7 @@ export default function CustomersSection() {
                     <td data-label="Name">{c.name || "—"}</td>
                     <td data-label="Phone">{c.phone}</td>
                     <td data-label="Address">{c.address || "—"}</td>
-                    <td data-label="PIN">{c.pincode || "—"}</td>
+                    <td data-label="PIN">{c.pincode ? <>{c.pincode}{c.pinArea ? <><br /><span className="adm-pin-area">{c.pinArea}</span></> : null}</> : "—"}</td>
                     <td data-label="Orders">{c.orders ? `${c.orders} · ${rupees(c.total)}` : "0"}</td>
                     <td data-label="Paid">{!c.orders ? "—" : c.paidTotal && c.unpaidTotal ? `Paid ${rupees(c.paidTotal)} · Not paid ${rupees(c.unpaidTotal)}` : c.paidTotal ? `Paid · ${rupees(c.paidTotal)}` : `Not paid · ${rupees(c.unpaidTotal)}`}</td>
                     <td data-label="Last order">{c.lastOrder ? fmtDate(c.lastOrder) : "—"}</td>

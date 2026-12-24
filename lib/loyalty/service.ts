@@ -3,6 +3,7 @@ import { store, type CouponRow } from "./db";
 import { hashCode, newCouponCode, newQrCode, verifyClaimToken } from "./crypto";
 import { loyaltyConfig } from "./config";
 import { listOrders } from "@/lib/orders";
+import { lookupPinCode, pinAreaLabel } from "@/lib/pincode";
 
 export interface CouponDTO { code: string; value: number; minOrder: number; expiry: string; expiryLabel: string; redeemedAtLabel: string | null; }
 export type RewardView =
@@ -164,7 +165,12 @@ export async function customersList() {
     if (row) row.consent = true;
     else byPhone.set(c.phone, { name: "", phone: c.phone, address: "", pincode: "", orders: 0, total: 0, paidTotal: 0, unpaidTotal: 0, lastOrder: null, consent: true });
   }
-  return [...byPhone.values()].sort((a, b) => (b.lastOrder ?? "") > (a.lastOrder ?? "") ? 1 : -1);
+  const rows = [...byPhone.values()].sort((a, b) => (b.lastOrder ?? "") > (a.lastOrder ?? "") ? 1 : -1);
+  // Show where each PIN code belongs (area, district, state) beside it.
+  const pins = [...new Set(rows.map((r) => r.pincode).filter(Boolean))];
+  const areas = new Map(await Promise.all(pins.map(async (pin) =>
+    [pin, pinAreaLabel(await lookupPinCode(pin))] as const)));
+  return rows.map((r) => ({ ...r, pinArea: areas.get(r.pincode) ?? "" }));
 }
 
 export const deleteCustomer = (phone: string) => store().deleteCustomer(phone.replace(/[\s-]/g, "").replace(/^\+91/, ""));
