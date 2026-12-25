@@ -155,6 +155,23 @@ export function ensureCoreTables(): Promise<void> {
         );
         CREATE INDEX IF NOT EXISTS idx_waitlist_product ON waitlist (product_id, created_at);
       `);
+      // Round-6 (25 Dec 2026), additive only: buyer vs recipient and the
+      // structured delivery address. customer_name/phone/address/pincode
+      // stay the delivery identity so legacy rows and every existing
+      // surface keep working; new columns are nullable for old orders.
+      await q.query(`
+        ALTER TABLE orders ADD COLUMN IF NOT EXISTS buyer_name TEXT;
+        ALTER TABLE orders ADD COLUMN IF NOT EXISTS buyer_phone TEXT;
+        ALTER TABLE orders ADD COLUMN IF NOT EXISTS buyer_email TEXT;
+        ALTER TABLE orders ADD COLUMN IF NOT EXISTS is_gift BOOLEAN NOT NULL DEFAULT false;
+        ALTER TABLE orders ADD COLUMN IF NOT EXISTS recipient_name TEXT;
+        ALTER TABLE orders ADD COLUMN IF NOT EXISTS recipient_phone TEXT;
+        ALTER TABLE orders ADD COLUMN IF NOT EXISTS addr_house TEXT;
+        ALTER TABLE orders ADD COLUMN IF NOT EXISTS addr_street TEXT;
+        ALTER TABLE orders ADD COLUMN IF NOT EXISTS addr_landmark TEXT;
+        ALTER TABLE orders ADD COLUMN IF NOT EXISTS addr_city TEXT;
+        ALTER TABLE orders ADD COLUMN IF NOT EXISTS addr_state TEXT;
+      `);
       // Coupon reservation columns (double-spend protection). Guarded so a
       // database without the loyalty tables yet does not break payments.
       await q.query(`

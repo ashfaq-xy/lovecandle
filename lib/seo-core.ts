@@ -79,9 +79,8 @@ export type PublicPage = {
   lastModified: string;
 };
 
-/** Every indexable page. Checkout happens in the bag drawer (no separate
- *  checkout URL); order-status, reward, wishlist, thank-you and admin are
- *  noindex and deliberately absent here. */
+/** Every indexable page. Checkout, order-status, reward, wishlist,
+ *  thank-you and admin are noindex and deliberately absent here. */
 export const PUBLIC_PAGES: PublicPage[] = [
   { path: "/", priority: 1, changeFrequency: "weekly", lastModified: SEO_LAST_MODIFIED },
   { path: "/shop", priority: 0.9, changeFrequency: "weekly", lastModified: SEO_LAST_MODIFIED },
@@ -105,7 +104,7 @@ export const PUBLIC_PAGES: PublicPage[] = [
   { path: "/site-map", priority: 0.3, changeFrequency: "monthly", lastModified: SEO_LAST_MODIFIED },
 ];
 
-export const NOINDEX_PATHS = ["/order-status", "/reward", "/wishlist", "/thank-you", "/admin"];
+export const NOINDEX_PATHS = ["/checkout", "/order-status", "/reward", "/wishlist", "/thank-you", "/admin"];
 
 export type SitemapProduct = SlugProduct & { images?: string[] };
 

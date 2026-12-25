@@ -15,7 +15,12 @@ export interface Order {
   razorpayOrderId: string | null;
   paymentId: string | null;
   status: "created" | "paid" | "failed";
-  customer: { name: string; phone: string; address: string; pincode: string };
+  customer: {
+    name: string; phone: string; address: string; pincode: string;
+    buyerName?: string; buyerPhone?: string; email?: string; isGift?: boolean;
+    recipientName?: string; recipientPhone?: string;
+    house?: string; street?: string; landmark?: string; city?: string; state?: string;
+  };
   lines: Array<{ id: string; name: string; qty: number; lineTotal: number }>;
   subtotal: number;
   discount: number;

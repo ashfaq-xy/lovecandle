@@ -231,6 +231,40 @@ try {
     "sitemap carries new pages + image entries");
   ok("notify-me consent + waitlist, accessibility/site-map/image sitemap live");
 
+
+  // 15. Round 6: /checkout page, gift order with buyer+recipient+structured
+  // address saved, invalid fields refused, buyer can track the order.
+  const checkoutPage = await fetch(`${BASE}/checkout`);
+  assert.equal(checkoutPage.status, 200, "/checkout must exist");
+  const checkoutHtml = await checkoutPage.text();
+  assert.match(checkoutHtml, /noindex/, "checkout must be noindex");
+  const giftCustomer = {
+    buyerName: "E2E Buyer", buyerPhone: "9812345678", email: "buyer@example.com",
+    isGift: true, recipientName: "E2E Recipient", recipientPhone: "9898989898",
+    giftNote: "For you", house: "Flat 4B, Rose Apartments",
+    street: "MG Road, Indiranagar", landmark: "Metro station",
+    city: "Bengaluru", state: "Karnataka", pincode: "560038",
+  };
+  const giftOrder = await post("/api/orders/whatsapp", {
+    items: [{ id: "LC-009", q: 1 }], customer: giftCustomer,
+  });
+  assert.equal(giftOrder.json.ok, true, JSON.stringify(giftOrder.json));
+  assert.equal(giftOrder.json.customer.name, "E2E Recipient");
+  assert.equal(giftOrder.json.customer.buyerPhone, "9812345678");
+  assert.match(giftOrder.json.customer.address, /Flat 4B.*Near Metro station.*Bengaluru, Karnataka/);
+  const badOrder = await post("/api/orders/whatsapp", {
+    items: [{ id: "LC-009", q: 1 }],
+    customer: { ...giftCustomer, house: "", recipientPhone: "123" },
+  });
+  assert.equal(badOrder.json.ok, false, "invalid structured fields must be refused server-side");
+  const buyerLookup = await post("/api/orders/lookup", {
+    orderNumber: giftOrder.json.orderNumber, phone: "9812345678",
+  });
+  assert.equal(buyerLookup.json.ok, true, "buyer phone must track a gift order");
+  const jarQuote = await post("/api/payments/quote", { items: [{ id: "LC-009", q: 1 }] });
+  assert.equal(jarQuote.json.total, 450, "Jar Candle 350 + delivery 100");
+  ok("round6 checkout page + gift buyer/recipient order + validation + buyer lookup");
+
   console.log(`\nE2E local: ${passed} checks passed`);
 } finally {
   try { process.kill(-server.pid, "SIGTERM"); } catch { server.kill("SIGTERM"); }
