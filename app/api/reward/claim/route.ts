@@ -15,7 +15,7 @@ export async function POST(req: Request) {
   const code = body.code.trim().toUpperCase();
   const cookieName = claimCookieName(hashCode(code));
   try {
-    const { view, setCookieFor } = await claimReward(code, cookies().get(cookieName)?.value);
+    const { view, setCookieFor } = await claimReward(code, (await cookies()).get(cookieName)?.value);
     const res = json({ ok: true, view });
     if (setCookieFor) {
       res.cookies.set(cookieName, makeClaimToken(setCookieFor), {

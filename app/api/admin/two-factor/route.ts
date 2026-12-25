@@ -17,12 +17,12 @@ export const dynamic = "force-dynamic";
 // while enrollment is pending — never after 2FA is on.
 
 export async function GET() {
-  if (!isAdmin()) return bad("Not signed in.", 401);
+  if (!(await isAdmin())) return bad("Not signed in.", 401);
   return json({ ok: true, ...(await twoFactorStatus()) });
 }
 
 export async function POST(req: Request) {
-  if (!isAdmin()) return bad("Not signed in.", 401);
+  if (!(await isAdmin())) return bad("Not signed in.", 401);
   if (await dbRateLimited(`admin-2fa:${clientIp(req)}`, 30)) {
     return bad("Too many attempts. Please wait a few minutes and try again.", 429);
   }

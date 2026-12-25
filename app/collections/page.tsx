@@ -3,7 +3,7 @@ import FamilyTile from "@/components/home/FamilyTile";
 import { activeFamilies } from "@/lib/products";
 import "@/styles/product.css";
 import "@/styles/home.css";
-export const metadata = { title: "Collections", description: "Explore LOVE CANDLE by scent family." };
+export const metadata = { title: "Collections", description: "Explore LOVE CANDLE by scent family.", alternates: { canonical: "/collections" }, openGraph: { title: "Collections — LOVE CANDLE", description: "Explore LOVE CANDLE by scent family.", url: "/collections" } };
 export default function Collections() {
   return (
     <div className="wrap fade">

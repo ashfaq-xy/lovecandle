@@ -29,11 +29,9 @@ export default function Header() {
   const searchRef = useRef<HTMLDivElement>(null);
   const msgs = site.announcements;
 
-  useEffect(() => {
-    if (reduce || msgs.length < 2) return;
-    const t = setInterval(() => setA(x => x + 1), 4200);
-    return () => clearInterval(t);
-  }, [reduce, msgs.length]);
+  // One steady announcement line — rotating text with no pause control
+  // distracts and fails motion guidance, so it no longer rotates.
+  useEffect(() => { setA(0); }, []);
   useEffect(() => { setMenu(false); setSearch(false); }, [path]);
 
   // Header changes appearance over sections marked data-header="dark"

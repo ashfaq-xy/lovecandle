@@ -1,0 +1,93 @@
+import "server-only";
+import type { OrderRecord } from "./orders";
+
+// Owner notification for paid orders, so fulfilment never depends on the
+// customer tapping the WhatsApp confirmation link. Env-configured and
+// off until Ashfaq sets it up in Vercel (no paid service required):
+//   ORDER_NOTIFY_WEBHOOK_URL  POSTed a JSON summary (works with free
+//                             webhook receivers / automation tools)
+//   ORDER_NOTIFY_EMAIL + RESEND_API_KEY (+ optional ORDER_NOTIFY_FROM)
+//                             sends a plain email via Resend's HTTP API
+// Callers claim the notification atomically on the order record first
+// (claimOrderNotification), so browser verify + Razorpay webhook racing
+// each other can never notify twice. Never throws: a notification
+// failure must not fail a payment that already succeeded.
+
+export function orderNotifyConfigured(): { webhook: boolean; email: boolean } {
+  return {
+    webhook: Boolean(process.env.ORDER_NOTIFY_WEBHOOK_URL),
+    email: Boolean(process.env.ORDER_NOTIFY_EMAIL && process.env.RESEND_API_KEY),
+  };
+}
+
+const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+
+export function orderSummaryText(o: OrderRecord): string {
+  const lines = o.lines.map((l) => `• ${l.name} × ${l.qty} – ${inr(l.lineTotal)}`);
+  return [
+    `New paid order — LOVE CANDLE`,
+    ...lines,
+    `Subtotal: ${inr(o.subtotal)}`,
+    ...(o.coupon ? [`Coupon ${o.coupon}: −${inr(o.discount)}`] : []),
+    `Delivery: ${o.deliveryConfigured ? (o.delivery > 0 ? inr(o.delivery) : "Free") : "To be confirmed on WhatsApp"}`,
+    `Paid: ${inr(o.total)}`,
+    `Payment ID: ${o.paymentId ?? ""}`,
+    ``,
+    `Name: ${o.customer.name}`,
+    `Phone: ${o.customer.phone}`,
+    `Address: ${o.customer.address} – ${o.customer.pincode}`,
+    ...(o.giftNote ? [`Gift note: ${o.giftNote}`] : []),
+  ].join("\n");
+}
+
+async function postJson(url: string, headers: Record<string, string>, body: unknown): Promise<boolean> {
+  try {
+    const r = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...headers },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(5000),
+    });
+    return r.ok;
+  } catch (e) {
+    console.error("[orders] owner notification request failed", e);
+    return false;
+  }
+}
+
+/** Send the notification. Returns true when at least one configured
+ *  channel accepted it; false when nothing is configured or all failed. */
+export async function notifyOwnerOfPaidOrder(o: OrderRecord): Promise<boolean> {
+  const cfg = orderNotifyConfigured();
+  if (!cfg.webhook && !cfg.email) return false;
+  const text = orderSummaryText(o);
+  let sent = false;
+  if (cfg.webhook) {
+    sent =
+      (await postJson(process.env.ORDER_NOTIFY_WEBHOOK_URL as string, {}, {
+        event: "order.paid",
+        orderId: o.id,
+        paymentId: o.paymentId,
+        total: o.total,
+        lines: o.lines,
+        customer: o.customer,
+        giftNote: o.giftNote,
+        text,
+      })) || sent;
+  }
+  if (cfg.email) {
+    sent =
+      (await postJson(
+        "https://api.resend.com/emails",
+        { Authorization: `Bearer ${process.env.RESEND_API_KEY}` },
+        {
+          from: process.env.ORDER_NOTIFY_FROM || "LOVE CANDLE <onboarding@resend.dev>",
+          to: [process.env.ORDER_NOTIFY_EMAIL],
+          subject: `New paid order ${inr(o.total)} — LOVE CANDLE`,
+          text,
+        }
+      )) || sent;
+  }
+  if (!sent) console.error("[orders] owner notification failed for order", o.id);
+  return sent;
+}

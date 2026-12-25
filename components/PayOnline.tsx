@@ -1,11 +1,18 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { money } from "@/lib/products";
+import { wa } from "@/data/config";
 import { IconCheck } from "./Icons";
+
+// Unified checkout inside the bag: delivery details + coupon are collected
+// once and used for BOTH paths — pay online (Razorpay) and order on
+// WhatsApp (saved server-side first, then a prefilled message with the
+// full details, coupon discount and order number).
 
 export interface PaidOrder {
   paymentId: string;
   orderId: string;
+  orderNumber?: string;
   subtotal: number;
   discount: number;
   delivery: number;
@@ -14,11 +21,16 @@ export interface PaidOrder {
   coupon: string | null;
   couponRedeemed: boolean;
   lines: Array<{ id: string; name: string; qty: number; lineTotal: number }>;
-  customer?: { name: string; phone: string; address: string; pincode: string };
+  customer?: { name: string; phone: string; address: string; pincode: string; giftNote?: string };
 }
 
-interface Quote { subtotal: number; discount: number; delivery: number; deliveryConfigured: boolean; total: number; }
+interface Quote {
+  subtotal: number; discount: number; delivery: number;
+  deliveryConfigured: boolean; total: number;
+  minimumOrder: number; minimumShortfall: number;
+}
 type Item = { id: string; q: number };
+type FieldKey = "name" | "phone" | "address" | "pincode";
 
 declare global {
   interface Window { Razorpay?: new (options: Record<string, unknown>) => { open: () => void; on: (ev: string, cb: (r: unknown) => void) => void }; }
@@ -39,28 +51,59 @@ function loadCheckout(): Promise<boolean> {
   return scriptPromise;
 }
 
+/** POST JSON; network failures resolve to a clear message instead of
+ *  throwing, so checkout can never hang on "Opening secure payment…". */
 async function post(url: string, body: unknown) {
-  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  return r.json().catch(() => ({ ok: false, message: "Network issue. Please check your connection and try again." }));
+  try {
+    const r = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    return await r.json().catch(() => ({
+      ok: false,
+      message: "We could not read the server response. Please check your connection and try again.",
+    }));
+  } catch {
+    return {
+      ok: false,
+      network: true,
+      message: "Network issue — nothing was charged. Please check your connection and try again.",
+    };
+  }
 }
 
 const quoteOf = (j: Quote): Quote => ({
   subtotal: j.subtotal, discount: j.discount, delivery: j.delivery,
   deliveryConfigured: !!j.deliveryConfigured, total: j.total,
+  minimumOrder: j.minimumOrder || 0, minimumShortfall: j.minimumShortfall || 0,
 });
 
-export default function PayOnline({ items, onPaid }: { items: Item[]; onPaid: (p: PaidOrder) => void }) {
+export const PENDING_PAYMENT_KEY = "lc-pending-payment";
+
+export default function PayOnline({
+  items, payConfigured, unpricedCount, onPaid,
+}: {
+  items: Item[];
+  payConfigured: boolean;
+  unpricedCount: number;
+  onPaid: (p: PaidOrder) => void;
+}) {
   const [couponInput, setCouponInput] = useState("");
   const [applied, setApplied] = useState<{ coupon: string; discount: number; total: number } | null>(null);
   const [quote, setQuote] = useState<Quote | null>(null);
-  const [customer, setCustomer] = useState({ name: "", phone: "", address: "", pincode: "" });
+  const [customer, setCustomer] = useState({ name: "", phone: "", address: "", pincode: "", giftNote: "" });
   const [pinCheck, setPinCheck] = useState<{ state: "idle" | "checking" | "ok" | "invalid" | "unavailable"; label: string }>({ state: "idle", label: "" });
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<FieldKey, string>>>({});
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [recovery, setRecovery] = useState<{ paymentId: string; href: string } | null>(null);
+  const [waLink, setWaLink] = useState<{ href: string; orderNumber: string } | null>(null);
   const [busy, setBusy] = useState("");
   const [shaking, setShaking] = useState(false);
   const itemsKey = items.map((i) => `${i.id}:${i.q}`).join(",");
   const appliedRef = useRef(applied);
   appliedRef.current = applied;
+  const canPayOnline = payConfigured && unpricedCount === 0;
 
   const applyCoupon = useCallback(async (code: string, silent = false) => {
     if (!silent) setBusy("coupon");
@@ -78,6 +121,7 @@ export default function PayOnline({ items, onPaid }: { items: Item[]; onPaid: (p
   }, [items]);
 
   useEffect(() => {
+    if (unpricedCount > 0) { setQuote(null); return; }
     if (appliedRef.current) { applyCoupon(appliedRef.current.coupon, true); return; }
     let live = true;
     post("/api/payments/quote", { items }).then((j) => {
@@ -85,11 +129,8 @@ export default function PayOnline({ items, onPaid }: { items: Item[]; onPaid: (p
     });
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [itemsKey]);
+  }, [itemsKey, unpricedCount]);
 
-  // Verify the PIN code as soon as 6 digits are typed and show where
-  // it belongs (area, district, state). A PIN the lookup says does not
-  // exist blocks payment; a lookup outage does not.
   useEffect(() => {
     const pin = customer.pincode.trim();
     if (!/^[1-9]\d{5}$/.test(pin)) { setPinCheck({ state: "idle", label: "" }); return; }
@@ -106,20 +147,28 @@ export default function PayOnline({ items, onPaid }: { items: Item[]; onPaid: (p
     return () => { live = false; clearTimeout(t); };
   }, [customer.pincode]);
 
-  const customerError = (): string | null => {
-    if (customer.name.trim().length < 2) return "Please enter your full name for delivery.";
-    if (!/^[6-9]\d{9}$/.test(customer.phone.replace(/[\s-]/g, "").replace(/^\+91/, ""))) return "Please enter a valid 10-digit mobile number.";
-    if (customer.address.trim().length < 10) return "Please enter your full delivery address.";
-    if (!/^[1-9]\d{5}$/.test(customer.pincode.trim())) return "Please enter a valid 6-digit PIN code.";
-    if (pinCheck.state === "invalid") return "Please enter a valid PIN code.";
-    if (pinCheck.state === "checking") return "Checking your PIN code — one moment, please.";
-    return null;
+  /** Field-level validation; focuses the first faulty field. */
+  const validate = (): boolean => {
+    const errors: Partial<Record<FieldKey, string>> = {};
+    if (customer.name.trim().length < 2) errors.name = "Please enter the recipient's full name.";
+    if (!/^[6-9]\d{9}$/.test(customer.phone.replace(/[\s-]/g, "").replace(/^\+91/, "")))
+      errors.phone = "Please enter a valid 10-digit mobile number.";
+    if (customer.address.trim().length < 10) errors.address = "Please enter the full delivery address.";
+    if (!/^[1-9]\d{5}$/.test(customer.pincode.trim())) errors.pincode = "Please enter a valid 6-digit PIN code.";
+    else if (pinCheck.state === "invalid") errors.pincode = "This PIN code does not look valid. Please check it.";
+    else if (pinCheck.state === "checking") errors.pincode = "Checking your PIN code — one moment, please.";
+    setFieldErrors(errors);
+    const first = (Object.keys(errors) as FieldKey[])[0];
+    if (first) {
+      document.getElementById(`pay-${first}`)?.focus();
+      return false;
+    }
+    return true;
   };
 
   const pay = async () => {
-    const err = customerError();
-    if (err) { setMsg({ ok: false, text: err }); return; }
-    setBusy("pay"); setMsg(null);
+    if (!validate()) return;
+    setBusy("pay"); setMsg(null); setRecovery(null);
     const j = await post("/api/payments/create-order", { items, coupon: applied?.coupon, customer });
     if (!j.ok) {
       setBusy("");
@@ -131,6 +180,9 @@ export default function PayOnline({ items, onPaid }: { items: Item[]; onPaid: (p
       setMsg({ ok: false, text: "The payment window could not load. Please check your connection, or order on WhatsApp below." });
       return;
     }
+    try {
+      localStorage.setItem(PENDING_PAYMENT_KEY, JSON.stringify({ razorpayOrderId: j.orderId, itemsKey }));
+    } catch { /* storage unavailable */ }
     const rzp = new window.Razorpay({
       key: j.keyId,
       amount: j.amount,
@@ -140,44 +192,123 @@ export default function PayOnline({ items, onPaid }: { items: Item[]; onPaid: (p
       description: "Candle order",
       prefill: { name: customer.name, contact: customer.phone },
       theme: { color: "#B04F6E" },
-      modal: { ondismiss: () => { setBusy(""); setMsg({ ok: false, text: "Payment was cancelled. You can try again, or order on WhatsApp below." }); } },
+      modal: {
+        ondismiss: () => {
+          setBusy("");
+          setMsg({ ok: false, text: "Payment was cancelled — nothing was charged. You can try again with the same coupon, or order on WhatsApp below." });
+        },
+      },
       handler: async (resp: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
         const v = await post("/api/payments/verify", resp);
         setBusy("");
-        if (v.ok) onPaid(v as PaidOrder);
-        else setMsg({ ok: false, text: v.message || "We could not verify this payment. Please message us on WhatsApp with your payment ID." });
+        if (v.ok) {
+          try { localStorage.removeItem(PENDING_PAYMENT_KEY); } catch { /* ignore */ }
+          onPaid(v as PaidOrder);
+        } else {
+          setMsg({
+            ok: false,
+            text: v.message || "We could not verify this payment yet. If money was deducted, it will be reconciled against your order — please message us with your payment ID.",
+          });
+          setRecovery({
+            paymentId: resp.razorpay_payment_id,
+            href: wa(
+              `Hi LOVE CANDLE! I paid online but the confirmation did not complete.\nPayment ID: ${resp.razorpay_payment_id}\nName: ${customer.name}\nPhone: ${customer.phone}\nPlease check my order.`
+            ),
+          });
+        }
       },
     });
     rzp.on("payment.failed", () => {
       setBusy("");
-      setMsg({ ok: false, text: "The payment did not go through. No money was taken — please try again, or order on WhatsApp below." });
+      setMsg({
+        ok: false,
+        text: "The payment did not go through. If any amount was deducted, it will be reconciled or refunded by your bank — please try again with the same coupon, or order on WhatsApp below.",
+      });
     });
     rzp.open();
   };
 
+  const orderOnWhatsApp = async () => {
+    if (!validate()) return;
+    setBusy("whatsapp"); setMsg(null);
+    const j = await post("/api/orders/whatsapp", {
+      items,
+      coupon: applied?.coupon || couponInput.trim() || undefined,
+      customer,
+    });
+    setBusy("");
+    if (!j.ok) {
+      // Saving failed (e.g. database hiccup): still hand the customer a
+      // complete WhatsApp message so the order is never lost.
+      const fallback =
+        `Hi LOVE CANDLE! I'd like to order:\n${items.map((i) => `• ${i.id} × ${i.q}`).join("\n")}` +
+        `\n\nName: ${customer.name}\nPhone: ${customer.phone}\nAddress: ${customer.address} – ${customer.pincode}` +
+        (customer.giftNote ? `\nGift note: ${customer.giftNote}` : "") +
+        `\n\nPlease confirm availability, delivery charge and total.`;
+      setWaLink({ href: wa(fallback), orderNumber: "" });
+      setMsg({ ok: false, text: "We could not save the order on the website, but your details are ready below — tap to send them to us on WhatsApp." });
+      return;
+    }
+    const lines = (j.lines as PaidOrder["lines"]).map(
+      (l) => `• ${l.name} × ${l.qty}${l.lineTotal ? ` – ${money(l.lineTotal)}` : " – price to confirm"}`
+    );
+    const text =
+      `Hi LOVE CANDLE! I'd like to order (Order ${j.orderNumber}):\n${lines.join("\n")}` +
+      `\nSubtotal: ${money(j.subtotal)}` +
+      (j.coupon ? `\nCoupon ${j.coupon}: −${money(j.discount)}` : "") +
+      `\nTotal before delivery: ${money(j.total)}` +
+      `\n\nName: ${j.customer.name}\nPhone: ${j.customer.phone}\nAddress: ${j.customer.address} – ${j.customer.pincode}` +
+      (j.giftNote ? `\nGift note: ${j.giftNote}` : "") +
+      `\n\nPlease confirm availability, delivery charge and total.`;
+    const href = wa(text);
+    setWaLink({ href, orderNumber: j.orderNumber });
+    setMsg({ ok: true, text: `Order ${j.orderNumber} is saved. Tap below to send it to us on WhatsApp for confirmation.` });
+    window.open(href, "_blank", "noopener");
+  };
+
   const field = (key: keyof typeof customer) => ({
     value: customer[key],
-    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-      setCustomer((c) => ({ ...c, [key]: e.target.value })),
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      setCustomer((c) => ({ ...c, [key]: e.target.value }));
+      if (key in fieldErrors) setFieldErrors((f) => ({ ...f, [key]: undefined }));
+    },
   });
+  const fieldError = (key: FieldKey) =>
+    fieldErrors[key] ? (
+      <p id={`pay-${key}-error`} className="pay-field-error" role="alert">{fieldErrors[key]}</p>
+    ) : null;
+  const ariaFor = (key: FieldKey) => ({
+    "aria-invalid": fieldErrors[key] ? true : undefined,
+    "aria-describedby": fieldErrors[key] ? `pay-${key}-error` : undefined,
+  });
+
+  const deliveryBlocked = canPayOnline && quote !== null && !quote.deliveryConfigured;
 
   return (
     <div className="pay-box">
       <div className="pay-delivery">
         <p className="pay-delivery-t">Delivery details</p>
-        <label htmlFor="pay-name">Full name</label>
-        <input id="pay-name" autoComplete="name" placeholder="Your name" {...field("name")} />
-        <label htmlFor="pay-phone">Mobile number</label>
-        <input id="pay-phone" inputMode="tel" autoComplete="tel" placeholder="10-digit mobile number" {...field("phone")} />
+        <label htmlFor="pay-name">Recipient&apos;s full name</label>
+        <input id="pay-name" autoComplete="name" placeholder="Name of the person receiving the parcel" {...ariaFor("name")} {...field("name")} />
+        {fieldError("name")}
+        <label htmlFor="pay-phone">Recipient&apos;s mobile number</label>
+        <input id="pay-phone" inputMode="tel" autoComplete="tel" placeholder="10-digit mobile number for delivery updates" {...ariaFor("phone")} {...field("phone")} />
+        {fieldError("phone")}
         <label htmlFor="pay-address">Delivery address</label>
-        <textarea id="pay-address" autoComplete="street-address" rows={2} placeholder="House / flat, street, area, city, state" {...field("address")} />
+        <textarea id="pay-address" autoComplete="street-address" rows={2} placeholder="House / flat, street, area, city, state" {...ariaFor("address")} {...field("address")} />
+        {fieldError("address")}
         <label htmlFor="pay-pincode">PIN code</label>
-        <input id="pay-pincode" inputMode="numeric" autoComplete="postal-code" placeholder="6-digit PIN code" maxLength={6} aria-describedby="pay-pin-status" {...field("pincode")} />
+        <input id="pay-pincode" inputMode="numeric" autoComplete="postal-code" placeholder="6-digit PIN code" maxLength={6}
+          aria-invalid={fieldErrors.pincode ? true : undefined}
+          aria-describedby={fieldErrors.pincode ? "pay-pincode-error" : "pay-pin-status"} {...field("pincode")} />
+        {fieldError("pincode")}
         <p id="pay-pin-status" className={`pay-pin-status ${pinCheck.state}`} role="status" aria-live="polite">
           {pinCheck.state === "checking" && "Checking PIN code…"}
           {pinCheck.state === "ok" && pinCheck.label}
-          {pinCheck.state === "invalid" && "Please enter a valid PIN code."}
+          {pinCheck.state === "invalid" && !fieldErrors.pincode && "Please enter a valid PIN code."}
         </p>
+        <label htmlFor="pay-gift-note">Gift note (optional)</label>
+        <input id="pay-gift-note" maxLength={200} placeholder="A short message to include with the parcel" {...field("giftNote")} />
       </div>
       <div className="pay-coupon">
         <label htmlFor="pay-coupon">Coupon code (optional)</label>
@@ -199,7 +330,7 @@ export default function PayOnline({ items, onPaid }: { items: Item[]; onPaid: (p
               post("/api/payments/quote", { items }).then((j) => { if (j.ok) setQuote(quoteOf(j)); });
             }}>Remove</button>
           ) : (
-            <button type="button" className="btn btn-sm" onClick={() => applyCoupon(couponInput.trim())} disabled={busy === "coupon" || !couponInput.trim()}>
+            <button type="button" className="btn btn-sm" onClick={() => applyCoupon(couponInput.trim())} disabled={busy === "coupon" || !couponInput.trim() || unpricedCount > 0}>
               {busy === "coupon" ? <><span className="spin" aria-hidden="true" /> Checking…</> : "Apply"}
             </button>
           )}
@@ -214,18 +345,43 @@ export default function PayOnline({ items, onPaid }: { items: Item[]; onPaid: (p
             <span>Delivery</span>
             <span>{quote.deliveryConfigured ? (quote.delivery > 0 ? money(quote.delivery) : "Free") : "Confirmed on WhatsApp"}</span>
           </div>
-          <div className="pay-line pay-total"><span>Total to pay</span><strong>{money(quote.total)}</strong></div>
+          <div className="pay-line pay-total"><span>{quote.deliveryConfigured ? "Total to pay" : "Total before delivery"}</span><strong>{money(quote.total)}</strong></div>
           <p className="pay-note">
             {quote.deliveryConfigured
               ? "Delivery is included in the total above. No extra payment fee."
-              : "Delivery charges are confirmed with you on WhatsApp before dispatch. No extra payment fee."}
+              : "Online payment opens once delivery charges are set. Order on WhatsApp and we will confirm the total, including delivery, before dispatch."}
           </p>
+          {quote.minimumShortfall > 0 && (
+            <p className="pay-note" role="status">
+              Online orders need a minimum of {money(quote.minimumOrder)} — add {money(quote.minimumShortfall)} more to pay online, or order on WhatsApp below.
+            </p>
+          )}
         </div>
       )}
-      <button type="button" className="btn btn-primary btn-block" onClick={pay} disabled={busy === "pay" || busy === "coupon"}>
-        {busy === "pay" ? <><span className="spin" aria-hidden="true" /> Opening secure payment…</> : quote ? `Pay online · ${money(quote.total)}` : "Pay online"}
+      {canPayOnline && (
+        <button type="button" className="btn btn-primary btn-block" onClick={pay}
+          disabled={busy === "pay" || busy === "coupon" || busy === "whatsapp" || deliveryBlocked || (quote?.minimumShortfall ?? 0) > 0}>
+          {busy === "pay" ? <><span className="spin" aria-hidden="true" /> Opening secure payment…</> : quote && quote.deliveryConfigured ? `Pay online · ${money(quote.total)}` : "Pay online"}
+        </button>
+      )}
+      <button type="button" className={`btn ${canPayOnline && !deliveryBlocked ? "btn-ink" : "btn-primary"} btn-block`}
+        onClick={orderOnWhatsApp} disabled={busy === "whatsapp" || busy === "pay"}>
+        {busy === "whatsapp" ? <><span className="spin" aria-hidden="true" /> Saving your order…</> : "Order on WhatsApp"}
       </button>
-      {msg && <p className={`msg ${msg.ok ? "ok" : "err"}`} role="status">{msg.text}</p>}
+      {waLink && (
+        <a className="btn btn-primary btn-block" href={waLink.href} target="_blank" rel="noopener noreferrer">
+          Send {waLink.orderNumber ? `order ${waLink.orderNumber}` : "my order"} on WhatsApp
+        </a>
+      )}
+      {recovery && (
+        <div className="pay-recovery" role="alert">
+          <p>Payment ID: {recovery.paymentId}</p>
+          <a className="btn btn-ink btn-block" href={recovery.href} target="_blank" rel="noopener noreferrer">
+            Message us on WhatsApp with this payment ID
+          </a>
+        </div>
+      )}
+      {msg && <p id="pay-msg" className={`msg ${msg.ok ? "ok" : "err"}`} role={msg.ok ? "status" : "alert"}>{msg.text}</p>}
     </div>
   );
 }

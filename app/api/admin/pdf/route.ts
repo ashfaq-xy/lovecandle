@@ -6,7 +6,7 @@ import { bad, validCodeFormat } from "@/lib/loyalty/http";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
-  if (!isAdmin()) return bad("Please sign in first.", 401);
+  if (!(await isAdmin())) return bad("Please sign in first.", 401);
   let body: { codes?: unknown; batchId?: unknown };
   try { body = await req.json(); } catch { return bad("Invalid request"); }
   if (!Array.isArray(body.codes) || !body.codes.length || body.codes.length > 500 || !body.codes.every(validCodeFormat)) {

@@ -14,7 +14,7 @@ export async function POST(req: Request) {
   if (!validCodeFormat(body.code)) return bad("The code is not valid.");
   if (!validPhone(body.phone)) return bad("Please enter a valid 10-digit mobile number.");
   if (body.consent !== true) return bad("Please tick the consent box so we may save your number for offers.");
-  const cookie = cookies().get(claimCookieName(hashCode(body.code)))?.value;
+  const cookie = (await cookies()).get(claimCookieName(hashCode(body.code)))?.value;
   try {
     const ok = await savePhone(body.code, body.phone, true, cookie);
     // One generic message: do not reveal whether the card/cookie matched.

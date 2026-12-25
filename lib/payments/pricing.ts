@@ -2,7 +2,8 @@ import "server-only";
 import { displayName, inStock } from "@/lib/products";
 import { getProducts } from "@/lib/products-server";
 import { verifyCoupon } from "@/lib/loyalty/service";
-import { getDeliverySettings } from "@/lib/orders";
+import { getStoreSettings } from "@/lib/orders";
+import { computeTotals, minimumOrderMessage, minimumOrderShortfall } from "./pricing-core";
 
 // Server-side pricing for online payment. The amount is always computed here
 // from the product data — amounts sent by the browser are never trusted.
@@ -17,6 +18,8 @@ export interface PricedOrder {
   total: number; // payable total = subtotal − discount + delivery
   amountPaise: number;
   coupon: string | null; // applied coupon code (canonical), or null
+  minimumOrder: number; // admin-set minimum online order (0 = none set)
+  minimumShortfall: number; // rupees still needed to reach it (0 = met)
 }
 
 // No online payment fee is charged to the customer: the business bears
@@ -31,7 +34,11 @@ export class PricingError extends Error {
 
 const MAX_QTY = 20; // mirrors the bag limit in lib/cart.tsx
 
-export async function priceOrder(rawItems: unknown, rawCoupon?: unknown): Promise<PricedOrder> {
+export async function priceOrder(
+  rawItems: unknown,
+  rawCoupon?: unknown,
+  opts: { enforceMinimum?: boolean; forOnlinePayment?: boolean } = {}
+): Promise<PricedOrder> {
   if (!Array.isArray(rawItems) || rawItems.length === 0 || rawItems.length > 50) {
     throw new PricingError("Your bag is empty. Please add a candle first.");
   }
@@ -70,11 +77,21 @@ export async function priceOrder(rawItems: unknown, rawCoupon?: unknown): Promis
 
   const goodsTotal = subtotal - discount;
   if (goodsTotal < 1) throw new PricingError("The payable amount is too small for online payment. Please order on WhatsApp.");
-  const settings = await getDeliverySettings();
-  const deliveryConfigured = settings.flatFee > 0 || settings.freeAbove > 0;
-  const delivery = deliveryConfigured && !(settings.freeAbove > 0 && goodsTotal >= settings.freeAbove)
-    ? settings.flatFee
-    : 0;
-  const total = Math.round((goodsTotal + delivery) * 100) / 100;
-  return { lines, subtotal, discount, delivery, deliveryConfigured, total, amountPaise: Math.round(total * 100), coupon };
+  const store = await getStoreSettings();
+  if (opts.forOnlinePayment && !store.delivery.configured) {
+    throw new PricingError(
+      "Online payment opens once delivery charges are set. Please order on WhatsApp and we will confirm the total, including delivery, with you there."
+    );
+  }
+  const minimumShortfall = minimumOrderShortfall(goodsTotal, store.minimumOrder);
+  if (opts.enforceMinimum && minimumShortfall > 0) {
+    throw new PricingError(minimumOrderMessage(goodsTotal, store.minimumOrder) as string);
+  }
+  const t = computeTotals(subtotal, discount, store.delivery);
+  return {
+    lines, subtotal, discount,
+    delivery: t.delivery, deliveryConfigured: t.deliveryConfigured,
+    total: t.total, amountPaise: t.amountPaise, coupon,
+    minimumOrder: store.minimumOrder, minimumShortfall,
+  };
 }

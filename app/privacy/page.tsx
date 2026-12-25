@@ -3,7 +3,7 @@ import { site } from "@/data/config";
 import "@/styles/product.css";
 import "@/styles/home.css";
 
-export const metadata = { title: "Privacy Policy", description: "How LOVE CANDLE collects, uses and protects your personal information." };
+export const metadata = { title: "Privacy Policy", description: "How LOVE CANDLE collects, uses and protects your personal information.", alternates: { canonical: "/privacy" }, openGraph: { title: "Privacy Policy — LOVE CANDLE", description: "How LOVE CANDLE collects, uses and protects your personal information.", url: "/privacy" } };
 
 export default function Privacy() {
   return (
@@ -11,12 +11,12 @@ export default function Privacy() {
       eyebrow="Privacy Policy"
       title="Your information stays yours."
       lede="We collect only what we need to make, deliver and support your order — and we never sell it."
-      updated="22 December 2026"
+      updated="25 December 2026"
       sections={[
         {
           h: "What we collect",
           body: [
-            "When you place an order or contact us, we may collect your name, phone number, email address and delivery address. When you use a parcel reward card, we record the card code and the mobile number you choose to share, so we can issue your coupon. We do not collect or store your card, UPI or bank details — payments are processed securely by our payment partner, Razorpay.",
+            "When you place an order — online or on WhatsApp — we collect the recipient name, mobile number, delivery address, PIN code and any gift note you add, and we save the order on our system before you are sent to WhatsApp or to payment. When you use a parcel reward card, we record the card code and the mobile number you choose to share, so we can issue your coupon. We do not collect or store your card, UPI or bank details — payments are processed securely by our payment partner, Razorpay.",
           ],
         },
         {
@@ -28,13 +28,13 @@ export default function Privacy() {
         {
           h: "WhatsApp and email",
           body: [
-            "Orders on this website are confirmed on WhatsApp, so your order details pass through WhatsApp's platform under its own privacy terms. Please avoid sharing sensitive financial information in chat — payment is completed only through the secure payment page or a payment method we confirm with you.",
+            "Delivery details for every order are confirmed with you on WhatsApp, so your order details pass through WhatsApp's platform under its own privacy terms. Please avoid sharing sensitive financial information in chat — payment is completed only through the secure payment page or a payment method we confirm with you.",
           ],
         },
         {
           h: "Who we share it with",
           body: [
-            "We share only the details needed with our delivery partners (name, address, phone number for delivery) and our payment partner (order amount and contact details for payment processing). We never sell, rent or trade your personal information to anyone.",
+            "We share only the details needed with our delivery partners (name, address, phone number for delivery) and our payment partner Razorpay (order amount, and the name and mobile number entered at checkout, for payment processing and receipts). Your delivery address and PIN code are stored in our order records and shared with you and our delivery partners, not added to payment-gateway order notes. To check that a PIN code exists and show its area, the PIN code you type at checkout is looked up with India Post's public PIN-code data service; no name or address is sent with that lookup. We never sell, rent or trade your personal information to anyone.",
           ],
         },
         {

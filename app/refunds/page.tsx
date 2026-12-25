@@ -2,7 +2,7 @@ import PolicyPage from "@/components/PolicyPage";
 import "@/styles/product.css";
 import "@/styles/home.css";
 
-export const metadata = { title: "Refunds & Returns", description: "LOVE CANDLE's policy for damaged items, cancellations, replacements and refunds." };
+export const metadata = { title: "Refunds & Returns", description: "LOVE CANDLE's policy for damaged items, cancellations, replacements and refunds.", alternates: { canonical: "/refunds" }, openGraph: { title: "Refunds & Returns — LOVE CANDLE", description: "LOVE CANDLE's policy for damaged items, cancellations, replacements and refunds.", url: "/refunds" } };
 
 export default function Refunds() {
   return (
@@ -10,7 +10,7 @@ export default function Refunds() {
       eyebrow="Refunds & Returns"
       title="If something is not right, we make it right."
       lede="Candles are made by hand and travel a long way to reach you. If yours arrives damaged or is not what you ordered, here is what happens next."
-      updated="18 December 2026"
+      updated="25 December 2026"
       sections={[
         {
           h: "Damaged or defective items",
@@ -33,7 +33,7 @@ export default function Refunds() {
         {
           h: "Returns",
           body: [
-            "Because candles are personal, fragranced products, we cannot accept returns of candles that have been lit or used, or returns simply for a change of mind. Unused candles in their original packaging may be returned within 7 days of delivery if they arrive in saleable condition — please message us first so we can guide you. Return shipping for change-of-mind returns is borne by the customer.",
+            "Candles that have been lit or used cannot be returned, as they are personal, fragranced products. If you change your mind, unused candles in their original packaging may be returned within 7 days of delivery, provided they reach us in saleable condition — please message us first so we can guide you. Return shipping for change-of-mind returns is borne by the customer.",
           ],
         },
         {

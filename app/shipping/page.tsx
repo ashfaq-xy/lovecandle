@@ -3,7 +3,7 @@ import { site } from "@/data/config";
 import "@/styles/product.css";
 import "@/styles/home.css";
 
-export const metadata = { title: "Shipping & Delivery", description: "How LOVE CANDLE orders are packed, dispatched and delivered across India." };
+export const metadata = { title: "Shipping & Delivery", description: "How LOVE CANDLE orders are packed, dispatched and delivered across India.", alternates: { canonical: "/shipping" }, openGraph: { title: "Shipping & Delivery — LOVE CANDLE", description: "How LOVE CANDLE orders are packed, dispatched and delivered across India.", url: "/shipping" } };
 
 export default function Shipping() {
   return (
@@ -16,7 +16,7 @@ export default function Shipping() {
         {
           h: "Order confirmation",
           body: [
-            "Orders placed on this website are confirmed personally on WhatsApp. Once you send your order, we reply to confirm availability, the total amount including delivery charges, and your delivery timeline — before anything is dispatched.",
+            "An online order is confirmed as soon as your payment succeeds; we then confirm your delivery details with you on WhatsApp before dispatch. A WhatsApp order is confirmed when we reply confirming availability, the total amount including delivery charges, and your delivery timeline — before anything is dispatched.",
           ],
         },
         {

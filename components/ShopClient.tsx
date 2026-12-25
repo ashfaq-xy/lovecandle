@@ -13,14 +13,13 @@ import { useMedia } from "@/lib/hooks";
 import "@/styles/archive.css";
 
 type View = "archive" | "grid";
-const SORTS = [["new", "Newest"], ["best", "Bestsellers first"], ["lo", "Price: low to high"], ["hi", "Price: high to low"]] as const;
+const SORTS = [["new", "Newest"], ["lo", "Price: low to high"], ["hi", "Price: high to low"]] as const;
 const validCat = (c: string | null) => (c && categories.includes(c) ? c : "All");
 
 function sortList(a: Product[], sort: string) {
   return [...a].sort((x, y) =>
     sort === "lo" ? (x.price ?? 1e12) - (y.price ?? 1e12)
     : sort === "hi" ? (y.price ?? -1) - (x.price ?? -1)
-    : sort === "best" ? Number(y.bestseller) - Number(x.bestseller) || y.added - x.added
     : y.added - x.added);
 }
 
@@ -32,8 +31,8 @@ export default function ShopClient() {
   const deepId = useRef<string | null>(sp.get("v"));
   const [cat, setCat] = useState(() => validCat(sp.get("cat")));
   const [q, setQ] = useState(sp.get("q") || "");
-  const [sort, setSort] = useState("new");
-  const [view, setView] = useState<View>(sp.get("view") === "grid" && !sp.get("v") ? "grid" : "archive");
+  const [sort, setSort] = useState(() => (["lo", "hi"].includes(sp.get("sort") || "") ? (sp.get("sort") as string) : "new"));
+  const [view, setView] = useState<View>(sp.get("view") === "archive" || sp.get("v") ? "archive" : "grid");
   const dq = useDeferredValue(q);
 
   const list = useMemo(() => {
@@ -49,16 +48,17 @@ export default function ShopClient() {
     if (cur === written.current) return;
     setCat(validCat(sp.get("cat")));
     setQ(sp.get("q") || "");
-    if (!sp.get("v")) setView(sp.get("view") === "grid" ? "grid" : "archive");
+    if (!sp.get("v")) setView(sp.get("view") === "archive" ? "archive" : "grid");
+    setSort(["lo", "hi"].includes(sp.get("sort") || "") ? (sp.get("sort") as string) : "new");
   }, [sp]);
   useEffect(() => {
     if (!mounted) return;
     const u = new URL(window.location.href);
     const set = (k: string, v: string, def: string) => (v && v !== def ? u.searchParams.set(k, v) : u.searchParams.delete(k));
-    set("cat", cat, "All"); set("q", q.trim(), ""); set("view", view, "archive");
+    set("cat", cat, "All"); set("q", q.trim(), ""); set("view", view, "grid"); set("sort", sort, "new");
     const next = u.pathname + u.search;
     if (next !== window.location.pathname + window.location.search) { written.current = u.searchParams.toString(); window.history.replaceState(window.history.state, "", next); }
-  }, [cat, q, view, mounted]);
+  }, [cat, q, view, sort, mounted]);
 
   /* ---------- detail sheet ---------- */
   const arc = useRef<ArchiveHandle>(null);
@@ -163,8 +163,8 @@ export default function ShopClient() {
           <select id="shop-sort" value={sort} onChange={e => setSort(e.target.value)}>{SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
           <div ref={segRef} className={"seg" + (segPill ? " pill-on" : "")} role="group" aria-label="View">
             {segPill && <span className="seg-pill" aria-hidden="true" style={{ transform: `translateX(${segPill.x}px)`, width: segPill.w }} />}
-            <button type="button" aria-pressed={view === "archive"} onClick={() => setView("archive")}><IconArc /><span>Archive</span></button>
-            <button type="button" aria-pressed={view === "grid"} onClick={() => setView("grid")}><IconGrid /><span>Grid</span></button>
+            <button type="button" aria-label="Archive view" aria-pressed={view === "archive"} onClick={() => setView("archive")}><IconArc /><span>Archive</span></button>
+            <button type="button" aria-label="Grid view" aria-pressed={view === "grid"} onClick={() => setView("grid")}><IconGrid /><span>Grid</span></button>
           </div>
         </div>
       </div>
@@ -181,9 +181,7 @@ export default function ShopClient() {
       </div>
 
       {!mounted ? (
-          <div className="arc-skel" aria-hidden="true">
-            <span className="shim skel-arch" /><span className="shim skel-arch" /><span className="shim skel-arch" /><span className="shim skel-arch" />
-          </div>
+          <div className="wrap shop-grid"><Grid list={list} /></div>
         )
         : list.length === 0 ? (
           <div className="shop-empty">

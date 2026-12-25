@@ -10,6 +10,11 @@ export interface ProductOverride {
   price: number | null;
   originalPrice: number | null;
   stock: string | null;
+  // Fragrance facts filled by the owner in admin; shown on the product
+  // page only when filled. Never invented in code.
+  fragranceNotes: string | null;
+  scentStrength: string | null;
+  roomSize: string | null;
 }
 
 
@@ -24,7 +29,10 @@ function ensureTable(): Promise<void> {
            original_price NUMERIC NULL,
            stock TEXT NULL,
            updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-         )`
+         );
+         ALTER TABLE product_overrides ADD COLUMN IF NOT EXISTS fragrance_notes TEXT;
+         ALTER TABLE product_overrides ADD COLUMN IF NOT EXISTS scent_strength TEXT;
+         ALTER TABLE product_overrides ADD COLUMN IF NOT EXISTS room_size TEXT;`
       )
       .then(() => undefined)
       .catch((e) => { tableReady = null; throw e; });
@@ -48,12 +56,17 @@ export async function getOverrides(): Promise<Map<string, ProductOverride>> {
   }
   try {
     await ensureTable();
-    const { rows } = await pgPool().query("SELECT product_id, price, original_price, stock FROM product_overrides");
-    for (const r of rows as Array<{ product_id: string; price: string | null; original_price: string | null; stock: string | null }>) {
+    const { rows } = await pgPool().query(
+      "SELECT product_id, price, original_price, stock, fragrance_notes, scent_strength, room_size FROM product_overrides"
+    );
+    for (const r of rows as Array<{ product_id: string; price: string | null; original_price: string | null; stock: string | null; fragrance_notes: string | null; scent_strength: string | null; room_size: string | null }>) {
       out.set(r.product_id, {
         price: r.price == null ? null : Number(r.price),
         originalPrice: r.original_price == null ? null : Number(r.original_price),
         stock: r.stock,
+        fragranceNotes: r.fragrance_notes,
+        scentStrength: r.scent_strength,
+        roomSize: r.room_size,
       });
     }
   } catch (e) {
@@ -69,9 +82,11 @@ export async function setOverride(id: string, o: ProductOverride): Promise<void>
   }
   await ensureTable();
   await pgPool().query(
-    `INSERT INTO product_overrides (product_id, price, original_price, stock, updated_at)
-     VALUES ($1,$2,$3,$4, now())
-     ON CONFLICT (product_id) DO UPDATE SET price=$2, original_price=$3, stock=$4, updated_at=now()`,
-    [id, o.price, o.originalPrice, o.stock]
+    `INSERT INTO product_overrides
+       (product_id, price, original_price, stock, fragrance_notes, scent_strength, room_size, updated_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7, now())
+     ON CONFLICT (product_id) DO UPDATE SET price=$2, original_price=$3, stock=$4,
+       fragrance_notes=$5, scent_strength=$6, room_size=$7, updated_at=now()`,
+    [id, o.price, o.originalPrice, o.stock, o.fragranceNotes, o.scentStrength, o.roomSize]
   );
 }

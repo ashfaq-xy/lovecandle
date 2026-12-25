@@ -20,10 +20,16 @@ function memoryHits(key: string): number[] {
   return hits;
 }
 
-/** Records one hit and returns true when the caller should be blocked. */
-export async function dbRateLimited(key: string, maxHits: number): Promise<boolean> {
+/** Records one hit and returns true when the caller should be blocked.
+ *  Customer paths fail open on database errors; admin paths pass
+ *  failClosed so an outage cannot lift guessing limits. */
+export async function dbRateLimited(
+  key: string,
+  maxHits: number,
+  opts: { failClosed?: boolean } = {}
+): Promise<boolean> {
   if (!hasDb()) {
-    if (!useMemoryDb()) return false;
+    if (!useMemoryDb()) return Boolean(opts.failClosed);
     const hits = memoryHits(key);
     hits.push(Date.now());
     return hits.length > maxHits;
@@ -54,7 +60,7 @@ export async function dbRateLimited(key: string, maxHits: number): Promise<boole
     }
     return Number(rows[0]?.n ?? 0) > maxHits;
   } catch (e) {
-    console.error("[rate-limit] check failed, allowing request", e);
-    return false;
+    console.error("[rate-limit] check failed", e);
+    return Boolean(opts.failClosed);
   }
 }

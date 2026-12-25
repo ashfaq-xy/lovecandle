@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 // GET: recent online orders with customer + delivery details.
 export async function GET() {
-  if (!isAdmin()) return bad("Please sign in first.", 401);
+  if (!(await isAdmin())) return bad("Please sign in first.", 401);
   try {
     return json({ ok: true, orders: await listOrders(50) });
   } catch (e) {

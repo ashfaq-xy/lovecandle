@@ -48,7 +48,7 @@ export default function Footer() {
       <div className="wrap ftr-base">
         <span>© {new Date().getFullYear()} {site.legalName} · GSTIN {site.gstin}</span>
         <span>{site.address}</span>
-        <span>All prices include GST. Orders are confirmed on WhatsApp.</span>
+        <span>All prices include GST. Delivery details are confirmed on WhatsApp before dispatch.</span>
       </div>
     </footer>
   );

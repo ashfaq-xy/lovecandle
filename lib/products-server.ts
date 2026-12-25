@@ -15,6 +15,9 @@ export async function getProducts(): Promise<Product[]> {
       price: o.price ?? p.price,
       originalPrice: o.originalPrice,
       stock: o.stock ?? p.stock,
+      fragranceNotes: o.fragranceNotes ?? p.fragranceNotes,
+      scentStrength: o.scentStrength ?? p.scentStrength,
+      roomSize: o.roomSize ?? p.roomSize,
     };
   });
 }

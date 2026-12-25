@@ -24,7 +24,7 @@ export default function ManualCodeEntry() {
   return (
     <section className="manual" aria-label="Parcel card code">
       <h2>Received a parcel card?</h2>
-      <p>If the QR code will not scan, enter the code printed on your card here to claim your ₹100 off coupon.</p>
+      <p>If the QR code will not scan, enter the code printed on your card here to claim your ₹100 off coupon, valid on orders of ₹499 or more.</p>
       <form className={"manual-row" + (shaking ? " shake" : "")} onAnimationEnd={() => setShaking(false)} onSubmit={go}>
         <div className={"fld" + (codeOk(code) ? " ok" : "")}>
           <input aria-label="Card code" placeholder="Enter your card code" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" />

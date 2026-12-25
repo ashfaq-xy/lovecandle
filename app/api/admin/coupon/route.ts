@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 // GET: dashboard stats, or ?csv=1 for consented-customer export
 export async function GET(req: Request) {
-  if (!isAdmin()) return bad("Please sign in first.", 401);
+  if (!(await isAdmin())) return bad("Please sign in first.", 401);
   const url = new URL(req.url);
   try {
     if (url.searchParams.get("csv") === "1") {
@@ -21,7 +21,7 @@ export async function GET(req: Request) {
 
 // POST: { action: "verify" | "redeem", code } or { action: "delete-customer", phone }
 export async function POST(req: Request) {
-  if (!isAdmin()) return bad("Please sign in first.", 401);
+  if (!(await isAdmin())) return bad("Please sign in first.", 401);
   let body: { action?: unknown; code?: unknown; phone?: unknown };
   try { body = await req.json(); } catch { return bad("Invalid request"); }
   try {

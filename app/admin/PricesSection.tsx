@@ -8,7 +8,10 @@ interface Row {
   price: string;
   originalPrice: string;
   stock: "in" | "out";
-  saved: { price: string; originalPrice: string; stock: "in" | "out" };
+  fragranceNotes: string;
+  scentStrength: string;
+  roomSize: string;
+  saved: { price: string; originalPrice: string; stock: "in" | "out"; fragranceNotes: string; scentStrength: string; roomSize: string };
   overridden: boolean;
   busy: boolean;
   msg: Msg;
@@ -20,7 +23,9 @@ const rupees = (v: string) => {
 };
 
 const isDirty = (r: Row) =>
-  r.price !== r.saved.price || r.originalPrice !== r.saved.originalPrice || r.stock !== r.saved.stock;
+  r.price !== r.saved.price || r.originalPrice !== r.saved.originalPrice || r.stock !== r.saved.stock ||
+  r.fragranceNotes !== r.saved.fragranceNotes || r.scentStrength !== r.saved.scentStrength ||
+  r.roomSize !== r.saved.roomSize;
 
 export default function PricesSection() {
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -33,13 +38,17 @@ export default function PricesSection() {
       .then((r) => r.json())
       .then((j) => {
         if (!j.ok) { setLoadErr(true); return; }
-        setRows(j.products.map((p: { id: string; name: string; price: number | null; originalPrice: number | null; stock: string; overridden: boolean }) => {
+        setRows(j.products.map((p: { id: string; name: string; price: number | null; originalPrice: number | null; stock: string; fragranceNotes?: string; scentStrength?: string; roomSize?: string; overridden: boolean }) => {
           const price = p.price == null ? "" : String(p.price);
           const originalPrice = p.originalPrice == null ? "" : String(p.originalPrice);
           const stock = p.stock === "out" ? "out" as const : "in" as const;
+          const fragranceNotes = p.fragranceNotes ?? "";
+          const scentStrength = p.scentStrength ?? "";
+          const roomSize = p.roomSize ?? "";
           return {
             id: p.id, name: p.name, price, originalPrice, stock,
-            saved: { price, originalPrice, stock },
+            fragranceNotes, scentStrength, roomSize,
+            saved: { price, originalPrice, stock, fragranceNotes, scentStrength, roomSize },
             overridden: p.overridden, busy: false, msg: null,
           };
         }));
@@ -61,11 +70,17 @@ export default function PricesSection() {
       originalPrice = op;
     }
     patch(row.id, { busy: true, msg: null });
-    const j = await post("/api/admin/products", { id: row.id, price, originalPrice, stock: row.stock });
+    const j = await post("/api/admin/products", {
+      id: row.id, price, originalPrice, stock: row.stock,
+      fragranceNotes: row.fragranceNotes, scentStrength: row.scentStrength, roomSize: row.roomSize,
+    });
     if (j.ok) {
       patch(row.id, {
         busy: false, overridden: true,
-        saved: { price: row.price, originalPrice: row.originalPrice, stock: row.stock },
+        saved: {
+          price: row.price, originalPrice: row.originalPrice, stock: row.stock,
+          fragranceNotes: row.fragranceNotes, scentStrength: row.scentStrength, roomSize: row.roomSize,
+        },
         msg: { ok: true, text: `Saved. The shop now shows ${row.name} at ${rupees(row.price)}${row.stock === "out" ? " (out of stock)" : ""}.` },
       });
     } else {
@@ -83,7 +98,7 @@ export default function PricesSection() {
     <div className="adm-page">
       <section className="adm-sec">
         <h2>Prices &amp; stock</h2>
-        <p>Change a price here and tap Save — the shop, the bag and online payment use the new price straight away. The original price is the crossed-out price shown with a discount; leave it blank if there is no discount.</p>
+        <p>Change a price here and tap Save — the shop, the bag and online payment use the new price straight away. The original price is the crossed-out price shown with a discount; leave it blank if there is no discount. Fragrance details filled here appear on the product page; leave them blank until the scent is confirmed.</p>
         <div className="adm-toolbar">
           <div className="adm-search">
             <label htmlFor="adm-product-search">Search products</label>
@@ -111,6 +126,21 @@ export default function PricesSection() {
                       {r.name}
                       {r.overridden && <em className="badge">Price set here</em>}
                       {r.msg && <p className={`msg ${r.msg.ok ? "ok" : "err"} adm-row-msg`} role="status">{r.msg.text}</p>}
+                      <details className="adm-fragrance">
+                        <summary>Fragrance details</summary>
+                        <label htmlFor={`frag-${r.id}`}>Fragrance notes</label>
+                        <input id={`frag-${r.id}`} className="adm-cell-input" type="text" maxLength={200}
+                          placeholder="e.g. Rose, peony and soft musk" value={r.fragranceNotes}
+                          onChange={(e) => patch(r.id, { fragranceNotes: e.target.value, msg: null })} />
+                        <label htmlFor={`strength-${r.id}`}>Scent strength</label>
+                        <input id={`strength-${r.id}`} className="adm-cell-input" type="text" maxLength={40}
+                          placeholder="e.g. Medium" value={r.scentStrength}
+                          onChange={(e) => patch(r.id, { scentStrength: e.target.value, msg: null })} />
+                        <label htmlFor={`room-${r.id}`}>Best for</label>
+                        <input id={`room-${r.id}`} className="adm-cell-input" type="text" maxLength={60}
+                          placeholder="e.g. Bedroom, study" value={r.roomSize}
+                          onChange={(e) => patch(r.id, { roomSize: e.target.value, msg: null })} />
+                      </details>
                     </td>
                     <td data-label="Code" className="adm-mono">{r.id}</td>
                     <td data-label="Price (₹)">

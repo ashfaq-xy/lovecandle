@@ -181,3 +181,5 @@
   .seg button span{display:none}.seg button{padding:0 12px}
   .nl-row{grid-template-columns:1fr;gap:2px}
 }
+.seg button{min-height:44px}
+@media(max-width:767px){.seg button span{display:inline}}

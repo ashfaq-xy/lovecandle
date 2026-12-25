@@ -5,7 +5,7 @@ import { bad, json } from "@/lib/loyalty/http";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
-  if (!isAdmin()) return bad("Please sign in first.", 401);
+  if (!(await isAdmin())) return bad("Please sign in first.", 401);
   let body: { count?: unknown };
   try { body = await req.json(); } catch { return bad("Invalid request"); }
   const count = Number(body.count);

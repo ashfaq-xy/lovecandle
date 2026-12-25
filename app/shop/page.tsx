@@ -9,14 +9,17 @@ import ManualCodeEntry from "@/components/ManualCodeEntry";
 
 export const metadata = {
   title: "The Scent Archive",
-  description: "Browse every LOVE CANDLE scented candle in the Scent Archive, filed by scent family: floral, sweet & gourmand, fresh & clean, woody & warm, romantic and relaxing.",
+  description: "Browse every LOVE CANDLE scented candle in the Scent Archive, filed by scent family: floral, sweet & gourmand, fresh & clean, woody & warm and romantic.",
+  alternates: { canonical: "/shop" },
+  openGraph: { title: "The Scent Archive — LOVE CANDLE", description: "Browse every LOVE CANDLE scented candle, filed by scent family.", url: "/shop" },
 };
 
 export default async function Shop() {
   const products = await getProducts();
+  const base = (process.env.NEXT_PUBLIC_SITE_URL || "https://lovecandle.in").replace(/\/$/, "");
   const ld = {
     "@context": "https://schema.org", "@type": "ItemList", name: "LOVE CANDLE — The Scent Archive",
-    itemListElement: products.map((p, i) => ({ "@type": "ListItem", position: i + 1, name: displayName(p), url: `/shop/${p.id}` })),
+    itemListElement: products.map((p, i) => ({ "@type": "ListItem", position: i + 1, name: displayName(p), url: `${base}/shop/${p.id}` })),
   };
   return (
     <>

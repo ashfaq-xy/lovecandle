@@ -15,6 +15,7 @@ import { ProductsProvider } from "@/lib/products-context";
 import { getProducts } from "@/lib/products-server";
 import PostHogProvider from "@/components/PostHogProvider";
 import ShopChrome from "@/components/ShopChrome";
+import { site } from "@/data/config";
 
 const base = (process.env.NEXT_PUBLIC_SITE_URL || "https://lovecandle.vercel.app").replace(/\/$/, "");
 export const metadata: Metadata = {
@@ -32,6 +33,16 @@ export const dynamic = "force-dynamic";
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const catalogue = await getProducts();
+  const orgLd = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: "LOVE CANDLE",
+    url: base,
+    email: site.email,
+    telephone: `+${site.whatsapp}`,
+    address: { "@type": "PostalAddress", streetAddress: site.address, addressCountry: "IN" },
+    sameAs: [site.instagram],
+  };
   return (
     <html lang="en">
       <body>
@@ -44,6 +55,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </CartProvider>
         </ProductsProvider>
         </PostHogProvider>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgLd).replace(/</g, "\\u003c") }} />
       </body>
     </html>
   );

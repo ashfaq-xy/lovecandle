@@ -71,6 +71,15 @@ export function ensureCoreTables(): Promise<void> {
           created_at TIMESTAMPTZ NOT NULL DEFAULT now()
         );
       `);
+      // Audit-fix columns: whether delivery was configured at order time
+      // (so free delivery is not later misreported as "to be confirmed"),
+      // the optional gift note, and the owner-notification claim stamp.
+      await q.query(`
+        ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_configured BOOLEAN;
+        ALTER TABLE orders ADD COLUMN IF NOT EXISTS gift_note TEXT;
+        ALTER TABLE orders ADD COLUMN IF NOT EXISTS notified_at TIMESTAMPTZ;
+        ALTER TABLE orders ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT 'online';
+      `);
       // Coupon reservation columns (double-spend protection). Guarded so a
       // database without the loyalty tables yet does not break payments.
       await q.query(`
