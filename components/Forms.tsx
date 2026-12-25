@@ -65,7 +65,7 @@ export function ContactForm() {
       // still goes through on WhatsApp.
       let ticket = "";
       try {
-        const r = await fetch("/api/contact-ticket", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, email, message }) });
+        const r = await fetch("/api/contact-ticket", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, email, message }), signal: AbortSignal.timeout(15_000) });
         const j = await r.json().catch(() => null);
         if (j?.ok && j.ticket) ticket = j.ticket;
       } catch { /* ticket is best-effort; WhatsApp message still sends */ }
@@ -110,7 +110,7 @@ export function Newsletter() {
         inFlight.current = true;
         run();
         try {
-          const r = await fetch("/api/newsletter", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, marketingConsent: consent }) });
+          const r = await fetch("/api/newsletter", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, marketingConsent: consent }), signal: AbortSignal.timeout(15_000) });
           const j = await r.json().catch(() => null);
           if (j?.ok) { setM({ t: j.already ? "You are already on the list. Thank you!" : "Thank you! You are on the list for new scents and offers.", e: false }); setV(""); }
           else setM({ t: j?.message || "Could not save your signup. Please try again.", e: true });

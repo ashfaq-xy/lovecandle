@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { Msg, TableState, fmtDateTime, post, adminFetch } from "./shared";
+import { Msg, TableState, fmtDateTime, post, adminFetch, TableSkeleton } from "./shared";
 
 interface AdminReview {
   id: string; productId: string; productName: string; rating: number;
@@ -47,7 +47,7 @@ export default function ReviewsSection() {
         {reviews === null ? (
           loadErr
             ? <p className="msg err" role="alert">Could not load the reviews. <button type="button" className="link-btn" onClick={load}>Try again</button></p>
-            : <TableState>Loading reviews…</TableState>
+            : <TableSkeleton label="Loading reviews…" />
         ) : reviews.length === 0 ? (
           <TableState>No reviews yet. When a customer reviews a candle, it will appear here for approval.</TableState>
         ) : (

@@ -1,5 +1,6 @@
 import { bad, json } from "@/lib/loyalty/http";
 import { getOrderByRazorpayId, orderNumberOf } from "@/lib/orders";
+import { logError } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +22,7 @@ export async function GET(req: Request) {
       paymentId: rec.paymentId,
     });
   } catch (e) {
-    console.error("[orders] status check failed", e);
+    logError("[orders] status check failed", e);
     return json({ ok: false, message: "Could not check the order status." }, 500);
   }
 }

@@ -29,6 +29,7 @@ export async function POST() {
       method: "POST",
       headers: { "content-type": "application/json; charset=utf-8" },
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(8_000),
     });
     return json({
       ok: res.status === 200 || res.status === 202,

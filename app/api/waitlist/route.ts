@@ -4,6 +4,7 @@ import { validateWaitlist } from "@/lib/round4-core";
 import { joinWaitlist } from "@/lib/round4";
 import { getProducts } from "@/lib/products-server";
 import { displayName, inStock } from "@/lib/products";
+import { logError } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +36,7 @@ export async function POST(req: Request) {
         : "Done — we will message you on WhatsApp when this candle is back in stock.",
     });
   } catch (e) {
-    console.error("[waitlist] join failed", e);
+    logError("[waitlist] join failed", e);
     return bad("Could not save your number just now. Please try again, or message us on WhatsApp.", 500);
   }
 }

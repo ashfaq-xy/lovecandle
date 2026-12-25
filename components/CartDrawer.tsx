@@ -25,7 +25,7 @@ export default function CartDrawer() {
 
   useEffect(() => {
     if (!open || thresholds !== null) return;
-    fetch("/api/payments/config").then((r) => r.json()).then((j) => {
+    fetch("/api/payments/config", { signal: AbortSignal.timeout(15_000) }).then((r) => r.json()).then((j) => {
       setThresholds({
         freeAbove: j.delivery?.configured ? Number(j.delivery.freeAbove) || 0 : 0,
         minimumOrder: Number(j.minimumOrder) || 0,
@@ -51,7 +51,7 @@ export default function CartDrawer() {
     let pending: { razorpayOrderId?: string } | null = null;
     try { pending = JSON.parse(localStorage.getItem(PENDING_PAYMENT_KEY) || "null"); } catch { /* ignore */ }
     if (!pending?.razorpayOrderId) return;
-    fetch(`/api/orders/status?razorpayOrderId=${encodeURIComponent(pending.razorpayOrderId)}`)
+    fetch(`/api/orders/status?razorpayOrderId=${encodeURIComponent(pending.razorpayOrderId)}`, { signal: AbortSignal.timeout(15_000) })
       .then((r) => r.json())
       .then((j) => {
         if (j?.found && j.status === "paid") {

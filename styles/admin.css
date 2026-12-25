@@ -129,3 +129,15 @@
 .adm-bundle-item{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:6px 0}
 .adm-bundle-item input{width:90px;min-height:42px}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Reel-32: skeleton loaders + list pagination */
+.adm-skeleton{display:flex;flex-direction:column;gap:10px;padding:8px 0}
+.adm-skeleton-row{display:flex;gap:14px;align-items:center}
+.adm-skeleton-bar{display:block;height:16px;border-radius:6px;
+  background:linear-gradient(90deg,rgba(43,33,24,.08) 25%,rgba(43,33,24,.16) 50%,rgba(43,33,24,.08) 75%);
+  background-size:200% 100%;animation:adm-shimmer 1.4s ease-in-out infinite}
+@keyframes adm-shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.adm-skeleton-bar{animation:none}}
+.adm-pager{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:14px 0 4px;font-size:.94rem;color:var(--soft)}
+.adm-pager .btn{min-height:40px}
+.adm-pager-note{margin:12px 0 4px;font-size:.94rem;color:var(--soft)}

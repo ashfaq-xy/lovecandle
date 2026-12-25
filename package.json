@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "node scripts/decode-images.mjs && next build",
     "start": "next start",
-    "test": "node --test tests/money-path.test.mjs tests/round2.test.mjs tests/round3.test.mjs tests/round4.test.mjs tests/round5.test.mjs tests/round6.test.mjs tests/round7.test.mjs",
+    "test": "node --test tests/money-path.test.mjs tests/round2.test.mjs tests/round3.test.mjs tests/round4.test.mjs tests/round5.test.mjs tests/round6.test.mjs tests/round7.test.mjs tests/reel32.test.mjs",
     "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "test:e2e": "node tests/e2e-local.mjs"

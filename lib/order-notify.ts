@@ -1,6 +1,7 @@
 import "server-only";
 import { orderNumberOf, type OrderRecord } from "./orders";
 import { emailTemplate, type EmailKind } from "./round4-core";
+import { logError } from "@/lib/log";
 
 // Owner notification for paid orders, so fulfilment never depends on the
 // customer tapping the WhatsApp confirmation link. Env-configured and
@@ -57,7 +58,7 @@ async function postJson(url: string, headers: Record<string, string>, body: unkn
     });
     return r.ok;
   } catch (e) {
-    console.error("[orders] owner notification request failed", e);
+    logError("[orders] owner notification request failed", e);
     return false;
   }
 }
@@ -95,7 +96,7 @@ export async function notifyOwnerOfPaidOrder(o: OrderRecord): Promise<boolean> {
         }
       )) || sent;
   }
-  if (!sent) console.error("[orders] owner notification failed for order", o.id);
+  if (!sent) logError("[orders] owner notification failed for order");
   return sent;
 }
 

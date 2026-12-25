@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { TableState, fmtDateTime, post, rupees, adminFetch } from "./shared";
+import { TableState, fmtDateTime, post, rupees, adminFetch, TableSkeleton } from "./shared";
 
 interface Bundle {
   id: string; name: string; description: string; price: number;
@@ -77,7 +77,7 @@ export default function BundlesSection() {
         <h2>Bundles</h2>
         <p>Build a set from existing candles at your own bundle price. It appears in the shop
           immediately; stock follows the component candles. No bundle exists until you create one.</p>
-        {bundles === null ? <TableState>Loading bundles…</TableState>
+        {bundles === null ? <TableSkeleton label="Loading bundles…" />
           : bundles.length === 0 ? <TableState>No bundles yet. Create the first one below.</TableState>
           : (
             <div className="adm-table-wrap"><table className="adm-table">
@@ -142,7 +142,7 @@ export default function BundlesSection() {
         <h2>Notify-me waitlist</h2>
         <p>Customers who asked to be messaged on WhatsApp when an out-of-stock candle returns.
           Message them, then mark each entry as notified.</p>
-        {waitlist === null ? <TableState>Loading waitlist…</TableState>
+        {waitlist === null ? <TableSkeleton label="Loading waitlist…" />
           : waitlist.length === 0 ? <TableState>No one is waiting right now. The notify-me form appears on out-of-stock candle pages.</TableState>
           : (
             <div className="adm-table-wrap"><table className="adm-table">

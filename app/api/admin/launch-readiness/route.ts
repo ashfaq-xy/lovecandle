@@ -7,6 +7,7 @@ import { orderNotifyConfigured } from "@/lib/order-notify";
 import { pendingReviewCount } from "@/lib/reviews";
 import { shiprocketConfigured } from "@/lib/shiprocket";
 import { launchChecks } from "@/lib/round3-core";
+import { logError } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +36,7 @@ export async function GET() {
     });
     return json({ ok: true, checks });
   } catch (e) {
-    console.error("[admin] launch readiness failed", e);
+    logError("[admin] launch readiness failed", e);
     return bad("Could not load the launch checklist.", 500);
   }
 }

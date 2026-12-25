@@ -7,6 +7,7 @@ import { DEFAULT_DELIVERY_WINDOWS, invoiceNumber, resolveDeliveryWindows, type D
 import { ensureOverridesTable } from "./product-overrides";
 import type { FulfilmentStatus, RefundStatus } from "./round4-core";
 import { validateCheckout } from "./checkout-core";
+import { logError } from "@/lib/log";
 
 // Server-side order record. The priced snapshot (items, coupon, delivery,
 // total) is saved before the Razorpay order is created, and payment
@@ -137,7 +138,7 @@ export async function getStoreSettings(): Promise<StoreSettings> {
       windows: map.get("store_defaults_v2") === 1 ? resolveDeliveryWindows(map) : DEFAULT_DELIVERY_WINDOWS,
     };
   } catch (e) {
-    console.error("[orders] store settings read failed, using default", e);
+    logError("[orders] store settings read failed, using default", e);
     return DEFAULT_STORE;
   }
 }
@@ -330,7 +331,7 @@ export async function failOrderRecord(id: string): Promise<void> {
       "UPDATE coupons SET reserved_order_id=NULL, reserved_until=NULL WHERE reserved_order_id=$1",
       [id]
     ).catch(() => {});
-  } catch (e) { console.error("[orders] could not fail order record", e); }
+  } catch (e) { logError("[orders] could not fail order record", e); }
 }
 
 export async function getOrderByRazorpayId(razorpayOrderId: string): Promise<OrderRecord | null> {
@@ -444,7 +445,7 @@ export async function markOrderPaid(
           [rec.coupon]
         ).catch(() => {});
       } else {
-        console.error("[orders] paid order coupon could not be redeemed", rec.id, rec.coupon);
+        logError("[orders] paid order coupon could not be redeemed");
       }
     }
     await client.query("COMMIT");
@@ -510,7 +511,7 @@ export async function claimOrderNotification(orderId: string): Promise<boolean> 
     );
     return (r.rowCount ?? 0) > 0;
   } catch (e) {
-    console.error("[orders] notification claim failed", e);
+    logError("[orders] notification claim failed", e);
     return false;
   }
 }
@@ -521,7 +522,7 @@ export async function releaseOrderNotification(orderId: string): Promise<void> {
     await ensureCoreTables();
     await pgPool().query("UPDATE orders SET notified_at=NULL WHERE id=$1", [orderId]);
   } catch (e) {
-    console.error("[orders] notification release failed", e);
+    logError("[orders] notification release failed", e);
   }
 }
 
@@ -703,7 +704,7 @@ export async function saveComplaintTicket(
     );
     return true;
   } catch (e) {
-    console.error("[orders] complaint ticket save failed", e);
+    logError("[orders] complaint ticket save failed", e);
     return false;
   }
 }

@@ -3,6 +3,7 @@ import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, 
 import QRCode from "qrcode";
 import { pgPool, useMemoryDb } from "@/lib/db";
 import { twoFactorEncryptionKeys } from "./crypto";
+import { logError } from "@/lib/log";
 
 // Admin two-factor authentication (TOTP, RFC 6238) — self-hosted, no
 // API key or paid service. Design rules, in order of importance:
@@ -220,7 +221,7 @@ export async function twoFactorStatus(): Promise<{ enabled: boolean; pending: bo
   } catch (e) {
     // Fail closed: callers must refuse sign-in rather than assume 2FA
     // is off when its state cannot be read.
-    console.error("[admin] 2FA status check failed", e);
+    logError("[admin] 2FA status check failed", e);
     return { enabled: false, pending: false, recoveryCodesLeft: 0, unavailable: true };
   }
 }
@@ -271,7 +272,7 @@ export async function verifyTwoFactorCode(code: string): Promise<"ok" | "bad" | 
   try {
     row = await readRow();
   } catch (e) {
-    console.error("[admin] 2FA check failed; refusing sign-in (fail closed)", e);
+    logError("[admin] 2FA check failed; refusing sign-in (fail closed)", e);
     return "unavailable";
   }
   if (!row?.enabled || !row.secret_enc) return "not-enabled";
@@ -282,13 +283,13 @@ export async function verifyTwoFactorCode(code: string): Promise<"ok" | "bad" | 
       // Secret unreadable (e.g. every env secret rotated at once).
       // Fail closed: refuse sign-in instead of password-only. Recovery
       // codes below still work, as they do not need the TOTP secret.
-      console.error("[admin] 2FA secret could not be decrypted; refusing TOTP sign-in (fail closed)");
+      logError("[admin] 2FA secret could not be decrypted; refusing TOTP sign-in (fail closed)");
       return "unavailable";
     }
     const step = matchTotpStep(secret, given);
     if (step === null || (row.last_step !== null && step <= row.last_step)) return "bad";
     row.last_step = step;
-    await writeRow(row).catch((e) => console.error("[admin] could not record 2FA step", e));
+    await writeRow(row).catch((e) => logError("[admin] could not record 2FA step", e));
     return "ok";
   }
   // Recovery code: compare hashes, consume on success.

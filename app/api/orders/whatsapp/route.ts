@@ -9,6 +9,7 @@ import {
 import { lookupPinCode } from "@/lib/pincode";
 import { getStoreSettings } from "@/lib/orders";
 import { giftWrapFee as resolveGiftWrapFee, isOrderableQty } from "@/lib/round3-core";
+import { logError } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -85,7 +86,7 @@ export async function POST(req: Request) {
     });
   } catch (e) {
     if (e instanceof OrderError) return bad(e.message, e.status);
-    console.error("[orders] whatsapp order failed", e);
+    logError("[orders] whatsapp order failed", e);
     return json({ ok: false, message: "We could not save your order. Please message us on WhatsApp and we will take it there." }, 502);
   }
 }

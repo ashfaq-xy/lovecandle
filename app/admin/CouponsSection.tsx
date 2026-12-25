@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { Dash, Msg, TableState, fmtDate, fmtDateTime, post, adminFetch } from "./shared";
+import { Dash, Msg, TableState, fmtDate, fmtDateTime, post, adminFetch, TableSkeleton } from "./shared";
 
 export default function CouponsSection() {
   const [dash, setDash] = useState<Dash | null>(null);
@@ -62,7 +62,7 @@ export default function CouponsSection() {
         {dash === null ? (
           loadErr
             ? <p className="msg err" role="alert">Could not load the scans. <button type="button" className="link-btn" onClick={load}>Try again</button></p>
-            : <TableState>Loading scans…</TableState>
+            : <TableSkeleton label="Loading scans…" />
         ) : dash.recent.length === 0 ? (
           <TableState>No scans yet.</TableState>
         ) : (

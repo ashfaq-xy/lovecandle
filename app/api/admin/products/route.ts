@@ -4,6 +4,7 @@ import { bad, json } from "@/lib/loyalty/http";
 import { products as baseProducts, displayName } from "@/lib/products";
 import { CATALOGUE_CACHE_TAG, getProducts } from "@/lib/products-server";
 import { getOverrides, setOverride } from "@/lib/product-overrides";
+import { logError } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +30,7 @@ export async function GET() {
         overridden: overrides.has(p.id),
       })),
     });
-  } catch (e) { console.error("[admin] products load failed", e); return bad("Could not load the products.", 500); }
+  } catch (e) { logError("[admin] products load failed", e); return bad("Could not load the products.", 500); }
 }
 
 // POST: { id, price, originalPrice, stock } — updates one product's price,
@@ -80,7 +81,7 @@ export async function POST(req: Request) {
       stockQty,
     });
   } catch (e) {
-    console.error("[admin] price save failed", e);
+    logError("[admin] price save failed", e);
     return bad("Could not save the price. Please try again.", 500);
   }
   revalidateTag(CATALOGUE_CACHE_TAG);

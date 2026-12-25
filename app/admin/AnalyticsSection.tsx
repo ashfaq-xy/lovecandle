@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { TableState, rupees, adminFetch } from "./shared";
+import { TableState, rupees, adminFetch, TableSkeleton } from "./shared";
 import {
   DEFAULT_MARGIN, breakEvenBasket, marginFor, type MarginAssumptions,
 } from "@/lib/round4-core";
@@ -57,7 +57,7 @@ export default function AnalyticsSection() {
         <p>From real orders in the database only. Nothing here is estimated.</p>
         {a === null ? (
           err ? <p className="msg err" role="alert">Could not load the analytics.</p>
-            : <TableState>Loading analytics…</TableState>
+            : <TableSkeleton label="Loading analytics…" />
         ) : a.paidOrders === 0 ? (
           <TableState>No paid orders yet — sales, repeat customers and coupon performance will appear here after the first paid order.
             {a.pendingPaymentCount > 0 && ` ${a.pendingPaymentCount} order(s) worth ${rupees(a.pendingPaymentValue)} are awaiting payment.`}
@@ -156,7 +156,7 @@ export default function AnalyticsSection() {
             })}
           </tbody>
         </table></div>
-        {prices.length === 0 && <TableState>Loading candle prices…</TableState>}
+        {prices.length === 0 && <TableSkeleton label="Loading candle prices…" />}
       </section>
 
       <section className="adm-sec">

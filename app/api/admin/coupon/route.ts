@@ -2,6 +2,7 @@ import { isAdmin } from "@/lib/loyalty/admin-auth";
 import { dashboard, deleteCustomer, redeemCoupon, verifyCoupon, customersCsv, customersList } from "@/lib/loyalty/service";
 import { bad, json, validCodeFormat, validPhone } from "@/lib/loyalty/http";
 import { NextResponse } from "next/server";
+import { logError } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ export async function GET(req: Request) {
     }
     if (url.searchParams.get("list") === "1") return json({ ok: true, customers: await customersList() });
     return json({ ok: true, ...(await dashboard()) });
-  } catch (e) { console.error("[loyalty] dashboard failed", e); return bad("Could not load the data.", 500); }
+  } catch (e) { logError("[loyalty] dashboard failed", e); return bad("Could not load the data.", 500); }
 }
 
 // POST: { action: "verify" | "redeem", code } or { action: "delete-customer", phone }
@@ -34,5 +35,5 @@ export async function POST(req: Request) {
     if (body.action === "verify") return json({ ok: true, result: await verifyCoupon(body.code) });
     if (body.action === "redeem") return json({ ok: true, result: await redeemCoupon(body.code) });
     return bad("Unknown action.");
-  } catch (e) { console.error("[loyalty] coupon action failed", e); return bad("Something went wrong.", 500); }
+  } catch (e) { logError("[loyalty] coupon action failed", e); return bad("Something went wrong.", 500); }
 }

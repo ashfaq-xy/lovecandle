@@ -3,6 +3,7 @@ import { makeAdminToken } from "@/lib/loyalty/crypto";
 import { safeEqual } from "@/lib/loyalty/crypto";
 import { bad, clientIp, json } from "@/lib/loyalty/http";
 import { dbRateLimited } from "@/lib/rate-limit";
+import { logError } from "@/lib/log";
 import {
   beginTwoFactorEnrollment,
   confirmTwoFactorEnrollment,
@@ -68,7 +69,7 @@ export async function POST(req: Request) {
     }
     return bad("Unknown action.");
   } catch (e) {
-    console.error("[admin] two-factor action failed", e);
+    logError("[admin] two-factor action failed", e);
     return bad(e instanceof Error ? e.message : "Something went wrong. Please try again.", 500);
   }
 }

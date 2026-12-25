@@ -37,7 +37,7 @@ export default function AdminShell({ children, weakPassword }: { children: React
   }, []);
 
   const signOut = async () => {
-    await fetch("/api/admin/login", { method: "DELETE" });
+    await fetch("/api/admin/login", { method: "DELETE", signal: AbortSignal.timeout(10_000) });
     router.push("/admin");
     router.refresh();
   };

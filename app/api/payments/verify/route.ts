@@ -6,6 +6,7 @@ import { notifyOwnerOfPaidOrder } from "@/lib/order-notify";
 import { createShipmentForOrder } from "@/lib/shiprocket";
 import { CATALOGUE_CACHE_TAG } from "@/lib/products-server";
 import { revalidateTag } from "next/cache";
+import { logError } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -26,12 +27,12 @@ export async function POST(req: Request) {
   try {
     const record = await getOrderByRazorpayId(orderId);
     if (!record) {
-      console.error("[payments] verify for unknown order", orderId);
+      logError("[payments] verify for unknown order");
       return bad("We could not find this order. If money was deducted, please message us on WhatsApp with your payment ID and we will sort it out.", 400);
     }
     const order = await fetchRazorpayOrder(orderId);
     if (!order || order.amount !== record.amountPaise || order.currency !== "INR") {
-      console.error("[payments] amount mismatch", { orderId, expected: record.amountPaise, got: order?.amount });
+      logError("[payments] amount mismatch", undefined, { expectedPaise: record.amountPaise, gotPaise: order?.amount ?? null });
       return bad("The paid amount does not match this order. Please message us on WhatsApp with your payment ID and we will sort it out.", 400);
     }
     const marked = await markOrderPaid(orderId, paymentId, record.amountPaise);
@@ -58,7 +59,7 @@ export async function POST(req: Request) {
       customer: o.customer,
     });
   } catch (e) {
-    console.error("[payments] verify failed", e);
+    logError("[payments] verify failed", e);
     return bad("Payment verification hit a problem. If money was deducted, please message us on WhatsApp with your payment ID.", 500);
   }
 }

@@ -2,6 +2,7 @@ import { bad, clientIp, json } from "@/lib/loyalty/http";
 import { dbRateLimited } from "@/lib/rate-limit";
 import { lookupOrderForCustomer } from "@/lib/orders";
 import { GENERIC_LOOKUP_ERROR, parseLookupPhone, parseOrderNumber } from "@/lib/round2-core";
+import { logError } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,7 @@ export async function POST(req: Request) {
     if (!order) return bad(GENERIC_LOOKUP_ERROR, 404);
     return json({ ok: true, order });
   } catch (e) {
-    console.error("[orders] lookup failed", e);
+    logError("[orders] lookup failed", e);
     return bad(GENERIC_LOOKUP_ERROR, 404);
   }
 }

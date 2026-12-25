@@ -1,6 +1,7 @@
 import "server-only";
 import { pgPool, useMemoryDb } from "@/lib/db";
 import { loyaltyConfig } from "./config";
+import { logWarn } from "@/lib/log";
 
 export type QrStatus = "unused" | "scanned" | "redeemed" | "expired";
 export type CouponStatus = "active" | "redeemed" | "expired";
@@ -214,7 +215,7 @@ const g = globalThis as unknown as { __lcMemoryStore?: MemoryStore };
 export function store(): Store {
   if (process.env.DATABASE_URL) return pgStore;
   if (!useMemoryDb()) throw new Error("DATABASE_URL is not set (required in production)");
-  if (!g.__lcMemoryStore) { g.__lcMemoryStore = new MemoryStore(); console.warn("[loyalty] DATABASE_URL unset — using in-memory store (dev only, data lost on restart)"); }
+  if (!g.__lcMemoryStore) { g.__lcMemoryStore = new MemoryStore(); logWarn("[loyalty] DATABASE_URL unset — using in-memory store (dev only, data lost on restart)"); }
   return g.__lcMemoryStore;
 }
 export const usingMemoryStore = () => !process.env.DATABASE_URL;

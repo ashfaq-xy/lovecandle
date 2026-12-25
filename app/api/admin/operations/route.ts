@@ -4,6 +4,7 @@ import { setFulfilment } from "@/lib/round4";
 import { isFulfilmentStatus, isRefundStatus } from "@/lib/round4-core";
 import { getOrderById } from "@/lib/orders";
 import { sendCustomerEmail } from "@/lib/order-notify";
+import { logError } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +37,7 @@ export async function POST(req: Request) {
     }
     return json({ ok: true, ...result });
   } catch (e) {
-    console.error("[admin] fulfilment update failed", e);
+    logError("[admin] fulfilment update failed", e);
     return bad("Could not update the order status. Please try again.", 500);
   }
 }

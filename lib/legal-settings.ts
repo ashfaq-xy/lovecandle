@@ -1,6 +1,7 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import { ensureCoreTables, hasDb, pgPool, useMemoryDb } from "./db";
+import { logError } from "@/lib/log";
 
 // Admin-editable legal/compliance fields (E-Commerce Rules 2020 + DPDP).
 // Every field starts empty and is shown on the site only once the owner
@@ -63,7 +64,7 @@ async function readLegalSettings(): Promise<LegalSettings> {
     }
     return out;
   } catch (e) {
-    console.error("[legal] settings read failed", e);
+    logError("[legal] settings read failed", e);
     return DEFAULT_LEGAL;
   }
 }

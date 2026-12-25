@@ -4,6 +4,7 @@ import { findOrderForCustomer } from "@/lib/orders";
 import { createReview } from "@/lib/reviews";
 import { GENERIC_LOOKUP_ERROR, parseLookupPhone, parseOrderNumber } from "@/lib/round2-core";
 import { validateReview } from "@/lib/round3-core";
+import { logError } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +45,7 @@ export async function POST(req: Request) {
       message: "Thank you! Your review has been received and will appear on the product page once we have checked it.",
     });
   } catch (e) {
-    console.error("[reviews] create failed", e);
+    logError("[reviews] create failed", e);
     return bad("We could not save your review. Please try again, or message us on WhatsApp.", 500);
   }
 }

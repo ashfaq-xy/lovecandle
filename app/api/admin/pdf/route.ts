@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { isAdmin } from "@/lib/loyalty/admin-auth";
 import { buildCardsPdf } from "@/lib/loyalty/pdf";
 import { bad, validCodeFormat } from "@/lib/loyalty/http";
+import { logError } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -18,5 +19,5 @@ export async function POST(req: Request) {
     return new NextResponse(Buffer.from(bytes), {
       headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="lovecandle-${name}.pdf"` },
     });
-  } catch (e) { console.error("[loyalty] pdf failed", e); return bad("Could not create the PDF.", 500); }
+  } catch (e) { logError("[loyalty] pdf failed", e); return bad("Could not create the PDF.", 500); }
 }

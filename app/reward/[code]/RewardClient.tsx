@@ -30,7 +30,7 @@ export default function RewardClient({ code }: { code: string }) {
   // fetching the link) must never burn the card's one coupon.
   const claim = () => {
     setView({ kind: "loading" });
-    fetch("/api/reward/claim", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) })
+    fetch("/api/reward/claim", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }), signal: AbortSignal.timeout(15_000) })
       .then((r) => r.json())
       .then((j) => setView(j.ok ? j.view : { kind: "error" }))
       .catch(() => setView({ kind: "error" }));
@@ -44,7 +44,7 @@ export default function RewardClient({ code }: { code: string }) {
     e.preventDefault(); setBusy(true); setPhoneMsg(null);
     if (!consent) { setPhoneMsg({ ok: false, text: "Please tick the consent box so we may save your number for offers." }); setBusy(false); return; }
     try {
-      const r = await fetch("/api/reward/phone", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, phone, consent }) });
+      const r = await fetch("/api/reward/phone", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, phone, consent }), signal: AbortSignal.timeout(15_000) });
       const j = await r.json();
       setPhoneMsg(j.ok ? { ok: true, text: "Thank you! Your number has been saved." } : { ok: false, text: j.message || "Could not save. Please try again." });
       if (j.ok) { setSaved(true); clearTimeout(savedTimer.current); savedTimer.current = setTimeout(() => setSaved(false), 2400); }

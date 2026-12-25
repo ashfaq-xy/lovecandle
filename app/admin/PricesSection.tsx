@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Msg, TableState, post, adminFetch } from "./shared";
+import { Msg, TableSkeleton, TableState, post, adminFetch } from "./shared";
+import { useDebouncedValue } from "@/lib/hooks";
 
 interface Row {
   id: string;
@@ -32,6 +33,7 @@ export default function PricesSection() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [loadErr, setLoadErr] = useState(false);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 250);
 
   const load = useCallback(() => {
     setLoadErr(false);
@@ -98,9 +100,9 @@ export default function PricesSection() {
 
   const visible = useMemo(() => {
     if (!rows) return [];
-    const q = search.trim().toLowerCase();
+    const q = debouncedSearch.trim().toLowerCase();
     return q ? rows.filter((r) => `${r.name} ${r.id}`.toLowerCase().includes(q)) : rows;
-  }, [rows, search]);
+  }, [rows, debouncedSearch]);
 
   return (
     <div className="adm-page">
@@ -118,7 +120,7 @@ export default function PricesSection() {
         {rows === null ? (
           loadErr
             ? <p className="msg err" role="alert">Could not load the prices. <button type="button" className="link-btn" onClick={load}>Try again</button></p>
-            : <TableState>Loading prices…</TableState>
+            : <TableSkeleton label="Loading prices…" />
         ) : visible.length === 0 ? (
           <TableState>No products match this search.</TableState>
         ) : (
