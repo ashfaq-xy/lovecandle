@@ -83,6 +83,9 @@ export default function CandleCare() {
             Browse the <Link href="/shop">Scent Archive</Link>, read our{" "}
             <Link href="/gifting-guide">gifting guide</Link> if the candle is for someone else,
             or check the <Link href="/faq">FAQ</Link> for delivery and ordering answers.
+            Already ordered? <Link href="/order-status">Track your order</Link>, and see{" "}
+            <Link href="/shipping">shipping</Link> and <Link href="/refunds">refunds &amp; returns</Link>{" "}
+            if anything arrives damaged.
           </p>
         </section>
       </PolicyPage>

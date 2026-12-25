@@ -15,20 +15,36 @@ interface OrderView {
   deliveryConfigured: boolean; total: number;
   giftWrapFee?: number;
   invoiceNo?: string | null;
+  fulfilmentStatus?: string;
+  refundStatus?: string;
   shipmentStatus?: string | null;
   awbCode?: string | null;
   trackingUrl?: string | null;
   createdAt: string; paidAt: string | null;
 }
 
+const fulfilmentText = (o: OrderView): string | null => {
+  switch (o.fulfilmentStatus) {
+    case "packed": return "Your order is packed and will be dispatched shortly.";
+    case "shipped": return "Your order has been shipped.";
+    case "delivered": return "Your order has been delivered. If anything arrived damaged, send us a photo on WhatsApp within 48 hours.";
+    case "cancelled": return "This order was cancelled. If you paid online, the refund reaches your original payment method within 5–7 working days.";
+    case "returned": return o.refundStatus === "processed"
+      ? "Your return is complete and the refund has been processed."
+      : "We have received your return and will update you on WhatsApp about the replacement or refund.";
+    default: return null;
+  }
+};
+
 const statusText = (o: OrderView) =>
-  o.status === "paid"
+  fulfilmentText(o) ??
+  (o.status === "paid"
     ? "Paid — your order is confirmed. We confirm delivery details on WhatsApp before dispatch."
     : o.status === "failed"
       ? "This order did not complete. If money was deducted, message us on WhatsApp and we will check it."
       : o.source === "whatsapp"
         ? "Saved — please send it to us on WhatsApp so we can confirm availability, delivery and total."
-        : "Saved — payment is not completed yet. You can pay from your bag, or order on WhatsApp.";
+        : "Saved — payment is not completed yet. You can pay from your bag, or order on WhatsApp.");
 
 export default function OrderStatusClient() {
   const [orderNumber, setOrderNumber] = useState("");

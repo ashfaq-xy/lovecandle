@@ -1,5 +1,6 @@
 import "server-only";
-import type { OrderRecord } from "./orders";
+import { orderNumberOf, type OrderRecord } from "./orders";
+import { emailTemplate, type EmailKind } from "./round4-core";
 
 // Owner notification for paid orders, so fulfilment never depends on the
 // customer tapping the WhatsApp confirmation link. Env-configured and
@@ -92,4 +93,32 @@ export async function notifyOwnerOfPaidOrder(o: OrderRecord): Promise<boolean> {
   }
   if (!sent) console.error("[orders] owner notification failed for order", o.id);
   return sent;
+}
+
+/* ---------- Customer email templates (round 4) ----------
+ * Confirmation / shipped / delivered emails, sent only when email is
+ * configured (RESEND_API_KEY + ORDER_NOTIFY_FROM) AND the order carries
+ * a customer email. Until then the templates are preview-only in admin
+ * and WhatsApp remains the customer update channel. Never throws. */
+
+export function customerEmailConfigured(): boolean {
+  return Boolean(process.env.RESEND_API_KEY);
+}
+
+export async function sendCustomerEmail(
+  kind: EmailKind, o: OrderRecord, email: string | null | undefined
+): Promise<boolean> {
+  if (!customerEmailConfigured() || !email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return false;
+  const t = emailTemplate(kind, {
+    orderNumber: orderNumberOf(o.id), customerName: o.customer.name,
+    total: o.total, trackingUrl: o.trackingUrl, awbCode: o.awbCode, lines: o.lines,
+  });
+  return postJson(
+    "https://api.resend.com/emails",
+    { Authorization: `Bearer ${process.env.RESEND_API_KEY}` },
+    {
+      from: process.env.ORDER_NOTIFY_FROM || "LOVE CANDLE <onboarding@resend.dev>",
+      to: [email], subject: t.subject, html: t.html, text: t.text,
+    }
+  );
 }
