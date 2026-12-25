@@ -56,6 +56,11 @@ async function readLegalSettings(): Promise<LegalSettings> {
       const v = (map.get(KEYS[k]) ?? "").trim();
       if (v) out[k] = v;
     });
+    // Grievance contact always carries the support email alongside the
+    // phone, even when an older admin-saved value has only the number.
+    if (out.grievanceOfficerContact && !out.grievanceOfficerContact.includes("@")) {
+      out.grievanceOfficerContact += " · support@lovecandle.in";
+    }
     return out;
   } catch (e) {
     console.error("[legal] settings read failed", e);
