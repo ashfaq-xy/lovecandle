@@ -3,6 +3,7 @@ import ProductArt from "./ProductArt";
 import QuickAdd from "./QuickAdd";
 import WishlistButton from "./WishlistButton";
 import { discountPct, displayName, familyLabel, familyOf, hasDiscount, inStock, money, type Product } from "@/lib/products";
+import { LOW_STOCK_THRESHOLD } from "@/lib/round3-core";
 
 export default function ProductCard({ p, i = 0, priority = false }: { p: Product; i?: number; priority?: boolean }) {
   const f = familyOf(p);
@@ -12,7 +13,7 @@ export default function ProductCard({ p, i = 0, priority = false }: { p: Product
         <Link href={`/shop/${p.id}`} className="pc-img" aria-label={`${displayName(p)}, ${familyLabel(p)}`}>
           <ProductArt p={p} priority={priority} sizes="(max-width:600px) 46vw, (max-width:1000px) 30vw, 300px" />
         </Link>
-        <div className="pc-tags">{p.isNew && <span>New</span>}{p.bestseller && <span>Bestseller</span>}{!inStock(p) && <span className="oos">Out of stock</span>}</div>
+        <div className="pc-tags">{p.isNew && <span>New</span>}{p.bestseller && <span>Bestseller</span>}{!inStock(p) ? <span className="oos">Out of stock</span> : p.stockQty != null && p.stockQty > 0 && p.stockQty <= LOW_STOCK_THRESHOLD ? <span>Only {p.stockQty} left</span> : null}</div>
         <WishlistButton id={p.id} name={displayName(p)} className="pc-wl" />
       </div>
       <div className="pc-b">

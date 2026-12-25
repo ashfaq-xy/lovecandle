@@ -100,3 +100,8 @@
 .adm-fragrance summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:.9rem}
 .adm-fragrance label{display:block;font-size:.82rem;margin:8px 0 3px}
 .adm-fragrance .adm-cell-input{width:100%;max-width:none;text-align:left}
+.adm-review-list{list-style:none;margin:14px 0;padding:0;display:grid;gap:12px}
+.adm-review{border:1px solid rgba(43,33,24,.14);border-radius:14px;padding:14px 16px}
+.adm-review p{margin:0 0 8px;line-height:1.55}
+.adm-review-meta{opacity:.75;font-size:.88rem}
+.adm-review-actions{display:flex;gap:10px;flex-wrap:wrap}

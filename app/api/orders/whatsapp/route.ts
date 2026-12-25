@@ -7,6 +7,8 @@ import {
   createWhatsAppOrderRecord, orderNumberOf, OrderError, validateCustomer,
 } from "@/lib/orders";
 import { lookupPinCode } from "@/lib/pincode";
+import { getStoreSettings } from "@/lib/orders";
+import { giftWrapFee as resolveGiftWrapFee, isOrderableQty } from "@/lib/round3-core";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +44,7 @@ export async function POST(req: Request) {
       const p = catalogue.find((x) => x.id === id);
       if (!p) throw new OrderError("One item in your bag is no longer available. Please refresh the page and try again.");
       if (!inStock(p)) throw new OrderError(`${displayName(p)} is currently out of stock. Please remove it and try again.`);
+      if (!isOrderableQty(p.stockQty, q)) throw new OrderError(`Only ${p.stockQty} × ${displayName(p)} left in stock. Please reduce the quantity and try again.`);
       lines.push({
         id: p.id, name: displayName(p), qty: q,
         unitPrice: p.price, lineTotal: p.price == null ? 0 : p.price * q,
@@ -64,7 +67,9 @@ export async function POST(req: Request) {
       discount = Math.min(r.coupon.value, subtotal);
       coupon = r.coupon.code;
     }
-    const rec = await createWhatsAppOrderRecord({ lines, subtotal, discount, coupon }, customer);
+    const store = await getStoreSettings();
+    const giftWrapFee = resolveGiftWrapFee(store.giftWrapFee, customer.giftWrap === true);
+    const rec = await createWhatsAppOrderRecord({ lines, subtotal, discount, coupon, giftWrapFee }, customer);
     return json({
       ok: true,
       orderId: rec.id,
@@ -76,6 +81,7 @@ export async function POST(req: Request) {
       total: rec.total,
       customer: rec.customer,
       giftNote: rec.giftNote,
+      giftWrapFee: rec.giftWrapFee,
     });
   } catch (e) {
     if (e instanceof OrderError) return bad(e.message, e.status);

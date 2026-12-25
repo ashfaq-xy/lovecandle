@@ -5,6 +5,9 @@
  * payments. The directives below block framing/clickjacking and common
  * content-sniffing/referrer leaks without touching checkout. */
 const baseHeaders = [
+  // HSTS: browsers must use HTTPS for this domain for a year, including
+  // subdomains. The site is HTTPS-only on Vercel, so this is safe.
+  { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },

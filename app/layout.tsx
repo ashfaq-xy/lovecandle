@@ -15,6 +15,7 @@ import { ProductsProvider } from "@/lib/products-context";
 import { getProducts } from "@/lib/products-server";
 import PostHogProvider from "@/components/PostHogProvider";
 import ShopChrome from "@/components/ShopChrome";
+import ServiceWorker from "@/components/ServiceWorker";
 import { site } from "@/data/config";
 import { getLegalSettings } from "@/lib/legal-settings";
 
@@ -47,6 +48,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="en">
       <body>
+        <ServiceWorker />
         <PostHogProvider>
         <ProductsProvider products={catalogue}>
         <CartProvider>

@@ -19,7 +19,8 @@ export interface Totals {
 export function computeTotals(
   subtotal: number,
   discount: number,
-  settings: DeliverySettingsLike
+  settings: DeliverySettingsLike,
+  extraFee = 0 // e.g. gift wrap, already resolved server-side
 ): Totals {
   const goodsTotal = subtotal - discount;
   const deliveryConfigured =
@@ -29,7 +30,7 @@ export function computeTotals(
     !(settings.freeAbove > 0 && goodsTotal >= settings.freeAbove)
       ? settings.flatFee
       : 0;
-  const total = Math.round((goodsTotal + delivery) * 100) / 100;
+  const total = Math.round((goodsTotal + delivery + Math.max(0, extraFee)) * 100) / 100;
   return {
     goodsTotal,
     delivery,

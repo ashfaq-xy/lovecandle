@@ -3,6 +3,9 @@ import { dbRateLimited } from "@/lib/rate-limit";
 import { fetchRazorpayOrder, razorpayConfigured, verifyPaymentSignature } from "@/lib/payments/razorpay";
 import { claimOrderNotification, getOrderByRazorpayId, markOrderPaid, orderNumberOf, releaseOrderNotification } from "@/lib/orders";
 import { notifyOwnerOfPaidOrder } from "@/lib/order-notify";
+import { createShipmentForOrder } from "@/lib/shiprocket";
+import { CATALOGUE_CACHE_TAG } from "@/lib/products-server";
+import { revalidateTag } from "next/cache";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +38,10 @@ export async function POST(req: Request) {
     if (!marked) return bad("We could not verify this payment. Please message us on WhatsApp with your payment ID.", 400);
     // Notify the owner once (claimed atomically; the webhook path does
     // the same, so whichever lands first sends it). Never blocks verify.
+    if (!marked.alreadyPaid) {
+      revalidateTag(CATALOGUE_CACHE_TAG); // stock counts may have moved
+      void createShipmentForOrder(marked.order); // no-op until configured
+    }
     if (await claimOrderNotification(marked.order.id)) {
       if (!(await notifyOwnerOfPaidOrder(marked.order))) {
         await releaseOrderNotification(marked.order.id);
@@ -47,6 +54,7 @@ export async function POST(req: Request) {
       subtotal: o.subtotal, discount: o.discount, delivery: o.delivery,
       deliveryConfigured: o.deliveryConfigured, total: o.total,
       coupon: o.coupon, couponRedeemed: marked.couponRedeemed, lines: o.lines,
+      giftWrapFee: o.giftWrapFee, invoiceNo: o.invoiceNo,
       customer: o.customer,
     });
   } catch (e) {

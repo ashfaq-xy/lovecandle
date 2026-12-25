@@ -7,6 +7,9 @@ export default function SettingsSection() {
   const [flatFee, setFlatFee] = useState("");
   const [freeAbove, setFreeAbove] = useState("");
   const [minimumOrder, setMinimumOrder] = useState("");
+  const [giftWrapFee, setGiftWrapFee] = useState("");
+  const [windows, setWindows] = useState({ dispatchMin: "2", dispatchMax: "3", transitMin: "3", transitMax: "7" });
+  const [shiprocket, setShiprocket] = useState<{ configured: boolean; missing: string[] } | null>(null);
   const [notify, setNotify] = useState<{ webhook: boolean; email: boolean } | null>(null);
   const [freeDelivery, setFreeDelivery] = useState(false);
   const [deliveryConfigured, setDeliveryConfigured] = useState(false);
@@ -28,6 +31,12 @@ export default function SettingsSection() {
           setFreeAbove(String(j.delivery.freeAbove || ""));
           setMinimumOrder(String(j.minimumOrder || ""));
           setNotify(j.notify ?? null);
+          setGiftWrapFee(j.giftWrapFee ? String(j.giftWrapFee) : "");
+          if (j.windows) setWindows({
+            dispatchMin: String(j.windows.dispatchMin), dispatchMax: String(j.windows.dispatchMax),
+            transitMin: String(j.windows.transitMin), transitMax: String(j.windows.transitMax),
+          });
+          setShiprocket(j.shiprocket ?? null);
           setDeliveryConfigured(Boolean(j.delivery.configured));
           setFreeDelivery(Boolean(j.delivery.configured) && !j.delivery.flatFee && !j.delivery.freeAbove);
           if (j.legal) setLegal((prev) => ({ ...prev, ...j.legal }));
@@ -47,11 +56,21 @@ export default function SettingsSection() {
       return;
     }
     setSaving(true); setSettingsMsg(null);
+    const wrap = giftWrapFee.trim() === "" ? 0 : Number(giftWrapFee);
+    if (!Number.isFinite(wrap) || wrap < 0) {
+      setSettingsMsg({ ok: false, text: "Please enter a gift wrap price of ₹0 or more. Leave it blank to keep gift wrap off." });
+      return;
+    }
     const j = await post("/api/admin/settings", {
       flatFee: freeDelivery ? 0 : flat,
       freeAbove: freeDelivery ? 0 : free,
       minimumOrder: minimum,
       deliveryConfigured: freeDelivery || flat > 0 || free > 0,
+      giftWrapFee: wrap,
+      windows: {
+        dispatchMin: Number(windows.dispatchMin), dispatchMax: Number(windows.dispatchMax),
+        transitMin: Number(windows.transitMin), transitMax: Number(windows.transitMax),
+      },
     });
     if (j.ok) setDeliveryConfigured(Boolean(j.delivery.configured));
     setSaving(false);
@@ -104,6 +123,27 @@ export default function SettingsSection() {
                 Delivery is free for every order
               </label>
             </div>
+            <div>
+              <label htmlFor="adm-gift-wrap">Gift wrap price (₹, optional)</label>
+              <input id="adm-gift-wrap" type="number" inputMode="decimal" min={0} step="any"
+                placeholder="Off — option hidden" value={giftWrapFee} onChange={(e) => setGiftWrapFee(e.target.value)} />
+            </div>
+            <div>
+              <label htmlFor="adm-dispatch-min">Dispatch time (working days, from–to)</label>
+              <input id="adm-dispatch-min" type="number" inputMode="numeric" min={0} max={60}
+                value={windows.dispatchMin} onChange={(e) => setWindows({ ...windows, dispatchMin: e.target.value })} />
+              <label className="sr-only" htmlFor="adm-dispatch-max">Dispatch time, up to (working days)</label>
+              <input id="adm-dispatch-max" type="number" inputMode="numeric" min={0} max={60}
+                value={windows.dispatchMax} onChange={(e) => setWindows({ ...windows, dispatchMax: e.target.value })} />
+            </div>
+            <div>
+              <label htmlFor="adm-transit-min">Delivery transit time (working days, from–to)</label>
+              <input id="adm-transit-min" type="number" inputMode="numeric" min={0} max={60}
+                value={windows.transitMin} onChange={(e) => setWindows({ ...windows, transitMin: e.target.value })} />
+              <label className="sr-only" htmlFor="adm-transit-max">Delivery transit time, up to (working days)</label>
+              <input id="adm-transit-max" type="number" inputMode="numeric" min={0} max={60}
+                value={windows.transitMax} onChange={(e) => setWindows({ ...windows, transitMax: e.target.value })} />
+            </div>
             <button type="button" className="btn btn-primary" onClick={saveSettings} disabled={saving}>
               {saving ? "Saving…" : "Save"}
             </button>
@@ -143,6 +183,11 @@ export default function SettingsSection() {
                 freeAbove: freeDelivery ? 0 : Number(freeAbove) || 0,
                 minimumOrder: Number(minimumOrder) || 0,
                 deliveryConfigured: deliveryConfigured,
+                giftWrapFee: giftWrapFee.trim() === "" ? 0 : Number(giftWrapFee) || 0,
+                windows: {
+                  dispatchMin: Number(windows.dispatchMin), dispatchMax: Number(windows.dispatchMax),
+                  transitMin: Number(windows.transitMin), transitMax: Number(windows.transitMax),
+                },
                 legal,
               });
               setSavingLegal(false);
@@ -163,6 +208,31 @@ export default function SettingsSection() {
             ? `On — every paid order is sent to you by ${[notify.webhook && "webhook", notify.email && "email"].filter(Boolean).join(" and ")}, even if the customer never taps the WhatsApp confirmation.`
             : "Not set up yet. Until this is on, a paid order is only visible here in the admin and in the customer's WhatsApp confirmation. To switch it on, add ORDER_NOTIFY_WEBHOOK_URL (a free webhook receiver) or ORDER_NOTIFY_EMAIL with RESEND_API_KEY in Vercel environment variables, then redeploy."}
         </p>
+      </section>
+
+      <section className="adm-sec">
+        <h2>Shiprocket shipping</h2>
+        {shiprocket?.configured ? (
+          <p>On — a shipment is created automatically for every paid order, and the tracking link appears in the order and on the customer&apos;s order-status page.</p>
+        ) : (
+          <>
+            <p>
+              Not set up yet — orders are dispatched manually, exactly as now. To switch it on:
+            </p>
+            <ol>
+              <li>Create a Shiprocket account and add your pickup address; note the pickup location nickname.</li>
+              <li>In Vercel → Project → Settings → Environment Variables (Production), add
+                SHIPROCKET_EMAIL and SHIPROCKET_PASSWORD (your Shiprocket login),
+                SHIPROCKET_PICKUP_LOCATION (the nickname), and your standard parcel size:
+                SHIPROCKET_DEFAULT_WEIGHT_KG, SHIPROCKET_DEFAULT_LENGTH_CM,
+                SHIPROCKET_DEFAULT_BREADTH_CM, SHIPROCKET_DEFAULT_HEIGHT_CM.</li>
+              <li>Redeploy. Paid orders will then create shipments automatically; no code change is needed.</li>
+            </ol>
+            {shiprocket && shiprocket.missing.length > 0 && (
+              <p>Still missing: {shiprocket.missing.join(", ")}.</p>
+            )}
+          </>
+        )}
       </section>
 
       <TwoFactorSection />

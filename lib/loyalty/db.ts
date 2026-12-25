@@ -1,5 +1,5 @@
 import "server-only";
-import { pgPool } from "@/lib/db";
+import { pgPool, useMemoryDb } from "@/lib/db";
 import { loyaltyConfig } from "./config";
 
 export type QrStatus = "unused" | "scanned" | "redeemed" | "expired";
@@ -213,7 +213,7 @@ class MemoryStore implements Store {
 const g = globalThis as unknown as { __lcMemoryStore?: MemoryStore };
 export function store(): Store {
   if (process.env.DATABASE_URL) return pgStore;
-  if (process.env.NODE_ENV === "production") throw new Error("DATABASE_URL is not set (required in production)");
+  if (!useMemoryDb()) throw new Error("DATABASE_URL is not set (required in production)");
   if (!g.__lcMemoryStore) { g.__lcMemoryStore = new MemoryStore(); console.warn("[loyalty] DATABASE_URL unset — using in-memory store (dev only, data lost on restart)"); }
   return g.__lcMemoryStore;
 }

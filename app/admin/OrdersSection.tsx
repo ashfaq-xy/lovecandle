@@ -80,6 +80,14 @@ export default function OrdersSection() {
                       {o.lines.map((l) => `${l.name} × ${l.qty}`).join(", ")}
                       {o.coupon ? <><br />Coupon {o.coupon}: −{rupees(o.discount)}</> : null}
                       {o.delivery > 0 ? <><br />Delivery: {rupees(o.delivery)}</> : null}
+                      {o.giftWrapFee ? <><br />Gift wrap: {rupees(o.giftWrapFee)}</> : null}
+                      {o.invoiceNo ? <><br />Invoice: {o.invoiceNo}</> : null}
+                      {o.shipmentStatus ? <><br />{o.shipmentStatus}</> : null}
+                      {o.trackingUrl ? <><br /><a href={o.trackingUrl} target="_blank" rel="noopener noreferrer">Track shipment{o.awbCode ? ` (${o.awbCode})` : ""}</a></> : null}
+                      <br />
+                      <a href={`/api/admin/orders/invoice?id=${encodeURIComponent(o.id)}&type=invoice`}>Invoice PDF</a>
+                      {" · "}
+                      <a href={`/api/admin/orders/invoice?id=${encodeURIComponent(o.id)}&type=packing`}>Packing slip</a>
                     </td>
                     <td data-label="Total">{rupees(o.total)}</td>
                     <td data-label="Payment" className="adm-mono">{o.paymentId || "—"}</td>

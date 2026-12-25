@@ -15,6 +15,8 @@ export async function GET() {
     configured: razorpayConfigured(),
     delivery: store.delivery,
     minimumOrder: store.minimumOrder,
+    giftWrapFee: store.giftWrapFee,
+    windows: store.windows,
     coupon: { value: loyaltyConfig.couponValue, minOrder: loyaltyConfig.couponMinOrder },
   });
 }

@@ -25,6 +25,7 @@ export async function GET() {
         fragranceNotes: p.fragranceNotes ?? "",
         scentStrength: p.scentStrength ?? "",
         roomSize: p.roomSize ?? "",
+        stockQty: p.stockQty ?? null,
         overridden: overrides.has(p.id),
       })),
     });
@@ -35,7 +36,7 @@ export async function GET() {
 // original (compare-at) price and stock. Takes effect on the shop immediately.
 export async function POST(req: Request) {
   if (!(await isAdmin())) return bad("Please sign in first.", 401);
-  let body: { id?: unknown; price?: unknown; originalPrice?: unknown; stock?: unknown; fragranceNotes?: unknown; scentStrength?: unknown; roomSize?: unknown };
+  let body: { id?: unknown; price?: unknown; originalPrice?: unknown; stock?: unknown; fragranceNotes?: unknown; scentStrength?: unknown; roomSize?: unknown; stockQty?: unknown };
   try { body = await req.json(); } catch { return bad("Invalid request"); }
 
   const id = typeof body.id === "string" ? body.id : "";
@@ -60,6 +61,14 @@ export async function POST(req: Request) {
   const stock = body.stock === "out" ? "out" : body.stock === "in" ? "in" : null;
   if (!stock) return bad("Please choose whether the candle is in stock or out of stock.");
 
+  let stockQty: number | null = null;
+  if (body.stockQty !== null && body.stockQty !== undefined && body.stockQty !== "") {
+    const n = Number(body.stockQty);
+    if (!Number.isInteger(n) || n < 0 || n > 100000) {
+      return bad("Stock count must be a whole number of 0 or more. Leave it blank to not track a count.");
+    }
+    stockQty = n;
+  }
   const cleanText = (v: unknown, max: number) =>
     typeof v === "string" && v.trim() ? v.trim().replace(/\s+/g, " ").slice(0, max) : null;
   try {
@@ -68,6 +77,7 @@ export async function POST(req: Request) {
       fragranceNotes: cleanText(body.fragranceNotes, 200),
       scentStrength: cleanText(body.scentStrength, 40),
       roomSize: cleanText(body.roomSize, 60),
+      stockQty,
     });
   } catch (e) {
     console.error("[admin] price save failed", e);
@@ -84,6 +94,7 @@ export async function POST(req: Request) {
       fragranceNotes: merged.fragranceNotes ?? "",
       scentStrength: merged.scentStrength ?? "",
       roomSize: merged.roomSize ?? "",
+      stockQty: merged.stockQty ?? null,
       overridden: true,
     },
   });

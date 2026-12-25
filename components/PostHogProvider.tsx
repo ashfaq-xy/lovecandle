@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { isTrackablePath, sanitizeAnalyticsUrl, scrubAnalyticsProperties } from "@/lib/analytics-url";
 import { CONSENT_EVENT, readConsent } from "@/lib/consent";
 import { analyticsAllowed } from "@/lib/round2-core";
+import { sanitizeFunnelProps, type FunnelEvent } from "@/lib/round3-core";
 
 // PostHog analytics, env-gated: with no NEXT_PUBLIC_POSTHOG_KEY set the
 // provider renders children only and nothing is loaded or sent, so the
@@ -20,6 +21,21 @@ type PostHog = typeof import("posthog-js").default;
 let client: PostHog | null = null;
 let loading: Promise<PostHog | null> | null = null;
 const queuedPageviews: string[] = [];
+const queuedEvents: Array<{ event: string; props: Record<string, string | number> }> = [];
+
+/** Consent-gated funnel event (product view, add to bag, checkout,
+ *  purchase). No-ops entirely unless analytics consent was granted;
+ *  properties pass an allow-list so PII/coupon codes can never ride
+ *  along. Events before the library loads are queued like pageviews. */
+export function captureFunnel(event: FunnelEvent, props: Record<string, unknown> = {}) {
+  if (typeof window === "undefined" || !key) return;
+  if (!analyticsAllowed(readConsent())) return;
+  if (!isTrackablePath(window.location.pathname)) return;
+  const clean = sanitizeFunnelProps(props);
+  if (client) { client.capture(event, clean); return; }
+  queuedEvents.push({ event, props: clean });
+  void load();
+}
 
 function load(): Promise<PostHog | null> {
   if (client) return Promise.resolve(client);
@@ -51,6 +67,7 @@ function load(): Promise<PostHog | null> {
         for (const url of queuedPageviews.splice(0)) {
           posthog.capture("$pageview", { $current_url: url });
         }
+        for (const e of queuedEvents.splice(0)) posthog.capture(e.event, e.props);
         return posthog;
       })
       .catch(() => null);
@@ -100,6 +117,7 @@ export default function PostHogProvider({ children }: { children: React.ReactNod
         void load();
       } else if (choice === "denied") {
         queuedPageviews.length = 0;
+        queuedEvents.length = 0;
         if (client) {
           client.opt_out_capturing();
           client.reset();

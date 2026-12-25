@@ -3,7 +3,10 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { findProduct, relatedIn, money, displayName, familyOf, familyLabel, blurb, longText, specs, inStock, hasDiscount, discountPct, isPlaceholder } from "@/lib/products";
 import { getProducts } from "@/lib/products-server";
-import { getDeliverySettings } from "@/lib/orders";
+import { getStoreSettings } from "@/lib/orders";
+import { approvedReviews } from "@/lib/reviews";
+import { deliveryEstimate, stockLabel } from "@/lib/round3-core";
+import ReviewsSection, { ProductViewTracker } from "@/components/ReviewsSection";
 import { getLegalSettings } from "@/lib/legal-settings";
 import CrossSell from "@/components/CrossSell";
 import ProductGallery from "@/components/ProductGallery";
@@ -30,7 +33,9 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   const catalogue = await getProducts();
   const p = catalogue.find((x) => x.id === id);
   if (!p) notFound();
-  const [delivery, legal] = await Promise.all([getDeliverySettings(), getLegalSettings()]);
+  const [store, legal, reviewData] = await Promise.all([getStoreSettings(), getLegalSettings(), approvedReviews(p.id)]);
+  const delivery = store.delivery;
+  const estimate = deliveryEstimate(store.windows);
   const deliveryConfigured = delivery.configured;
   const deliveryLine = !deliveryConfigured
     ? "Delivery charges are confirmed with you on WhatsApp before dispatch."
@@ -50,6 +55,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
     url: `${base}/shop/${p.id}`,
     ...(p.images?.length ? { image: p.images.map(abs) } : {}),
     brand: { "@type": "Brand", name: "LOVE CANDLE" },
+    ...(reviewData.count > 0 ? { aggregateRating: { "@type": "AggregateRating", ratingValue: reviewData.average, reviewCount: reviewData.count } } : {}),
     ...(p.price != null ? { offers: { "@type": "Offer", url: `${base}/shop/${p.id}`, priceCurrency: "INR", price: p.price, availability: inStock(p) ? "https://schema.org/InStock" : "https://schema.org/OutOfStock" } } : {}),
   };
   const breadcrumbLd = {
@@ -77,7 +83,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
             <p className="pp-price">
               <strong className={p.price == null ? "muted" : ""}>{money(p.price)}</strong>
               {hasDiscount(p) && <><s>{money(p.originalPrice)}</s><em className="badge">{discountPct(p)}% off</em></>}
-              <em className={"stock " + (inStock(p) ? "in" : "out")}>{inStock(p) ? "In stock" : "Out of stock"}</em>
+              <em className={"stock " + (inStock(p) ? "in" : "out")}>{stockLabel(p.stock, p.stockQty)}</em>
               {p.isNew && <em className="badge">New</em>}{p.bestseller && <em className="badge">Bestseller</em>}
             </p>
             {(txt || blurb(p)).split(/\n\s*\n/).map((para, i) => (
@@ -98,14 +104,18 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
               </dl>
             )}
             <AddToBag p={p} />
-            <p className="pp-order">Price includes GST. {deliveryLine} Dispatched in 2–3 working days; delivery takes a further 3–7 working days (5–10 working days in total). <Link href="/shipping">Shipping details</Link></p>
+            <p className="pp-order">Price includes GST. {deliveryLine} Dispatched in {store.windows.dispatchMin}–{store.windows.dispatchMax} working days; delivery takes a further {store.windows.transitMin}–{store.windows.transitMax} working days ({estimate.label} in total — order today for delivery around {estimate.dateLabel}). <Link href="/shipping">Shipping details</Link></p>
+            <p className="pp-order">A {p.shape ? p.shape.toLowerCase() : "hand-poured"} candle from our {p.category} family — made for gifting and quiet evenings alike. New to candle care? Read our <Link href="/candle-care">candle care guide</Link>, or see the <Link href="/gifting-guide">gifting guide</Link> for occasion ideas.</p>
             <p className="pp-order">Arrives damaged? Send us a photo on WhatsApp within 48 hours of delivery and we will replace it or refund you. <Link href="/refunds">Refunds &amp; returns</Link></p>
-            <p className="pp-order">Bought this candle? <a href={wa(`Hi LOVE CANDLE! I bought the ${displayName(p)} and I'd like to share my experience.`)} target="_blank" rel="noopener noreferrer">Share your experience on WhatsApp</a> — we read every message.</p>
+            <p className="pp-order">Bought this candle? <a href="#reviews-h">Write a review below</a> with your order number, or <a href={wa(`Hi LOVE CANDLE! I bought the ${displayName(p)} and I'd like to share my experience.`)} target="_blank" rel="noopener noreferrer">share your experience on WhatsApp</a> — we read every message.</p>
             {isPlaceholder(p) && showPlaceholders && <p className="note">This is a sample entry. Add the real name, photographs, price and scent details in <code>data/products.json</code> and this page updates itself.</p>}
           </div>
         </div>
       </div>
 
+      <ProductViewTracker id={p.id} name={displayName(p)} category={p.category} price={p.price} />
+      <ReviewsSection productId={p.id} productName={displayName(p)}
+        reviews={reviewData.reviews} count={reviewData.count} average={reviewData.average} />
       <section className="pp-care" aria-labelledby="care-h">
         <Reveal className="wrap pp-care-in">
           <h2 id="care-h" className="rv-i">Burning your candle well</h2>

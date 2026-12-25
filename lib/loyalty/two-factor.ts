@@ -1,7 +1,7 @@
 import "server-only";
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import QRCode from "qrcode";
-import { pgPool } from "@/lib/db";
+import { pgPool, useMemoryDb } from "@/lib/db";
 import { twoFactorEncryptionKeys } from "./crypto";
 
 // Admin two-factor authentication (TOTP, RFC 6238) — self-hosted, no
@@ -147,7 +147,7 @@ function ensureTable(): Promise<void> {
 
 // In-memory fallback for local development only (mirrors the login guard).
 const g = globalThis as unknown as { __lc2fa?: TwoFactorRow | null };
-const useMemory = () => !process.env.DATABASE_URL && process.env.NODE_ENV !== "production";
+const useMemory = useMemoryDb;
 
 async function readRow(): Promise<TwoFactorRow | null> {
   if (!process.env.DATABASE_URL) return useMemory() ? (g.__lc2fa ?? null) : null;

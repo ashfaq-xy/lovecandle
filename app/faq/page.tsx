@@ -20,13 +20,31 @@ const sections = [
         {
           h: "What are the delivery charges?",
           body: [
-            "Where a delivery charge applies, it is shown at checkout before you pay. If no charge is shown at checkout, delivery is confirmed with you on WhatsApp before dispatch, so you always know the full amount before your parcel leaves us. All product prices include GST.",
+            "Delivery is a flat ₹100 per order, shown at checkout before you pay — the total you see is the total you pay. All product prices include GST, and there is no extra fee for paying online.",
+          ],
+        },
+        {
+          h: "How do I track my order?",
+          body: [
+            "Use the Track your order page with your order number (for example LC-1A2B3C4D) and the mobile number used for the order. You will see your order status, items and total there, and a tracking link once your parcel is dispatched. You can also download your invoice from the same page.",
+          ],
+        },
+        {
+          h: "Can I add a gift note or gift wrap?",
+          body: [
+            "Yes — add a short gift note at checkout and we will include it with the parcel. If gift wrap is offered at checkout, you can add it there and its price is shown before you pay. Our gifting guide has occasion ideas if you are choosing a gift.",
+          ],
+        },
+        {
+          h: "How do reviews work?",
+          body: [
+            "After your order, you can review a candle from its product page using your order number and mobile number. Reviews are checked against real orders and approved by us before they appear, so every rating you see is from a verified customer.",
           ],
         },
         {
           h: "Do prices include GST? Can I get a GST invoice?",
           body: [
-            "Yes — every price on this website is inclusive of GST. If you need a GST invoice for your order, just ask us on WhatsApp and we will share it.",
+            "Yes — every price on this website is inclusive of GST (5% on candles, HSN 3406). Your GST invoice is available to download from the thank-you page after payment and any time from the Track your order page.",
           ],
         },
         {

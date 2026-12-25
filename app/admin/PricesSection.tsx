@@ -8,10 +8,11 @@ interface Row {
   price: string;
   originalPrice: string;
   stock: "in" | "out";
+  stockQty: string;
   fragranceNotes: string;
   scentStrength: string;
   roomSize: string;
-  saved: { price: string; originalPrice: string; stock: "in" | "out"; fragranceNotes: string; scentStrength: string; roomSize: string };
+  saved: { price: string; originalPrice: string; stock: "in" | "out"; stockQty: string; fragranceNotes: string; scentStrength: string; roomSize: string };
   overridden: boolean;
   busy: boolean;
   msg: Msg;
@@ -23,7 +24,7 @@ const rupees = (v: string) => {
 };
 
 const isDirty = (r: Row) =>
-  r.price !== r.saved.price || r.originalPrice !== r.saved.originalPrice || r.stock !== r.saved.stock ||
+  r.price !== r.saved.price || r.originalPrice !== r.saved.originalPrice || r.stock !== r.saved.stock || r.stockQty !== r.saved.stockQty ||
   r.fragranceNotes !== r.saved.fragranceNotes || r.scentStrength !== r.saved.scentStrength ||
   r.roomSize !== r.saved.roomSize;
 
@@ -38,17 +39,18 @@ export default function PricesSection() {
       .then((r) => r.json())
       .then((j) => {
         if (!j.ok) { setLoadErr(true); return; }
-        setRows(j.products.map((p: { id: string; name: string; price: number | null; originalPrice: number | null; stock: string; fragranceNotes?: string; scentStrength?: string; roomSize?: string; overridden: boolean }) => {
+        setRows(j.products.map((p: { id: string; name: string; price: number | null; originalPrice: number | null; stock: string; stockQty?: number | null; fragranceNotes?: string; scentStrength?: string; roomSize?: string; overridden: boolean }) => {
           const price = p.price == null ? "" : String(p.price);
           const originalPrice = p.originalPrice == null ? "" : String(p.originalPrice);
           const stock = p.stock === "out" ? "out" as const : "in" as const;
+          const stockQty = p.stockQty == null ? "" : String(p.stockQty);
           const fragranceNotes = p.fragranceNotes ?? "";
           const scentStrength = p.scentStrength ?? "";
           const roomSize = p.roomSize ?? "";
           return {
-            id: p.id, name: p.name, price, originalPrice, stock,
+            id: p.id, name: p.name, price, originalPrice, stock, stockQty,
             fragranceNotes, scentStrength, roomSize,
-            saved: { price, originalPrice, stock, fragranceNotes, scentStrength, roomSize },
+            saved: { price, originalPrice, stock, stockQty, fragranceNotes, scentStrength, roomSize },
             overridden: p.overridden, busy: false, msg: null,
           };
         }));
@@ -69,16 +71,22 @@ export default function PricesSection() {
       if (!Number.isFinite(op) || op <= price) { patch(row.id, { msg: { ok: false, text: "The original price must be higher than the price. Leave it blank if there is no discount." } }); return; }
       originalPrice = op;
     }
+    let stockQty: number | null = null;
+    if (row.stockQty.trim() !== "") {
+      const n = Number(row.stockQty);
+      if (!Number.isInteger(n) || n < 0) { patch(row.id, { msg: { ok: false, text: "Stock count must be a whole number of 0 or more. Leave it blank to not track a count." } }); return; }
+      stockQty = n;
+    }
     patch(row.id, { busy: true, msg: null });
     const j = await post("/api/admin/products", {
-      id: row.id, price, originalPrice, stock: row.stock,
+      id: row.id, price, originalPrice, stock: row.stock, stockQty,
       fragranceNotes: row.fragranceNotes, scentStrength: row.scentStrength, roomSize: row.roomSize,
     });
     if (j.ok) {
       patch(row.id, {
         busy: false, overridden: true,
         saved: {
-          price: row.price, originalPrice: row.originalPrice, stock: row.stock,
+          price: row.price, originalPrice: row.originalPrice, stock: row.stock, stockQty: row.stockQty,
           fragranceNotes: row.fragranceNotes, scentStrength: row.scentStrength, roomSize: row.roomSize,
         },
         msg: { ok: true, text: `Saved. The shop now shows ${row.name} at ${rupees(row.price)}${row.stock === "out" ? " (out of stock)" : ""}.` },
@@ -98,7 +106,7 @@ export default function PricesSection() {
     <div className="adm-page">
       <section className="adm-sec">
         <h2>Prices &amp; stock</h2>
-        <p>Change a price here and tap Save — the shop, the bag and online payment use the new price straight away. The original price is the crossed-out price shown with a discount; leave it blank if there is no discount. Fragrance details filled here appear on the product page; leave them blank until the scent is confirmed.</p>
+        <p>Change a price here and tap Save — the shop, the bag and online payment use the new price straight away. The original price is the crossed-out price shown with a discount; leave it blank if there is no discount. Fragrance details filled here appear on the product page; leave them blank until the scent is confirmed. A stock count is optional: when set, paid orders reduce it automatically, low counts show “Only X left”, and zero means out of stock. Leave it blank to use the in/out switch only.</p>
         <div className="adm-toolbar">
           <div className="adm-search">
             <label htmlFor="adm-product-search">Search products</label>
@@ -117,7 +125,7 @@ export default function PricesSection() {
           <div className="adm-table-wrap">
             <table className="adm-table adm-products-table">
               <thead>
-                <tr><th>Product</th><th>Code</th><th>Price (₹)</th><th>Original price (₹)</th><th>Stock</th><th><span className="sr-only">Save</span></th></tr>
+                <tr><th>Product</th><th>Code</th><th>Price (₹)</th><th>Original price (₹)</th><th>Stock</th><th>Stock count</th><th><span className="sr-only">Save</span></th></tr>
               </thead>
               <tbody>
                 {visible.map((r) => (
@@ -160,6 +168,11 @@ export default function PricesSection() {
                         <option value="in">In stock</option>
                         <option value="out">Out of stock</option>
                       </select>
+                    </td>
+                    <td data-label="Stock count">
+                      <label className="sr-only" htmlFor={`qty-${r.id}`}>Stock count for {r.name}, blank means not tracked</label>
+                      <input id={`qty-${r.id}`} className="adm-cell-input" type="number" inputMode="numeric" min={0} step={1} placeholder="Not tracked" value={r.stockQty}
+                        onChange={(e) => patch(r.id, { stockQty: e.target.value, msg: null })} />
                     </td>
                     <td data-label="">
                       <button type="button" className="btn btn-primary btn-sm" onClick={() => save(r)}

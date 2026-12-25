@@ -2,6 +2,9 @@ import { json } from "@/lib/loyalty/http";
 import { verifyWebhookSignature, webhookConfigured } from "@/lib/payments/razorpay";
 import { claimOrderNotification, markOrderPaid, releaseOrderNotification } from "@/lib/orders";
 import { notifyOwnerOfPaidOrder } from "@/lib/order-notify";
+import { createShipmentForOrder } from "@/lib/shiprocket";
+import { CATALOGUE_CACHE_TAG } from "@/lib/products-server";
+import { revalidateTag } from "next/cache";
 
 export const dynamic = "force-dynamic";
 
@@ -25,9 +28,15 @@ export async function POST(req: Request) {
     try {
       const marked = await markOrderPaid(orderId, paymentId, amount);
       if (!marked) console.error("[payments] webhook for unknown/mismatched order", orderId);
-      else if (await claimOrderNotification(marked.order.id)) {
-        if (!(await notifyOwnerOfPaidOrder(marked.order))) {
-          await releaseOrderNotification(marked.order.id);
+      else {
+        if (!marked.alreadyPaid) {
+          revalidateTag(CATALOGUE_CACHE_TAG);
+          void createShipmentForOrder(marked.order);
+        }
+        if (await claimOrderNotification(marked.order.id)) {
+          if (!(await notifyOwnerOfPaidOrder(marked.order))) {
+            await releaseOrderNotification(marked.order.id);
+          }
         }
       }
     } catch (e) {

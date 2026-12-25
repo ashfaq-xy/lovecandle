@@ -15,6 +15,7 @@ const DetailSheet = dynamic(() => import("./archive/DetailSheet"), { ssr: false 
 import { IconArc, IconGrid, IconSearch } from "./Icons";
 import { useMedia } from "@/lib/hooks";
 import { OCCASIONS, PRICE_BANDS, inPriceBand, matchesOccasion, validOccasion, validPriceBand, type Occasion, type PriceBand } from "@/lib/round2-core";
+import { searchMatches } from "@/lib/round3-core";
 import "@/styles/archive.css";
 
 type View = "archive" | "grid";
@@ -48,7 +49,7 @@ export default function ShopClient() {
       (cat === "All" || p.category === cat) &&
       inPriceBand(p.price, price) &&
       matchesOccasion(p, occasion) &&
-      (!needle || searchText(p).includes(needle))), sort);
+      (!needle || searchMatches(needle, searchText(p) + " gift gifting"))), sort);
   }, [cat, dq, sort, price, occasion, products]);
   const counts = useMemo(() => Object.fromEntries(categories.map(c => [c, products.filter(p => p.category === c).length])), []);
 

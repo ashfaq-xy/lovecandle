@@ -17,7 +17,7 @@ export default function CartDrawer() {
   const { find: findProduct } = useProducts();
   const { open, setOpen, items, change, remove, clear, count } = useCart();
   const [payConfigured, setPayConfigured] = useState<boolean | null>(null);
-  const [thresholds, setThresholds] = useState<{ freeAbove: number; minimumOrder: number; couponValue: number; couponMinOrder: number } | null>(null);
+  const [thresholds, setThresholds] = useState<{ freeAbove: number; minimumOrder: number; couponValue: number; couponMinOrder: number; giftWrapFee: number; windows: { dispatchMin: number; dispatchMax: number; transitMin: number; transitMax: number } | null } | null>(null);
   const [paid, setPaid] = useState<PaidOrder | null>(null);
   const ref = useRef<HTMLElement>(null);
   const router = useRouter();
@@ -31,6 +31,8 @@ export default function CartDrawer() {
         minimumOrder: Number(j.minimumOrder) || 0,
         couponValue: Number(j.coupon?.value) || 100,
         couponMinOrder: Number(j.coupon?.minOrder) || 499,
+        giftWrapFee: Number(j.giftWrapFee) || 0,
+        windows: j.windows ?? null,
       });
     }).catch(() => setPayConfigured(false));
   }, [open, payConfigured]);
@@ -75,11 +77,11 @@ export default function CartDrawer() {
   }, [open, setOpen]);
 
   const buildPaidMsg = (o: PaidOrder) =>
-    `Hi LOVE CANDLE! I have paid online${o.orderNumber ? ` (Order ${o.orderNumber})` : ""}:\n${o.lines.map(l => `• ${l.name} × ${l.qty} – ${money(l.lineTotal)}`).join("\n")}\nSubtotal: ${money(o.subtotal)}${o.coupon ? `\nCoupon ${o.coupon}: −${money(o.discount)}` : ""}\nDelivery: ${o.deliveryConfigured ? (o.delivery > 0 ? money(o.delivery) : "Free") : "To be confirmed"}\nPaid: ${money(o.total)}\nPayment ID: ${o.paymentId}${o.customer ? `\n\nName: ${o.customer.name}\nPhone: ${o.customer.phone}\nAddress: ${o.customer.address} – ${o.customer.pincode}${o.customer.giftNote ? `\nGift note: ${o.customer.giftNote}` : ""}` : ""}\n\nPlease confirm my delivery details.`;
+    `Hi LOVE CANDLE! I have paid online${o.orderNumber ? ` (Order ${o.orderNumber})` : ""}:\n${o.lines.map(l => `• ${l.name} × ${l.qty} – ${money(l.lineTotal)}`).join("\n")}\nSubtotal: ${money(o.subtotal)}${o.coupon ? `\nCoupon ${o.coupon}: −${money(o.discount)}` : ""}\n${o.giftWrapFee ? `Gift wrap: ${money(o.giftWrapFee)}\n` : ""}Delivery: ${o.deliveryConfigured ? (o.delivery > 0 ? money(o.delivery) : "Free") : "To be confirmed"}\nPaid: ${money(o.total)}\nPayment ID: ${o.paymentId}${o.customer ? `\n\nName: ${o.customer.name}\nPhone: ${o.customer.phone}\nAddress: ${o.customer.address} – ${o.customer.pincode}${o.customer.giftNote ? `\nGift note: ${o.customer.giftNote}` : ""}` : ""}\n\nPlease confirm my delivery details.`;
   const paidMsg = paid ? buildPaidMsg(paid) : "";
   const handlePaid = (o: PaidOrder) => {
     try {
-      sessionStorage.setItem("lc-paid", JSON.stringify({ total: o.total, paymentId: o.paymentId, orderNumber: o.orderNumber, msg: buildPaidMsg(o) }));
+      sessionStorage.setItem("lc-paid", JSON.stringify({ total: o.total, paymentId: o.paymentId, orderNumber: o.orderNumber, phone: o.customer?.phone ?? "", invoiceNo: o.invoiceNo ?? null, msg: buildPaidMsg(o) }));
       clear(); setOpen(false); router.push("/thank-you");
     } catch { setPaid(o); }
   };
@@ -156,6 +158,8 @@ export default function CartDrawer() {
                       items={orderable.map(r => ({ id: r.id, q: r.q }))}
                       payConfigured={Boolean(payConfigured)}
                       unpricedCount={unpriced}
+                      giftWrapFee={thresholds?.giftWrapFee ?? 0}
+                      windows={thresholds?.windows ?? null}
                       onPaid={handlePaid}
                     />
                   )}
