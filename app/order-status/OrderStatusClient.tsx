@@ -64,6 +64,7 @@ export default function OrderStatusClient() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ orderNumber: orderNumber.trim(), phone: phone.trim() }),
+        signal: AbortSignal.timeout(15_000),
       });
       const j = await r.json().catch(() => null);
       if (j?.ok && j.order) setOrder(j.order as OrderView);
@@ -82,6 +83,7 @@ export default function OrderStatusClient() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ orderNumber: order.orderNumber, phone: phone.trim() }),
+        signal: AbortSignal.timeout(15_000),
       });
       if (!r.ok) throw new Error("receipt failed");
       const blob = await r.blob();

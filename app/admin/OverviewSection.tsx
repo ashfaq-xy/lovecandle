@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Dash, Order, StatusBadge, TableState, fmtDateTime, rupees, adminFetch } from "./shared";
+import { Dash, Order, StatusBadge, TableState, fmtDateTime, rupees, adminFetch, TableSkeleton } from "./shared";
 import { LaunchChecklist } from "./LaunchSection";
 
 interface Attention { text: string; href: string; cta: string }
@@ -58,7 +58,7 @@ export default function OverviewSection() {
         </div>
       ) : loadErr ? (
         <p className="msg err" role="alert">Could not load the stats. <button type="button" className="link-btn" onClick={load}>Try again</button></p>
-      ) : <TableState>Loading stats…</TableState>}
+      ) : <TableSkeleton label="Loading stats…" />}
 
       <section className="adm-sec">
         <h2>Needs attention</h2>
@@ -89,7 +89,7 @@ export default function OverviewSection() {
           <h2>Latest orders</h2>
           <Link href="/admin/orders" className="link-btn">All orders</Link>
         </div>
-        {orders === null ? <TableState>Loading orders…</TableState>
+        {orders === null ? <TableSkeleton label="Loading orders…" />
           : orders.length === 0 ? <TableState>No online orders yet.</TableState>
           : (
             <div className="adm-table-wrap">

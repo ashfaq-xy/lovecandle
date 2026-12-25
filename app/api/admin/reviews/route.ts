@@ -3,6 +3,7 @@ import { bad, json } from "@/lib/loyalty/http";
 import { listReviews, moderateReview } from "@/lib/reviews";
 import { products, displayName } from "@/lib/products";
 import { revalidatePath } from "next/cache";
+import { logError } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,7 @@ export async function GET() {
       })),
     });
   } catch (e) {
-    console.error("[admin] reviews load failed", e);
+    logError("[admin] reviews load failed", e);
     return bad("Could not load the reviews.", 500);
   }
 }
@@ -37,7 +38,7 @@ export async function POST(req: Request) {
     revalidatePath("/shop", "layout");
     return json({ ok: true, status });
   } catch (e) {
-    console.error("[admin] review moderation failed", e);
+    logError("[admin] review moderation failed", e);
     return bad("Could not update the review. Please try again.", 500);
   }
 }

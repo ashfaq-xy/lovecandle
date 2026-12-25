@@ -1,4 +1,5 @@
 "use client";
+import { pageSlice } from "@/lib/reel32-core";
 
 export type Msg = { ok: boolean; text: string } | null;
 
@@ -51,7 +52,8 @@ export function handleAdmin401(status: number): boolean {
 }
 
 export async function adminFetch(url: string, init?: RequestInit): Promise<Response> {
-  const r = await fetch(url, init);
+  // Every admin call times out instead of hanging the dashboard forever.
+  const r = await fetch(url, { signal: AbortSignal.timeout(20_000), ...init });
   handleAdmin401(r.status);
   return r;
 }
@@ -78,4 +80,41 @@ export function StatusBadge({ status }: { status: Order["status"] }) {
 
 export function TableState({ children }: { children: React.ReactNode }) {
   return <p className="adm-empty" role="status">{children}</p>;
+}
+
+/** Skeleton rows while an admin list loads, so the page keeps its shape
+ *  instead of jumping when the table arrives. */
+export function TableSkeleton({ label }: { label: string }) {
+  return (
+    <div className="adm-skeleton" role="status" aria-label={label}>
+      <span className="sr-only">{label}</span>
+      {[0, 1, 2, 3, 4].map((i) => (
+        <div key={i} className="adm-skeleton-row" aria-hidden="true">
+          <span className="adm-skeleton-bar" style={{ width: "22%" }} />
+          <span className="adm-skeleton-bar" style={{ width: "34%" }} />
+          <span className="adm-skeleton-bar" style={{ width: "18%" }} />
+          <span className="adm-skeleton-bar" style={{ width: "12%" }} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Previous/Next pager for long admin lists (orders, customers). */
+export function Pagination({ total, page, perPage, onPage, noun }: {
+  total: number; page: number; perPage: number; onPage: (p: number) => void; noun: string;
+}) {
+  const s = pageSlice(new Array(total), page, perPage);
+  if (s.pageCount <= 1) {
+    return total > 0 ? <p className="adm-pager-note">Showing all {total} {noun}.</p> : null;
+  }
+  return (
+    <nav className="adm-pager" aria-label={`${noun} pages`}>
+      <button type="button" className="btn btn-sm" disabled={s.page <= 1}
+        onClick={() => onPage(s.page - 1)}>Previous</button>
+      <span role="status">Showing {s.start}–{s.end} of {total} {noun} · Page {s.page} of {s.pageCount}</span>
+      <button type="button" className="btn btn-sm" disabled={s.page >= s.pageCount}
+        onClick={() => onPage(s.page + 1)}>Next</button>
+    </nav>
+  );
 }

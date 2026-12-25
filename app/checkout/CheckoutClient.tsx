@@ -28,7 +28,7 @@ export default function CheckoutClient() {
   useEffect(() => { setReady(true); }, []);
 
   useEffect(() => {
-    fetch("/api/payments/config").then((r) => r.json()).then((j) => {
+    fetch("/api/payments/config", { signal: AbortSignal.timeout(15_000) }).then((r) => r.json()).then((j) => {
       setPayConfigured(!!j.configured);
       setThresholds({ giftWrapFee: Number(j.giftWrapFee) || 0, windows: j.windows ?? null });
     }).catch(() => setPayConfigured(false));
@@ -40,7 +40,7 @@ export default function CheckoutClient() {
     let pending: { razorpayOrderId?: string } | null = null;
     try { pending = JSON.parse(localStorage.getItem(PENDING_PAYMENT_KEY) || "null"); } catch { /* ignore */ }
     if (!pending?.razorpayOrderId) return;
-    fetch(`/api/orders/status?razorpayOrderId=${encodeURIComponent(pending.razorpayOrderId)}`)
+    fetch(`/api/orders/status?razorpayOrderId=${encodeURIComponent(pending.razorpayOrderId)}`, { signal: AbortSignal.timeout(15_000) })
       .then((r) => r.json())
       .then((j) => {
         if (j?.found && j.status === "paid") {
@@ -84,7 +84,10 @@ export default function CheckoutClient() {
         <p className="checkout-sub">Your details, delivery address and payment — all on one page.</p>
         {paidNotice && <p className="msg ok" role="status">{paidNotice}</p>}
         {!ready ? (
-          <p className="checkout-sub" role="status">Loading your bag…</p>
+          <div className="checkout-skeleton" role="status" aria-label="Loading your bag…">
+            <span className="sr-only">Loading your bag…</span>
+            {[0, 1, 2].map((i) => <span key={i} className="checkout-skeleton-bar" aria-hidden="true" />)}
+          </div>
         ) : rows.length === 0 ? (
           <div className="checkout-empty">
             <p>Your bag is empty.</p>

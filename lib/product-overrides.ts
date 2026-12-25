@@ -1,5 +1,6 @@
 import "server-only";
 import { pgPool, useMemoryDb } from "@/lib/db";
+import { logError } from "@/lib/log";
 
 // Price/stock overrides set from the website admin. The catalogue itself
 // (names, descriptions, photos) stays in data/products.json; only price,
@@ -74,7 +75,7 @@ export async function getOverrides(): Promise<Map<string, ProductOverride>> {
       });
     }
   } catch (e) {
-    console.error("[products] override read failed, using catalogue prices", e);
+    logError("[products] override read failed, using catalogue prices", e);
   }
   return out;
 }

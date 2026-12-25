@@ -1,5 +1,5 @@
 "use client";
-import { adminFetch } from "./shared";
+import { TableSkeleton, adminFetch } from "./shared";
 import { useEffect, useState } from "react";
 
 type SeoData = {
@@ -46,7 +46,7 @@ export default function SeoSection() {
   };
 
   if (error) return <p role="alert">{error}</p>;
-  if (!data) return <p>Loading SEO status…</p>;
+  if (!data) return <TableSkeleton label="Loading SEO status…" />;
   return (
     <div>
       <p>

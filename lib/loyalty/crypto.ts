@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { logError } from "@/lib/log";
 
 // Unambiguous alphabet (no 0/O/1/I) for codes customers may type by hand.
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -23,7 +24,7 @@ export const hashCode = (code: string) =>
 const secretFor = (name: "CLAIM_SECRET" | "ADMIN_SECRET" | "CAPTCHA_SECRET") => {
   const specific = process.env[name];
   if (specific && specific.length >= 32) return specific;
-  if (specific) console.error(`[secrets] ${name} is shorter than 32 characters; falling back to CLAIM_SECRET`);
+  if (specific) logError(`[secrets] ${name} is shorter than 32 characters; falling back to CLAIM_SECRET`);
   const s = process.env.CLAIM_SECRET;
   if (s) return s;
   if (process.env.NODE_ENV === "production") throw new Error("CLAIM_SECRET is not set");

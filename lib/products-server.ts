@@ -4,6 +4,7 @@ import { products as baseProducts, displayName, type Product } from "@/lib/produ
 import { getOverrides } from "@/lib/product-overrides";
 import { ensureCoreTables, hasDb, pgPool, useMemoryDb } from "@/lib/db";
 import { bundleStock, type BundleItem } from "@/lib/round4-core";
+import { logError } from "@/lib/log";
 
 // Catalogue products with admin price/stock overrides applied. Server-only:
 // client components receive this list through ProductsProvider.
@@ -37,7 +38,7 @@ async function readBundles(): Promise<BundleRow[]> {
       createdAt: new Date(r.created_at as string).toISOString(),
     }));
   } catch (e) {
-    console.error("[products] bundle read failed", e);
+    logError("[products] bundle read failed", e);
     return [];
   }
 }

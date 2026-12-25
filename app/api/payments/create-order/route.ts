@@ -4,6 +4,7 @@ import { priceOrder, PricingError } from "@/lib/payments/pricing";
 import { createRazorpayOrder, razorpayConfigured, razorpayKeyId } from "@/lib/payments/razorpay";
 import { attachRazorpayOrder, createOrderRecord, failOrderRecord, OrderError, validateCustomer } from "@/lib/orders";
 import { lookupPinCode } from "@/lib/pincode";
+import { logError } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +46,7 @@ export async function POST(req: Request) {
   } catch (e) {
     if (recordId) await failOrderRecord(recordId);
     if (e instanceof PricingError || e instanceof OrderError) return bad(e.message, e.status);
-    console.error("[payments] create-order failed", e);
+    logError("[payments] create-order failed", e);
     return json({ ok: false, message: "Online payment could not be started. Please try again, or order on WhatsApp." }, 502);
   }
 }

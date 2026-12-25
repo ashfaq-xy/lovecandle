@@ -18,6 +18,7 @@ export default function ThankYouClient() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ orderNumber: paid.orderNumber, phone: paid.phone }),
+        signal: AbortSignal.timeout(15_000),
       });
       if (!r.ok) throw new Error("receipt failed");
       const blob = await r.blob();

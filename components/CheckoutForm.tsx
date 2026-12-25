@@ -84,6 +84,7 @@ async function post(url: string, body: unknown) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(20_000),
     });
     const j = await r.json().catch(() => ({
       ok: false,
@@ -214,7 +215,7 @@ export default function CheckoutForm({
     setPinCheck({ state: "checking", label: "" });
     let live = true;
     const t = setTimeout(() => {
-      fetch(`/api/pincode?pin=${pin}`).then((r) => r.json()).then((j) => {
+      fetch(`/api/pincode?pin=${pin}`, { signal: AbortSignal.timeout(8_000) }).then((r) => r.json()).then((j) => {
         if (!live) return;
         if (j.status === "ok") {
           // Label is district + state only (never the post-office name).

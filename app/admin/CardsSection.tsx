@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { Dash, Msg, TableState, fmtDate, post, adminFetch } from "./shared";
+import { Dash, Msg, TableState, fmtDate, post, adminFetch, TableSkeleton } from "./shared";
 
 const BATCH_KEY = "lc-admin-last-batch";
 
@@ -99,7 +99,7 @@ export default function CardsSection() {
         {dash === null ? (
           loadErr
             ? <p className="msg err" role="alert">Could not load the batches. <button type="button" className="link-btn" onClick={load}>Try again</button></p>
-            : <TableState>Loading batches…</TableState>
+            : <TableSkeleton label="Loading batches…" />
         ) : dash.batches.length === 0 ? (
           <TableState>No card batches yet.</TableState>
         ) : (

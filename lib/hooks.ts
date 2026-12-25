@@ -26,6 +26,17 @@ export function useAddedTick(ms = 1500) {
 }
 export const useFinePointer = () => useMedia("(hover: hover) and (pointer: fine)", false);
 
+/** Value that only updates after typing pauses — search boxes filter on
+ *  this instead of re-filtering the whole list on every keystroke. */
+export function useDebouncedValue<T>(value: T, delayMs = 250): T {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const t = setTimeout(() => setDebounced(value), delayMs);
+    return () => clearTimeout(t);
+  }, [value, delayMs]);
+  return debounced;
+}
+
 /** Lock page scroll while an overlay is open. */
 export function useScrollLock(on: boolean) {
   useEffect(() => {

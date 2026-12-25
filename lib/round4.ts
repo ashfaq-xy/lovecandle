@@ -4,6 +4,7 @@ import { ensureCoreTables, hasDb, pgPool, useMemoryDb } from "./db";
 import { listOrders, orderNumberOf, type OrderRecord } from "./orders";
 import { getProducts } from "./products-server";
 import { displayName, products as baseProducts } from "./products";
+import { logError } from "@/lib/log";
 import {
   canTransition, computeAnalytics, gstRegisterRows, scrubSecrets,
   toCsv, validateBundle, whatsappLink, whatsappUpdateMessage,
@@ -84,7 +85,7 @@ export async function listBundles(activeOnly = false): Promise<Bundle[]> {
     );
     return rows.map(bundleFromRow);
   } catch (e) {
-    console.error("[round4] bundle read failed", e);
+    logError("[round4] bundle read failed", e);
     return [];
   }
 }

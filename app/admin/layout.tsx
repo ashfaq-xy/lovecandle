@@ -4,6 +4,7 @@ import { LoginForm } from "./AdminClient";
 import AdminShell from "./AdminShell";
 import "@/styles/loyalty.css";
 import "@/styles/admin.css";
+import { logWarn } from "@/lib/log";
 
 export const metadata: Metadata = {
   title: { absolute: "Admin — Love Candle" },
@@ -32,6 +33,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   // admin password is the one real weakness of a password-only login,
   // so warn the signed-in admin (never lock them out over it).
   const weakPassword = (process.env.ADMIN_PASSWORD?.length ?? 0) < 12;
-  if (weakPassword) console.warn("[admin] ADMIN_PASSWORD is shorter than 12 characters; please set a stronger one.");
+  if (weakPassword) logWarn("[admin] ADMIN_PASSWORD is shorter than 12 characters; please set a stronger one.");
   return <AdminShell weakPassword={weakPassword}>{children}</AdminShell>;
 }

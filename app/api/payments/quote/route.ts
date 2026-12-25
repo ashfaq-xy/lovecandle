@@ -1,6 +1,7 @@
 import { bad, clientIp, json } from "@/lib/loyalty/http";
 import { dbRateLimited } from "@/lib/rate-limit";
 import { priceOrder, PricingError } from "@/lib/payments/pricing";
+import { logError } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,7 @@ export async function POST(req: Request) {
     return json({ ok: true, subtotal: p.subtotal, discount: p.discount, delivery: p.delivery, deliveryConfigured: p.deliveryConfigured, total: p.total, coupon: p.coupon, minimumOrder: p.minimumOrder, minimumShortfall: p.minimumShortfall, giftWrapFee: p.giftWrapFee });
   } catch (e) {
     if (e instanceof PricingError) return bad(e.message, e.status);
-    console.error("[payments] quote failed", e);
+    logError("[payments] quote failed", e);
     return bad("Could not check the total. Please try again.", 500);
   }
 }

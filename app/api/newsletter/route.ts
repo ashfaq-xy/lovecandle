@@ -1,6 +1,7 @@
 import { bad, clientIp, json } from "@/lib/loyalty/http";
 import { dbRateLimited } from "@/lib/rate-limit";
 import { subscribeNewsletter } from "@/lib/orders";
+import { logError } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,7 @@ export async function POST(req: Request) {
     const result = await subscribeNewsletter(email, true);
     return json({ ok: true, already: result === "already" });
   } catch (e) {
-    console.error("[newsletter] subscribe failed", e);
+    logError("[newsletter] subscribe failed", e);
     return bad("Could not save your signup. Please try again.", 500);
   }
 }

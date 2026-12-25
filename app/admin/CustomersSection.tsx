@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { Msg, TableState, fmtDate, post, rupees, adminFetch } from "./shared";
+import { Msg, Pagination, TableSkeleton, TableState, fmtDate, post, rupees, adminFetch } from "./shared";
+import { ADMIN_PAGE_SIZE, pageSlice } from "@/lib/reel32-core";
 
 interface Customer {
   name: string; phone: string; address: string; pincode: string; pinArea?: string;
@@ -14,6 +15,8 @@ export default function CustomersSection() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
   const [m, setM] = useState<Msg>(null);
+  const [page, setPage] = useState(1);
+  const paged = pageSlice(customers ?? [], page, ADMIN_PAGE_SIZE);
 
   const load = useCallback(() => {
     setLoadErr(false);
@@ -39,7 +42,7 @@ export default function CustomersSection() {
         {customers === null ? (
           loadErr
             ? <p className="msg err" role="alert">Could not load the customers. <button type="button" className="link-btn" onClick={load}>Try again</button></p>
-            : <TableState>Loading customers…</TableState>
+            : <TableSkeleton label="Loading customers…" />
         ) : customers.length === 0 ? (
           <TableState>No customers yet. Orders and consented numbers will appear here.</TableState>
         ) : (
@@ -47,7 +50,7 @@ export default function CustomersSection() {
             <table className="adm-table adm-customers-table">
               <thead><tr><th>Name</th><th>Phone</th><th>Address</th><th>PIN</th><th>Orders</th><th>Paid</th><th>Last order</th><th>Consent</th></tr></thead>
               <tbody>
-                {customers.map((c) => (
+                {paged.items.map((c) => (
                   <tr key={c.phone}>
                     <td data-label="Name">{c.name || "—"}</td>
                     <td data-label="Phone">{c.phone}</td>
@@ -62,6 +65,10 @@ export default function CustomersSection() {
               </tbody>
             </table>
           </div>
+        )}
+        {customers !== null && customers.length > 0 && (
+          <Pagination total={customers.length} page={paged.page} perPage={ADMIN_PAGE_SIZE}
+            onPage={setPage} noun="customers" />
         )}
         <p>Download customer numbers collected with consent, together with their delivery and order details, as a CSV file.</p>
         <p><a className="btn btn-sm" href="/api/admin/coupon?csv=1">Download customer list (CSV)</a></p>

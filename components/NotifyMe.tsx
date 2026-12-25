@@ -17,6 +17,7 @@ export default function NotifyMe({ productId, productName }: { productId: string
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ productId, phone: phone.trim(), consent }),
+        signal: AbortSignal.timeout(15_000),
       });
       const j = await r.json().catch(() => null);
       setMsg(j?.ok

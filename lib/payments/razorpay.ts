@@ -1,5 +1,6 @@
 import "server-only";
 import crypto from "crypto";
+import { logError } from "@/lib/log";
 
 // Razorpay integration (test mode until the account is approved for live).
 // Keys come only from environment variables — never hardcode them here.
@@ -28,7 +29,7 @@ export async function createRazorpayOrder(amountPaise: number, receipt: string, 
   });
   const j = await r.json().catch(() => null);
   if (!r.ok || !j?.id) {
-    console.error("[payments] Razorpay order creation failed", r.status, j?.error?.description || "");
+    logError("[payments] Razorpay order creation failed", j?.error?.description || "", { status: r.status });
     throw new Error(`order_failed:${r.status}`); // internal detail stays in server logs only
   }
   return j as RazorpayOrder;

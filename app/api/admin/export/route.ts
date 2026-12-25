@@ -1,6 +1,7 @@
 import { isAdmin } from "@/lib/loyalty/admin-auth";
 import { bad } from "@/lib/loyalty/http";
 import { backupCsv, backupExport, gstRegisterCsv } from "@/lib/round4";
+import { logError } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -46,7 +47,7 @@ export async function GET(req: Request) {
     }
     return bad("Please choose an export type.");
   } catch (e) {
-    console.error("[admin] export failed", e);
+    logError("[admin] export failed", e);
     return bad("Could not prepare the export. Please try again.", 500);
   }
 }

@@ -4,6 +4,7 @@ import { hashCode } from "@/lib/loyalty/crypto";
 import { claimCookieName } from "@/lib/loyalty/admin-auth";
 import { bad, clientIp, json, validCodeFormat, validPhone } from "@/lib/loyalty/http";
 import { dbRateLimited } from "@/lib/rate-limit";
+import { logError } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -19,5 +20,5 @@ export async function POST(req: Request) {
     const ok = await savePhone(body.code, body.phone, true, cookie);
     // One generic message: do not reveal whether the card/cookie matched.
     return ok ? json({ ok: true }) : bad("We could not save this number. Please scan your card again on this phone and try once more.", 403);
-  } catch (e) { console.error("[loyalty] phone save failed", e); return bad("Could not save. Please try again.", 500); }
+  } catch (e) { logError("[loyalty] phone save failed", e); return bad("Could not save. Please try again.", 500); }
 }

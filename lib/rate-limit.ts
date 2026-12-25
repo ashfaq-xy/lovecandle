@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { ensureCoreTables, hasDb, pgPool, useMemoryDb } from "./db";
+import { logError } from "@/lib/log";
 
 // Database-backed fixed-window rate limiter, shared across server
 // instances (the old limiter was per-instance memory). Bucket names are
@@ -61,7 +62,7 @@ export async function dbRateLimited(
     }
     return Number(rows[0]?.n ?? 0) > maxHits;
   } catch (e) {
-    console.error("[rate-limit] check failed", e);
+    logError("[rate-limit] check failed", e);
     return Boolean(opts.failClosed);
   }
 }

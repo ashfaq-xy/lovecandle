@@ -1,6 +1,8 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Order, StatusBadge, TableState, fmtDateTime, orderStatusLabel, post, rupees, adminFetch } from "./shared";
+import { Order, Pagination, StatusBadge, TableSkeleton, TableState, fmtDateTime, orderStatusLabel, post, rupees, adminFetch } from "./shared";
+import { useDebouncedValue } from "@/lib/hooks";
+import { ADMIN_PAGE_SIZE, pageSlice } from "@/lib/reel32-core";
 import {
   FULFILMENT_LABELS, FULFILMENT_STATUSES, isFollowUpOrder, nextStatuses,
   whatsappLink, whatsappUpdateMessage, type FulfilmentStatus,
@@ -15,6 +17,8 @@ export default function OrdersSection() {
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [loadErr, setLoadErr] = useState(false);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 250);
+  const [page, setPage] = useState(1);
   const [filter, setFilter] = useState<Filter>("all");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkStatus, setBulkStatus] = useState<FulfilmentStatus>("packed");
@@ -40,7 +44,7 @@ export default function OrdersSection() {
 
   const visible = useMemo(() => {
     if (!orders) return [];
-    const q = search.trim().toLowerCase();
+    const q = debouncedSearch.trim().toLowerCase();
     return orders.filter((o) => {
       if (filter === "followup") {
         if (!isFollowUpOrder({
@@ -58,7 +62,11 @@ export default function OrdersSection() {
       ].join(" ").toLowerCase();
       return haystack.includes(q);
     });
-  }, [orders, search, filter]);
+  }, [orders, debouncedSearch, filter]);
+
+  // Back to page 1 whenever the search/filter changes the list.
+  useEffect(() => { setPage(1); }, [debouncedSearch, filter]);
+  const paged = pageSlice(visible, page, ADMIN_PAGE_SIZE);
 
   const move = async (ids: string[], status: FulfilmentStatus,
     extra: { returnNote?: string; refundStatus?: string } = {}) => {
@@ -109,7 +117,7 @@ export default function OrdersSection() {
           <div className="adm-search">
             <label htmlFor="adm-order-search">Search orders</label>
             <input id="adm-order-search" type="search" placeholder="Name, phone, item or payment ID"
-              value={search} onChange={(e) => setSearch(e.target.value)} />
+              value={search} onChange={(e) => setSearch(e.target.value)} autoComplete="off" />
           </div>
           <div>
             <label htmlFor="adm-order-filter">Payment status</label>
@@ -148,7 +156,7 @@ export default function OrdersSection() {
         {orders === null ? (
           loadErr
             ? <p className="msg err" role="alert">Could not load the orders. <button type="button" className="link-btn" onClick={load}>Try again</button></p>
-            : <TableState>Loading orders…</TableState>
+            : <TableSkeleton label="Loading orders…" />
         ) : orders.length === 0 ? (
           <TableState>No orders yet. Paid and WhatsApp orders will appear here.</TableState>
         ) : visible.length === 0 ? (
@@ -161,7 +169,7 @@ export default function OrdersSection() {
                 <th>Time</th><th>Status</th><th>Customer</th><th>Items</th><th>Total</th><th>Actions</th>
               </tr></thead>
               <tbody>
-                {visible.map((o) => {
+                {paged.items.map((o) => {
                   const f = fulfilmentOf(o);
                   const next = nextStatuses(f);
                   const draft = returnDraft[o.id] ?? { note: o.returnNote ?? "", refund: o.refundStatus ?? "none" };
@@ -259,6 +267,10 @@ export default function OrdersSection() {
               </tbody>
             </table>
           </div>
+        )}
+        {orders !== null && visible.length > 0 && (
+          <Pagination total={visible.length} page={paged.page} perPage={ADMIN_PAGE_SIZE}
+            onPage={setPage} noun="orders" />
         )}
       </section>
     </div>

@@ -1,6 +1,7 @@
 import "server-only";
 import { orderNumberOf, saveShipment, type OrderRecord } from "./orders";
 import { shiprocketStatus, type ShiprocketEnv } from "./round3-core";
+import { logError } from "@/lib/log";
 
 // Shiprocket shipping, env-configured and off by default. Nothing here
 // runs until the owner creates a Shiprocket account and adds the
@@ -31,6 +32,7 @@ async function authToken(): Promise<string | null> {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email: e.email, password: e.password }),
+    signal: AbortSignal.timeout(10_000),
   });
   if (!r.ok) return null;
   const j = (await r.json().catch(() => null)) as { token?: string } | null;
@@ -89,12 +91,13 @@ export async function createShipmentForOrder(order: OrderRecord): Promise<void> 
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(15_000),
     });
     const j = (await r.json().catch(() => null)) as
       | { shipment_id?: number; awb_code?: string; status?: string; message?: string }
       | null;
     if (!r.ok || !j?.shipment_id) {
-      console.error("[shiprocket] shipment create failed", r.status, j?.message);
+      logError("[shiprocket] shipment create failed", j?.message, { status: r.status });
       await saveShipment(order.id, {
         status: `Shipment could not be created (${j?.message ?? r.status}) — dispatch manually`,
       });
@@ -107,6 +110,6 @@ export async function createShipmentForOrder(order: OrderRecord): Promise<void> 
       trackingUrl: awb ? `https://shiprocket.co/tracking/${awb}` : null,
     });
   } catch (err) {
-    console.error("[shiprocket] shipment create error", err);
+    logError("[shiprocket] shipment create error", err);
   }
 }

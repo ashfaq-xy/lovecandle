@@ -19,7 +19,7 @@ export default function ProductArt({ p, sizes = "(max-width:768px) 80vw, 420px",
       {ok ? (
         src.startsWith("http") ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img ref={imgRef} src={src} alt={`${displayName(p)} scented soy wax candle by LOVE CANDLE`} loading={priority ? "eager" : "lazy"} style={{ objectFit: fit }} onLoad={() => setLoaded(true)} onError={() => setFailed(true)} />
+          <img ref={imgRef} src={src} width={800} height={1000} decoding="async" alt={`${displayName(p)} scented soy wax candle by LOVE CANDLE`} loading={priority ? "eager" : "lazy"} style={{ objectFit: fit }} onLoad={() => setLoaded(true)} onError={() => setFailed(true)} />
         ) : (
           <Image ref={imgRef} src={src} alt={`${displayName(p)} scented soy wax candle by LOVE CANDLE`} fill sizes={sizes} priority={priority} style={{ objectFit: fit }} onLoad={() => setLoaded(true)} onError={() => setFailed(true)} />
         )

@@ -4,6 +4,7 @@ import { hashCode, makeClaimToken } from "@/lib/loyalty/crypto";
 import { claimCookieName } from "@/lib/loyalty/admin-auth";
 import { bad, clientIp, json, validCodeFormat } from "@/lib/loyalty/http";
 import { dbRateLimited } from "@/lib/rate-limit";
+import { logError } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,7 @@ export async function POST(req: Request) {
     }
     return res;
   } catch (e) {
-    console.error("[loyalty] claim failed", e);
+    logError("[loyalty] claim failed", e);
     return bad("Something went wrong. Please try again in a little while.", 500);
   }
 }

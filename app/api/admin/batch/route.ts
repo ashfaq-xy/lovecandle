@@ -1,6 +1,7 @@
 import { isAdmin } from "@/lib/loyalty/admin-auth";
 import { generateBatch } from "@/lib/loyalty/service";
 import { bad, json } from "@/lib/loyalty/http";
+import { logError } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -13,5 +14,5 @@ export async function POST(req: Request) {
   try {
     const { batchId, codes } = await generateBatch(count);
     return json({ ok: true, batchId, codes });
-  } catch (e) { console.error("[loyalty] batch failed", e); return bad("Could not create the batch.", 500); }
+  } catch (e) { logError("[loyalty] batch failed", e); return bad("Could not create the batch.", 500); }
 }

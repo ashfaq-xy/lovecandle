@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { adminTokenVersion } from "./crypto";
 import { ensureCoreTables, hasDb, pgPool, useMemoryDb } from "../db";
 import { sessionVersionAccepted } from "../round2-core";
+import { logError } from "@/lib/log";
 
 export const ADMIN_COOKIE = "lc_admin";
 export const claimCookieName = (hash: string) => `lcr_${hash.slice(0, 10)}`;
@@ -30,7 +31,7 @@ export async function getAdminSessionVersion(): Promise<number> {
     // Availability over strictness here: with the DB down the admin APIs
     // cannot do anything anyway, and the owner must never be locked out
     // by a database hiccup. Signature + expiry are still verified.
-    console.error("[admin] session version read failed", e);
+    logError("[admin] session version read failed", e);
     return cached?.version ?? 1;
   }
 }
@@ -50,7 +51,7 @@ export async function bumpAdminSessionVersion(): Promise<number> {
       [String(next)]
     );
   } catch (e) {
-    console.error("[admin] session version bump failed", e);
+    logError("[admin] session version bump failed", e);
   }
   return next;
 }

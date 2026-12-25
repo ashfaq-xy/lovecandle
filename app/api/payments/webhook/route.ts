@@ -5,6 +5,7 @@ import { notifyOwnerOfPaidOrder } from "@/lib/order-notify";
 import { createShipmentForOrder } from "@/lib/shiprocket";
 import { CATALOGUE_CACHE_TAG } from "@/lib/products-server";
 import { revalidateTag } from "next/cache";
+import { logError } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,7 @@ export async function POST(req: Request) {
   if ((event.event === "payment.captured" || event.event === "order.paid") && orderId && paymentId && amount > 0) {
     try {
       const marked = await markOrderPaid(orderId, paymentId, amount);
-      if (!marked) console.error("[payments] webhook for unknown/mismatched order", orderId);
+      if (!marked) logError("[payments] webhook for unknown/mismatched order");
       else {
         if (!marked.alreadyPaid) {
           revalidateTag(CATALOGUE_CACHE_TAG);
@@ -40,7 +41,7 @@ export async function POST(req: Request) {
         }
       }
     } catch (e) {
-      console.error("[payments] webhook handling failed", e);
+      logError("[payments] webhook handling failed", e);
       return json({ ok: false, message: "Handling failed." }, 500);
     }
   }

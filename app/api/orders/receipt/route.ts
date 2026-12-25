@@ -4,6 +4,7 @@ import { findOrderForCustomer, orderNumberOf } from "@/lib/orders";
 import { getLegalSettings } from "@/lib/legal-settings";
 import { buildOrderPdf } from "@/lib/invoice";
 import { GENERIC_LOOKUP_ERROR, parseLookupPhone, parseOrderNumber } from "@/lib/round2-core";
+import { logError } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +31,7 @@ export async function POST(req: Request) {
       },
     });
   } catch (e) {
-    console.error("[orders] receipt failed", e);
+    logError("[orders] receipt failed", e);
     return bad(GENERIC_LOOKUP_ERROR, 404);
   }
 }

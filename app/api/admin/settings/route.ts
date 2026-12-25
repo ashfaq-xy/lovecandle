@@ -6,6 +6,7 @@ import { EMPTY_LEGAL, getLegalSettings, setLegalSettings, LEGAL_CACHE_TAG, type 
 import { revalidatePath, revalidateTag } from "next/cache";
 import { shiprocketConfigured } from "@/lib/shiprocket";
 import { DEFAULT_DELIVERY_WINDOWS } from "@/lib/round3-core";
+import { logError } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +27,7 @@ export async function GET() {
       legal: await getLegalSettings(),
     });
   } catch (e) {
-    console.error("[admin] settings load failed", e);
+    logError("[admin] settings load failed", e);
     return bad("Could not load the settings.", 500);
   }
 }
@@ -89,7 +90,7 @@ export async function POST(req: Request) {
     }
     return json({ ok: true, delivery: settings.delivery, minimumOrder: settings.minimumOrder, giftWrapFee: settings.giftWrapFee, windows: settings.windows, legal });
   } catch (e) {
-    console.error("[admin] settings save failed", e);
+    logError("[admin] settings save failed", e);
     return bad("Could not save the delivery settings. Please try again.", 500);
   }
 }

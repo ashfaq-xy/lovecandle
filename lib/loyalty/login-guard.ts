@@ -2,6 +2,7 @@ import "server-only";
 import { randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { pgPool, useMemoryDb } from "@/lib/db";
 import { signCaptcha } from "./crypto";
+import { logError } from "@/lib/log";
 
 // Admin login guard — verify first, pace only failures.
 //
@@ -155,7 +156,7 @@ export async function getGuardState(ip = "unknown"): Promise<GuardState> {
       globalFails > 0 ? glLast : null
     );
   } catch (e) {
-    console.error("[admin] login guard check failed, falling back to token bucket", e);
+    logError("[admin] login guard check failed, falling back to token bucket", e);
     return stateFrom(0, null, 0);
   }
 }
@@ -232,7 +233,7 @@ async function tryClaimSlot(ip: string): Promise<GuardState | null> {
       throw e;
     } finally { client.release(); }
   } catch (e) {
-    console.error("[admin] login gate failed, proceeding without slot", e);
+    logError("[admin] login gate failed, proceeding without slot", e);
     return stateFrom(0, null, 0);
   }
 }
@@ -271,7 +272,7 @@ async function finish(ip: string, outcome: "failure" | "success" | "neutral"): P
       await pgPool().query("UPDATE admin_login_guard SET slot_until=NULL WHERE account IN ($1,$2)", [GLOBAL, ipKey(ip)]);
     }
   } catch (e) {
-    console.error("[admin] could not finish login attempt", e);
+    logError("[admin] could not finish login attempt", e);
   }
   return getGuardState(ip);
 }
@@ -327,7 +328,7 @@ async function consumeNonce(nonce: string, exp: number): Promise<boolean> {
   } catch (e) {
     // DB outage: the per-instance memory set above still enforces
     // single-use on this instance; never lock the admin out over it.
-    console.error("[admin] captcha nonce store failed, using memory only", e);
+    logError("[admin] captcha nonce store failed, using memory only", e);
     return true;
   }
 }

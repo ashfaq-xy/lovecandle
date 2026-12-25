@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import type { Msg } from "./shared";
 
 async function post(url: string, body: unknown) {
-  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(20_000) });
   return r.json().catch(() => ({ ok: false, message: "Network issue" }));
 }
 
@@ -17,7 +17,7 @@ export function LoginForm() {
   const [twoFactorCode, setTwoFactorCode] = useState("");
   const loadCaptcha = async (onlyIfRequired = false) => {
     try {
-      const r = await fetch("/api/admin/login/captcha");
+      const r = await fetch("/api/admin/login/captcha", { signal: AbortSignal.timeout(10_000) });
       const j = await r.json();
       if (j.ok && (!onlyIfRequired || j.captchaRequired)) {
         setCaptcha({ question: j.question, token: j.token }); setCaptchaAnswer("");

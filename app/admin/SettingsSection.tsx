@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { Msg, TableState, post, rupees, adminFetch } from "./shared";
+import { Msg, TableState, post, rupees, adminFetch, TableSkeleton } from "./shared";
 import TwoFactorSection from "./TwoFactorSection";
 
 export default function SettingsSection() {
@@ -99,7 +99,7 @@ export default function SettingsSection() {
           delivery is priced — they can still order on WhatsApp.
           {deliveryConfigured ? " Online payment is currently open." : " Online payment is currently closed."}
         </p>
-        {!loaded ? <TableState>Loading delivery settings…</TableState> : (
+        {!loaded ? <TableSkeleton label="Loading delivery settings…" /> : (
           <div className="adm-row">
             <div>
               <label htmlFor="adm-delivery-fee">Delivery charge (₹)</label>

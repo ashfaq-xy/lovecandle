@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { ensureCoreTables, hasDb, pgPool, useMemoryDb } from "./db";
 import { ratingSummary } from "./round3-core";
+import { logError } from "@/lib/log";
 
 // Customer reviews: written only against a real order (order number +
 // phone verified in the API route), held as "pending" until the owner
@@ -75,7 +76,7 @@ export async function approvedReviews(productId: string): Promise<{
       );
       list = rows.map(fromRow);
     } catch (e) {
-      console.error("[reviews] read failed", e);
+      logError("[reviews] read failed", e);
       list = [];
     }
   }
