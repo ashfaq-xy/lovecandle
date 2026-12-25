@@ -48,7 +48,7 @@ export default function Footer({ legal }: { legal?: LegalSettings }) {
           <h2>Get in touch</h2>
           <ul>
             <li><Link href="/contact">Contact</Link></li>
-            <li><a href={`mailto:${site.email}`}>Email</a></li>
+            <li><a href={`mailto:${site.email}`}>{site.email}</a></li>
             <li><a href={site.instagram} target="_blank" rel="noopener noreferrer">Instagram</a></li>
             <li><a href={`https://wa.me/${site.whatsapp}`} target="_blank" rel="noopener noreferrer">WhatsApp</a></li>
           </ul>

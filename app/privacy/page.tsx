@@ -32,6 +32,7 @@ export default async function Privacy() {
   const dataContact = legal.dataContact || legal.grievanceOfficerContact;
   return (
     <PolicyPage
+      contactEmail={site.supportEmail}
       eyebrow="Privacy Policy"
       title="Your information stays yours."
       lede="We collect only what we need to make, deliver and support your order — and we never sell it."
@@ -78,7 +79,7 @@ export default async function Privacy() {
           default, and we record your choice with the order or signup. Order and delivery
           updates are not marketing — they are necessary to fulfil your order. You can withdraw
           any consent as easily as you gave it: change your cookie choice any time with{" "}
-          <CookieSettingsButton />, or write to {site.email} or message us on WhatsApp to stop
+          <CookieSettingsButton />, or write to {site.supportEmail} or message us on WhatsApp to stop
           marketing messages. Withdrawing consent does not affect orders already placed.
         </p>
       </section>
@@ -89,7 +90,7 @@ export default async function Privacy() {
           personal data we hold about you, correction of inaccurate or incomplete data, and
           erasure of your data (subject to records we must keep by law, such as GST invoices).
           You may also nominate another person to exercise these rights on your behalf if you
-          are unable to. To make a request, write to {site.email}
+          are unable to. To make a request, write to {site.supportEmail}
           {dataContact ? <> or contact {dataContact}</> : null} or message us on WhatsApp. We
           reply to privacy requests within 30 days.
         </p>
@@ -112,7 +113,7 @@ export default async function Privacy() {
               {legal.grievanceOfficerContact ? <> — {legal.grievanceOfficerContact}</> : null}. </>
             : null}
           {legal.legalName || site.legalName}, {site.address}. GSTIN: {site.gstin}. Email:{" "}
-          {site.email}. Complaints sent through our contact form receive a ticket number; we
+          {site.supportEmail}. Complaints sent through our contact form receive a ticket number; we
           acknowledge complaints within 48 hours and aim to redress them within one month. If
           you are not satisfied with our response, you may complain to the Data Protection
           Board of India under the DPDP Act.

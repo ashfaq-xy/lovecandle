@@ -21,6 +21,7 @@ export default async function Contact() {
           <h2 style={{ fontSize: "2rem" }}>Reach us</h2>
           <dl className="contact">
             <dt>Email</dt><dd><a href={`mailto:${site.email}`}>{site.email}</a></dd>
+            <dt>Support</dt><dd><a href={`mailto:${site.supportEmail}`}>{site.supportEmail}</a> — returns, refunds and complaints</dd>
             <dt>WhatsApp</dt><dd><a href={`https://wa.me/${site.whatsapp}`} target="_blank" rel="noopener noreferrer">+91 {site.whatsapp.slice(2, 7)} {site.whatsapp.slice(7)}</a></dd>
             <dt>Instagram</dt><dd><a href={site.instagram} target="_blank" rel="noopener noreferrer">Follow us</a></dd>
             <dt>Studio</dt><dd>{site.address}</dd>

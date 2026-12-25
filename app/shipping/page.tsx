@@ -13,6 +13,7 @@ export const metadata = pageMetadata({
 export default function Shipping() {
   return (
     <PolicyPage
+      contactEmail={site.supportEmail}
       eyebrow="Shipping & Delivery"
       title="From our studio to your door."
       lede="Every candle is made in small batches in Delhi and packed by hand, so it reaches you exactly as it left us."

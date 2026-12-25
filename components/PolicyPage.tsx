@@ -3,13 +3,14 @@ import { site } from "@/data/config";
 
 export type PolicySection = { h: string; body: string[] };
 
-export default function PolicyPage({ eyebrow, title, lede, sections, updated, children }: {
+export default function PolicyPage({ eyebrow, title, lede, sections, updated, children, contactEmail }: {
   eyebrow: string;
   title: string;
   lede: string;
   sections: PolicySection[];
   updated: string;
   children?: React.ReactNode;
+  contactEmail?: string; // defaults to the public brand email
 }) {
   return (
     <div className="wrap fade">
@@ -30,7 +31,7 @@ export default function PolicyPage({ eyebrow, title, lede, sections, updated, ch
           <h2>Questions?</h2>
           <p>
             Write to us on <a href={`https://wa.me/${site.whatsapp}`} target="_blank" rel="noopener noreferrer">WhatsApp</a> or
-            email <a href={`mailto:${site.email}`}>{site.email}</a> and we will be happy to help.
+            email <a href={`mailto:${contactEmail || site.email}`}>{contactEmail || site.email}</a> and we will be happy to help.
           </p>
           <p className="policy-updated">Last updated: {updated}</p>
           <p><Link href="/shop" className="btn btn-sm">Back to the Scent Archive</Link></p>

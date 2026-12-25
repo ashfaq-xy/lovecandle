@@ -15,6 +15,7 @@ export default async function Terms() {
   const legal = await getLegalSettings();
   return (
     <PolicyPage
+      contactEmail={site.supportEmail}
       eyebrow="Terms & Conditions"
       title="The fine print, kept simple."
       lede="By ordering from LOVE CANDLE, you agree to the terms below. They are written to be fair to you and to us."
