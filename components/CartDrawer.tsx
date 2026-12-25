@@ -10,18 +10,29 @@ import { IconClose, IconMinus, IconPlus } from "./Icons";
 import ProductArt from "./ProductArt";
 import PayOnline, { PENDING_PAYMENT_KEY, type PaidOrder } from "./PayOnline";
 import { useFocusTrap, useScrollLock } from "@/lib/hooks";
+import { progressHints } from "@/lib/round2-core";
+import CrossSell from "./CrossSell";
 
 export default function CartDrawer() {
   const { find: findProduct } = useProducts();
   const { open, setOpen, items, change, remove, clear, count } = useCart();
   const [payConfigured, setPayConfigured] = useState<boolean | null>(null);
+  const [thresholds, setThresholds] = useState<{ freeAbove: number; minimumOrder: number; couponValue: number; couponMinOrder: number } | null>(null);
   const [paid, setPaid] = useState<PaidOrder | null>(null);
   const ref = useRef<HTMLElement>(null);
   const router = useRouter();
 
   useEffect(() => {
     if (!open || payConfigured !== null) return;
-    fetch("/api/payments/config").then((r) => r.json()).then((j) => setPayConfigured(!!j.configured)).catch(() => setPayConfigured(false));
+    fetch("/api/payments/config").then((r) => r.json()).then((j) => {
+      setPayConfigured(!!j.configured);
+      setThresholds({
+        freeAbove: j.delivery?.configured ? Number(j.delivery.freeAbove) || 0 : 0,
+        minimumOrder: Number(j.minimumOrder) || 0,
+        couponValue: Number(j.coupon?.value) || 100,
+        couponMinOrder: Number(j.coupon?.minOrder) || 499,
+      });
+    }).catch(() => setPayConfigured(false));
   }, [open, payConfigured]);
   const rows = items.map(i => ({ ...i, p: findProduct(i.id) })).filter((r): r is typeof r & { p: Product } => !!r.p);
   // Out-of-stock items stay visible with a flag but are excluded from
@@ -122,6 +133,20 @@ export default function CartDrawer() {
               ) : (
                 <>
                   <div className="drawer-sub"><span>Subtotal</span><strong>{priced.length ? money(subtotal) : "To be confirmed"}</strong></div>
+                  {thresholds && progressHints({
+                    subtotal,
+                    couponMinOrder: thresholds.couponMinOrder,
+                    couponValue: thresholds.couponValue,
+                    couponApplied: false,
+                    freeAbove: thresholds.freeAbove,
+                    minimumOrder: thresholds.minimumOrder,
+                  }).map((h) => (
+                    <div key={h.kind} className="bag-progress" role="status">
+                      <p>{h.text}</p>
+                      <div className="bag-progress-bar" aria-hidden="true"><span style={{ width: `${h.pct}%` }} /></div>
+                    </div>
+                  ))}
+                  <CrossSell inBag />
                   <p className="drawer-hint">Prices include GST. Any delivery charge is shown before you pay, or confirmed on WhatsApp before dispatch.</p>
                   {unpriced > 0 && priced.length > 0 && <p className="drawer-hint">{unpriced} item{unpriced > 1 ? "s" : ""} will be priced when you order.</p>}
                   {outOfStock > 0 && <p className="drawer-hint" role="status">{outOfStock} out-of-stock item{outOfStock > 1 ? "s are" : " is"} not included in this order.</p>}

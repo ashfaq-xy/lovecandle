@@ -16,8 +16,9 @@ import { getProducts } from "@/lib/products-server";
 import PostHogProvider from "@/components/PostHogProvider";
 import ShopChrome from "@/components/ShopChrome";
 import { site } from "@/data/config";
+import { getLegalSettings } from "@/lib/legal-settings";
 
-const base = (process.env.NEXT_PUBLIC_SITE_URL || "https://lovecandle.vercel.app").replace(/\/$/, "");
+const base = (process.env.NEXT_PUBLIC_SITE_URL || "https://lovecandle.in").replace(/\/$/, "");
 export const metadata: Metadata = {
   metadataBase: new URL(base),
   title: { default: "LOVE CANDLE — Light of Love", template: "%s — LOVE CANDLE" },
@@ -32,7 +33,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 export const dynamic = "force-dynamic";
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const catalogue = await getProducts();
+  const [catalogue, legal] = await Promise.all([getProducts(), getLegalSettings()]);
   const orgLd = {
     "@context": "https://schema.org",
     "@type": "Organization",
@@ -50,7 +51,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <ProductsProvider products={catalogue}>
         <CartProvider>
           <WishlistProvider>
-            <ShopChrome>{children}</ShopChrome>
+            <ShopChrome legal={legal}>{children}</ShopChrome>
           </WishlistProvider>
         </CartProvider>
         </ProductsProvider>

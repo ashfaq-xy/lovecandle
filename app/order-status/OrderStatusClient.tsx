@@ -1,0 +1,124 @@
+"use client";
+import { useState } from "react";
+import Link from "next/link";
+import { money } from "@/lib/products";
+import { useProducts } from "@/lib/products-context";
+import { useCart } from "@/lib/cart";
+import { wa } from "@/data/config";
+
+interface OrderView {
+  orderNumber: string;
+  status: "created" | "paid" | "failed";
+  source: "online" | "whatsapp";
+  lines: Array<{ id: string; name: string; qty: number; lineTotal: number }>;
+  subtotal: number; discount: number; delivery: number;
+  deliveryConfigured: boolean; total: number;
+  createdAt: string; paidAt: string | null;
+}
+
+const statusText = (o: OrderView) =>
+  o.status === "paid"
+    ? "Paid — your order is confirmed. We confirm delivery details on WhatsApp before dispatch."
+    : o.status === "failed"
+      ? "This order did not complete. If money was deducted, message us on WhatsApp and we will check it."
+      : o.source === "whatsapp"
+        ? "Saved — please send it to us on WhatsApp so we can confirm availability, delivery and total."
+        : "Saved — payment is not completed yet. You can pay from your bag, or order on WhatsApp.";
+
+export default function OrderStatusClient() {
+  const [orderNumber, setOrderNumber] = useState("");
+  const [phone, setPhone] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [order, setOrder] = useState<OrderView | null>(null);
+  const [againMsg, setAgainMsg] = useState<string | null>(null);
+  const { find } = useProducts();
+  const { add, setOpen } = useCart();
+
+  const lookup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true); setMsg(null); setOrder(null); setAgainMsg(null);
+    try {
+      const r = await fetch("/api/orders/lookup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderNumber: orderNumber.trim(), phone: phone.trim() }),
+      });
+      const j = await r.json().catch(() => null);
+      if (j?.ok && j.order) setOrder(j.order as OrderView);
+      else setMsg(j?.message || "We could not find an order with those details. Please check the order number and mobile number, or message us on WhatsApp.");
+    } catch {
+      setMsg("Network issue. Please check your connection and try again.");
+    } finally { setBusy(false); }
+  };
+
+  const buyAgain = () => {
+    if (!order) return;
+    const skipped: string[] = [];
+    let added = 0;
+    for (const l of order.lines) {
+      const p = find(l.id);
+      if (!p || p.stock === "out") { skipped.push(l.name); continue; }
+      if (add(l.id, l.qty)) added++;
+      else skipped.push(l.name);
+    }
+    setAgainMsg(
+      added
+        ? `Added ${added} candle${added === 1 ? "" : "s"} to your bag.${skipped.length ? ` Skipped (out of stock): ${skipped.join(", ")}.` : ""}`
+        : `These candles are out of stock right now: ${skipped.join(", ")}.`
+    );
+    if (added) setOpen(true);
+  };
+
+  return (
+    <div className="wrap fade">
+      <div className="pg-head">
+        <p className="eyebrow">Order status</p>
+        <h1>Track your order.</h1>
+        <p className="lede">Enter your order number (for example LC-1A2B3C4D) and the mobile number used for the order.</p>
+      </div>
+      <form noValidate onSubmit={lookup} className="order-lookup">
+        <label htmlFor="os-number">Order number</label>
+        <input id="os-number" autoComplete="off" placeholder="LC-XXXXXXXX" value={orderNumber}
+          onChange={(e) => setOrderNumber(e.target.value.toUpperCase())} />
+        <label htmlFor="os-phone">Mobile number</label>
+        <input id="os-phone" inputMode="tel" autoComplete="tel" placeholder="10-digit mobile number" value={phone}
+          onChange={(e) => setPhone(e.target.value)} />
+        <button type="submit" className="btn btn-primary" style={{ marginTop: 22 }} disabled={busy}>
+          {busy ? "Checking…" : "Check order status"}
+        </button>
+        {msg && <p className="msg err" role="alert">{msg}</p>}
+      </form>
+      {order && (
+        <section className="order-view" aria-live="polite">
+          <h2>Order {order.orderNumber}</h2>
+          <p role="status">{statusText(order)}</p>
+          <p className="order-view-date">
+            Placed on {new Date(order.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}
+            {order.paidAt ? ` · Paid on ${new Date(order.paidAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}` : ""}
+          </p>
+          <ul className="order-view-lines">
+            {order.lines.map((l) => (
+              <li key={l.id}><span>{l.name} × {l.qty}</span><span>{money(l.lineTotal)}</span></li>
+            ))}
+          </ul>
+          <div className="pay-breakdown">
+            <div className="pay-line"><span>Items</span><span>{money(order.subtotal)}</span></div>
+            {order.discount > 0 && <div className="pay-line"><span>Coupon discount</span><span>−{money(order.discount)}</span></div>}
+            <div className="pay-line"><span>Delivery</span><span>{order.deliveryConfigured ? (order.delivery > 0 ? money(order.delivery) : "Free") : "Confirmed on WhatsApp"}</span></div>
+            <div className="pay-line pay-total"><span>{order.deliveryConfigured ? "Total" : "Total before delivery"}</span><strong>{money(order.total)}</strong></div>
+            <p className="pay-note">All prices include GST.</p>
+          </div>
+          <div className="order-view-actions">
+            <button type="button" className="btn btn-primary" onClick={buyAgain}>Buy again</button>
+            <a className="btn" href={wa(`Hi LOVE CANDLE! I have a question about order ${order.orderNumber}.`)} target="_blank" rel="noopener noreferrer">
+              Ask on WhatsApp
+            </a>
+            <Link href="/shop" className="btn">Continue shopping</Link>
+          </div>
+          {againMsg && <p className="msg ok" role="status">{againMsg}</p>}
+        </section>
+      )}
+    </div>
+  );
+}

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useWishlist } from "@/lib/wishlist";
-import { type Product } from "@/lib/products";
+import { displayName, money, type Product } from "@/lib/products";
 import { useProducts } from "@/lib/products-context";
 import { Grid } from "./ProductCard";
 import CandleArt from "./CandleArt";
@@ -18,5 +18,18 @@ export default function WishlistView() {
       <Link href="/shop" className="btn btn-primary">Explore the archive</Link>
     </div>
   );
-  return <Grid list={list} />;
+  const shareText =
+    `Hi! I saved these candles on LOVE CANDLE:\n` +
+    list.map((p) => `• ${displayName(p)}${p.price != null ? ` – ${money(p.price)}` : ""} https://lovecandle.in/shop/${p.id}`).join("\n");
+  return (
+    <>
+      <div className="wl-actions">
+        <a className="btn btn-primary" href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
+          target="_blank" rel="noopener noreferrer">
+          Share wishlist on WhatsApp
+        </a>
+      </div>
+      <Grid list={list} />
+    </>
+  );
 }

@@ -14,6 +14,7 @@ const bucketHash = (key: string) => createHash("sha256").update(key).digest("hex
 const g = globalThis as unknown as { __lcRate?: Map<string, number[]> };
 function memoryHits(key: string): number[] {
   if (!g.__lcRate) g.__lcRate = new Map();
+  if (g.__lcRate.size > 5000) g.__lcRate.clear(); // hard bound, dev fallback only
   const now = Date.now();
   const hits = (g.__lcRate.get(key) ?? []).filter((t) => now - t < WINDOW_MINUTES * 60_000);
   g.__lcRate.set(key, hits);

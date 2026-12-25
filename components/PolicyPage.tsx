@@ -3,12 +3,13 @@ import { site } from "@/data/config";
 
 export type PolicySection = { h: string; body: string[] };
 
-export default function PolicyPage({ eyebrow, title, lede, sections, updated }: {
+export default function PolicyPage({ eyebrow, title, lede, sections, updated, children }: {
   eyebrow: string;
   title: string;
   lede: string;
   sections: PolicySection[];
   updated: string;
+  children?: React.ReactNode;
 }) {
   return (
     <div className="wrap fade">
@@ -24,6 +25,7 @@ export default function PolicyPage({ eyebrow, title, lede, sections, updated }: 
             {s.body.map((p, i) => <p key={i}>{p}</p>)}
           </section>
         ))}
+        {children}
         <section>
           <h2>Questions?</h2>
           <p>

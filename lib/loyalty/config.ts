@@ -12,7 +12,7 @@ export const loyaltyConfig = {
   couponExpiryDays: num(process.env.COUPON_EXPIRY_DAYS, 30),
   brandName: process.env.LOYALTY_BRAND || "LOVE CANDLE",
   cardHeadline: process.env.LOYALTY_CARD_TEXT || "Scan for ₹100 off",
-  siteUrl: (process.env.NEXT_PUBLIC_SITE_URL || "https://lovecandle.vercel.app").replace(/\/$/, ""),
+  siteUrl: (process.env.NEXT_PUBLIC_SITE_URL || "https://lovecandle.in").replace(/\/$/, ""),
 };
 
 export const waLink = (couponCode: string) =>

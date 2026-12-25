@@ -1,11 +1,13 @@
 import PolicyPage from "@/components/PolicyPage";
 import { site } from "@/data/config";
+import { getLegalSettings } from "@/lib/legal-settings";
 import "@/styles/product.css";
 import "@/styles/home.css";
 
 export const metadata = { title: "Terms & Conditions", description: "The terms that apply when you shop with LOVE CANDLE.", alternates: { canonical: "/terms" }, openGraph: { title: "Terms & Conditions — LOVE CANDLE", description: "The terms that apply when you shop with LOVE CANDLE.", url: "/terms" } };
 
-export default function Terms() {
+export default async function Terms() {
+  const legal = await getLegalSettings();
   return (
     <PolicyPage
       eyebrow="Terms & Conditions"
@@ -16,7 +18,7 @@ export default function Terms() {
         {
           h: "Who we are",
           body: [
-            `${site.legalName} is a scented-candle brand based in Delhi, India. Registered address: ${site.address}. GSTIN: ${site.gstin}. You can reach us on WhatsApp at +${site.whatsapp} or by email at ${site.email}.`,
+            `${legal.legalName || site.legalName} is a scented-candle brand based in Delhi, India. Registered address: ${site.address}. GSTIN: ${site.gstin}. You can reach us on WhatsApp at +${site.whatsapp} or by email at ${site.email}.`,
           ],
         },
         {
@@ -75,6 +77,22 @@ export default function Terms() {
           ],
         },
       ]}
-    />
+    >
+      {(legal.grievanceOfficerName || legal.nodalContact) && (
+        <section>
+          <h2>Grievance redressal</h2>
+          <p>
+            {legal.grievanceOfficerName && (
+              <>Grievance Officer: {legal.grievanceOfficerName}
+              {legal.grievanceOfficerDesignation ? ` (${legal.grievanceOfficerDesignation})` : ""}
+              {legal.grievanceOfficerContact ? <> — {legal.grievanceOfficerContact}</> : null}. </>
+            )}
+            {legal.nodalContact && <>Nodal contact: {legal.nodalContact}. </>}
+            Complaints sent through our contact form receive a ticket number. We acknowledge
+            complaints within 48 hours and aim to redress them within one month.
+          </p>
+        </section>
+      )}
+    </PolicyPage>
   );
 }

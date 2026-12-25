@@ -11,6 +11,12 @@ export default function SettingsSection() {
   const [freeDelivery, setFreeDelivery] = useState(false);
   const [deliveryConfigured, setDeliveryConfigured] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [legal, setLegal] = useState({
+    legalName: "", grievanceOfficerName: "", grievanceOfficerDesignation: "",
+    grievanceOfficerContact: "", nodalContact: "", dataContact: "", countryOfOrigin: "",
+  });
+  const [legalMsg, setLegalMsg] = useState<Msg>(null);
+  const [savingLegal, setSavingLegal] = useState(false);
   const [settingsMsg, setSettingsMsg] = useState<Msg>(null);
   const [saving, setSaving] = useState(false);
 
@@ -24,6 +30,7 @@ export default function SettingsSection() {
           setNotify(j.notify ?? null);
           setDeliveryConfigured(Boolean(j.delivery.configured));
           setFreeDelivery(Boolean(j.delivery.configured) && !j.delivery.flatFee && !j.delivery.freeAbove);
+          if (j.legal) setLegal((prev) => ({ ...prev, ...j.legal }));
         }
         setLoaded(true);
       })
@@ -103,6 +110,50 @@ export default function SettingsSection() {
           </div>
         )}
         {settingsMsg && <p className={`msg ${settingsMsg.ok ? "ok" : "err"}`} role="status">{settingsMsg.text}</p>}
+      </section>
+
+      <section className="adm-sec">
+        <h2>Legal and grievance details</h2>
+        <p>
+          These appear in the footer, contact, terms, privacy and product pages only when
+          filled in. Leave a field blank to hide it. The grievance officer name, designation
+          and contact are required for launch under the E-Commerce Rules.
+        </p>
+        <div className="adm-row">
+          {([
+            ["legalName", "Legal / proprietor name", "As registered"],
+            ["grievanceOfficerName", "Grievance officer name", "Full name"],
+            ["grievanceOfficerDesignation", "Grievance officer designation", "For example Proprietor"],
+            ["grievanceOfficerContact", "Grievance officer contact", "Email and/or phone"],
+            ["nodalContact", "Nodal contact person", "Name and contact"],
+            ["dataContact", "Data protection contact", "Name and contact for privacy questions"],
+            ["countryOfOrigin", "Country of origin", "Shown on product pages when filled"],
+          ] as const).map(([key, label, placeholder]) => (
+            <div key={key}>
+              <label htmlFor={`adm-legal-${key}`}>{label}</label>
+              <input id={`adm-legal-${key}`} placeholder={placeholder} value={legal[key]}
+                onChange={(e) => setLegal((prev) => ({ ...prev, [key]: e.target.value }))} />
+            </div>
+          ))}
+          <button type="button" className="btn btn-primary" disabled={savingLegal || !loaded}
+            onClick={async () => {
+              setSavingLegal(true); setLegalMsg(null);
+              const j = await post("/api/admin/settings", {
+                flatFee: freeDelivery ? 0 : Number(flatFee) || 0,
+                freeAbove: freeDelivery ? 0 : Number(freeAbove) || 0,
+                minimumOrder: Number(minimumOrder) || 0,
+                deliveryConfigured: deliveryConfigured,
+                legal,
+              });
+              setSavingLegal(false);
+              setLegalMsg(j.ok
+                ? { ok: true, text: "Legal details saved. They now show on the site wherever they apply." }
+                : { ok: false, text: j.message || "Could not save the legal details." });
+            }}>
+            {savingLegal ? "Saving…" : "Save legal details"}
+          </button>
+        </div>
+        {legalMsg && <p className={`msg ${legalMsg.ok ? "ok" : "err"}`} role="status">{legalMsg.text}</p>}
       </section>
 
       <section className="adm-sec">

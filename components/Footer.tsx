@@ -2,8 +2,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { site } from "@/data/config";
 import { activeFamilies } from "@/lib/products";
+import CookieSettingsButton from "./CookieSettingsButton";
+import type { LegalSettings } from "@/lib/legal-settings";
 
-export default function Footer() {
+export default function Footer({ legal }: { legal?: LegalSettings }) {
   return (
     <footer className="ftr" data-header="dark">
       <div className="wrap ftr-in">
@@ -33,6 +35,8 @@ export default function Footer() {
             <li><Link href="/refunds">Refunds &amp; Returns</Link></li>
             <li><Link href="/privacy">Privacy Policy</Link></li>
             <li><Link href="/terms">Terms &amp; Conditions</Link></li>
+            <li><Link href="/order-status">Track your order</Link></li>
+            <li><CookieSettingsButton className="ftr-cookie-btn" /></li>
           </ul>
         </nav>
         <div className="ftr-col">
@@ -46,7 +50,15 @@ export default function Footer() {
         </div>
       </div>
       <div className="wrap ftr-base">
-        <span>© {new Date().getFullYear()} {site.legalName} · GSTIN {site.gstin}</span>
+        <span>© {new Date().getFullYear()} {legal?.legalName || site.legalName} · GSTIN {site.gstin}</span>
+        {legal?.grievanceOfficerName && (
+          <span>
+            Grievance Officer: {legal.grievanceOfficerName}
+            {legal.grievanceOfficerDesignation ? ` (${legal.grievanceOfficerDesignation})` : ""}
+            {legal.grievanceOfficerContact ? ` — ${legal.grievanceOfficerContact}` : ""}
+          </span>
+        )}
+        {legal?.countryOfOrigin && <span>Country of origin: {legal.countryOfOrigin}</span>}
         <span>{site.address}</span>
         <span>All prices include GST. Delivery details are confirmed on WhatsApp before dispatch.</span>
       </div>

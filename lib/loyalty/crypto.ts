@@ -60,17 +60,30 @@ export function verifyClaimToken(token: string | undefined, codeHash: string): b
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-export function makeAdminToken(): string {
+export function makeAdminToken(sessionVersion = 1): string {
   const exp = String(Date.now() + 1000 * 60 * 60 * 12); // 12h
-  return `${exp}.${signAdmin(`admin:${exp}`)}`;
+  const payload = `${exp}.${sessionVersion}`;
+  return `${payload}.${signAdmin(`admin:${payload}`)}`;
+}
+/** Signature + expiry check. Returns the token's session version
+ *  (0 for legacy pre-versioning tokens), or null when invalid. */
+export function adminTokenVersion(token: string | undefined): number | null {
+  if (!token) return null;
+  const cut = token.lastIndexOf(".");
+  if (cut < 1) return null;
+  const payload = token.slice(0, cut);
+  const sig = token.slice(cut + 1);
+  const parts = payload.split(".");
+  const exp = Number(parts[0]);
+  if (!Number.isFinite(exp) || exp < Date.now()) return null;
+  const version = parts.length === 1 ? 0 : Number(parts[1]);
+  if (!Number.isInteger(version) || version < 0) return null;
+  const expected = signAdmin(`admin:${payload}`);
+  const a = Buffer.from(sig), b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b) ? version : null;
 }
 export function verifyAdminToken(token: string | undefined): boolean {
-  if (!token) return false;
-  const [exp, sig] = token.split(".");
-  if (!exp || !sig || Number(exp) < Date.now()) return false;
-  const expected = signAdmin(`admin:${exp}`);
-  const a = Buffer.from(sig), b = Buffer.from(expected);
-  return a.length === b.length && timingSafeEqual(a, b);
+  return adminTokenVersion(token) !== null;
 }
 
 export function safeEqual(a: string, b: string): boolean {

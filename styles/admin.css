@@ -86,7 +86,7 @@
   .adm-cards-table td:last-child,.adm-scans-table td:last-child,.adm-customers-table td:last-child{border-bottom:none}
   .adm-orders-table td::before,.adm-products-table td::before,
   .adm-cards-table td::before,.adm-scans-table td::before,.adm-customers-table td::before{content:attr(data-label);flex:none;text-align:left;
-    color:var(--soft);font-size:.74rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase}
+    color:var(--soft);font-size:.75rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase}
   .adm-products-table .adm-cell-input{max-width:150px;text-align:right}
   .adm-products-table td .btn{min-width:110px}
   .adm-toolbar select{min-width:0;width:100%}

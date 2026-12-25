@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { makeAdminToken, safeEqual } from "@/lib/loyalty/crypto";
-import { ADMIN_COOKIE } from "@/lib/loyalty/admin-auth";
+import { ADMIN_COOKIE, getAdminSessionVersion } from "@/lib/loyalty/admin-auth";
 import { bad, clientIp, json } from "@/lib/loyalty/http";
 import { dbRateLimited } from "@/lib/rate-limit";
 import {
@@ -145,7 +145,7 @@ export async function POST(req: Request) {
 
   await recordGuardSuccess(ip);
   const res = json({ ok: true });
-  res.cookies.set(ADMIN_COOKIE, makeAdminToken(), {
+  res.cookies.set(ADMIN_COOKIE, makeAdminToken(await getAdminSessionVersion()), {
     httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 12,
   });
   return res;

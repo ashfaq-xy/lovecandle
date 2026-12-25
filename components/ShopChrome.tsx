@@ -10,11 +10,13 @@ const CartDrawer = dynamic(() => import("@/components/CartDrawer"), { ssr: false
 import Toast from "@/components/Toast";
 import ChristmasBanner from "@/components/ChristmasBanner";
 import { wa } from "@/data/config";
+import CookieConsent from "@/components/CookieConsent";
+import type { LegalSettings } from "@/lib/legal-settings";
 
 // The shop chrome (header, banner, footer, bag drawer, WhatsApp button)
 // belongs to the storefront only. Admin pages get their own layout, so
 // none of it is rendered under /admin.
-export default function ShopChrome({ children }: { children: React.ReactNode }) {
+export default function ShopChrome({ children, legal }: { children: React.ReactNode; legal?: LegalSettings }) {
   const pathname = usePathname() || "/";
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
     return <>{children}</>;
@@ -25,7 +27,8 @@ export default function ShopChrome({ children }: { children: React.ReactNode }) 
       <Header />
       <ChristmasBanner />
       <main id="main">{children}</main>
-      <Footer />
+      <Footer legal={legal} />
+      <CookieConsent />
       <CartDrawer />
       <Toast />
       <aside aria-label="Chat"><a className="wa" href={wa("Hi LOVE CANDLE!")} target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp">

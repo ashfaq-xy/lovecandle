@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import { findProduct, relatedIn, money, displayName, familyOf, familyLabel, blurb, longText, specs, inStock, hasDiscount, discountPct, isPlaceholder } from "@/lib/products";
 import { getProducts } from "@/lib/products-server";
 import { getDeliverySettings } from "@/lib/orders";
+import { getLegalSettings } from "@/lib/legal-settings";
+import CrossSell from "@/components/CrossSell";
 import ProductGallery from "@/components/ProductGallery";
 import AddToBag from "@/components/AddToBag";
 import StickyOrderBar from "@/components/StickyOrderBar";
@@ -28,7 +30,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   const catalogue = await getProducts();
   const p = catalogue.find((x) => x.id === id);
   if (!p) notFound();
-  const delivery = await getDeliverySettings();
+  const [delivery, legal] = await Promise.all([getDeliverySettings(), getLegalSettings()]);
   const deliveryConfigured = delivery.configured;
   const deliveryLine = !deliveryConfigured
     ? "Delivery charges are confirmed with you on WhatsApp before dispatch."
@@ -89,7 +91,12 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
               </dl>
             )}
             <NotesLadder p={p} tone={f.deep} />
-            {sp.length > 0 && <dl className="specs">{sp.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+            {(sp.length > 0 || legal.countryOfOrigin) && (
+              <dl className="specs">
+                {sp.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+                {legal.countryOfOrigin && <div><dt>Country of origin</dt><dd>{legal.countryOfOrigin}</dd></div>}
+              </dl>
+            )}
             <AddToBag p={p} />
             <p className="pp-order">Price includes GST. {deliveryLine} Dispatched in 2–3 working days; delivery takes a further 3–7 working days (5–10 working days in total). <Link href="/shipping">Shipping details</Link></p>
             <p className="pp-order">Arrives damaged? Send us a photo on WhatsApp within 48 hours of delivery and we will replace it or refund you. <Link href="/refunds">Refunds &amp; returns</Link></p>
@@ -106,6 +113,10 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
         </Reveal>
       </section>
 
+      <section className="wrap pp-rel" aria-labelledby="set-h">
+        <div className="pp-rel-h"><h2 id="set-h">Complete the set</h2></div>
+        <CrossSell anchorId={p.id} />
+      </section>
       <section className="wrap pp-rel" aria-labelledby="rel-h">
         <div className="pp-rel-h"><h2 id="rel-h">More scents to explore</h2><Link href="/shop" className="btn btn-sm">Back to the archive</Link></div>
         <Reveal><Grid list={rel} /></Reveal>

@@ -2,6 +2,8 @@ import { isAdmin } from "@/lib/loyalty/admin-auth";
 import { bad, json } from "@/lib/loyalty/http";
 import { getStoreSettings, setStoreSettings } from "@/lib/orders";
 import { orderNotifyConfigured } from "@/lib/order-notify";
+import { EMPTY_LEGAL, getLegalSettings, setLegalSettings, LEGAL_CACHE_TAG, type LegalSettings } from "@/lib/legal-settings";
+import { revalidatePath, revalidateTag } from "next/cache";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +18,7 @@ export async function GET() {
       delivery: store.delivery,
       minimumOrder: store.minimumOrder,
       notify: orderNotifyConfigured(),
+      legal: await getLegalSettings(),
     });
   } catch (e) {
     console.error("[admin] settings load failed", e);
@@ -25,7 +28,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   if (!(await isAdmin())) return bad("Please sign in first.", 401);
-  let body: { flatFee?: unknown; freeAbove?: unknown; minimumOrder?: unknown; deliveryConfigured?: unknown };
+  let body: { flatFee?: unknown; freeAbove?: unknown; minimumOrder?: unknown; deliveryConfigured?: unknown; legal?: Partial<Record<keyof LegalSettings, unknown>> };
   try { body = await req.json(); } catch { return bad("Invalid request"); }
   const flatFee = Number(body.flatFee);
   const freeAbove = Number(body.freeAbove);
@@ -47,7 +50,18 @@ export async function POST(req: Request) {
   };
   try {
     await setStoreSettings(settings);
-    return json({ ok: true, delivery: settings.delivery, minimumOrder: settings.minimumOrder });
+    let legal: LegalSettings | undefined;
+    if (body.legal && typeof body.legal === "object") {
+      legal = { ...EMPTY_LEGAL };
+      (Object.keys(EMPTY_LEGAL) as Array<keyof LegalSettings>).forEach((k) => {
+        const v = body.legal?.[k];
+        legal![k] = typeof v === "string" ? v : "";
+      });
+      await setLegalSettings(legal);
+      revalidateTag(LEGAL_CACHE_TAG);
+      revalidatePath("/", "layout");
+    }
+    return json({ ok: true, delivery: settings.delivery, minimumOrder: settings.minimumOrder, legal });
   } catch (e) {
     console.error("[admin] settings save failed", e);
     return bad("Could not save the delivery settings. Please try again.", 500);

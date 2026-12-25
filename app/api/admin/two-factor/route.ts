@@ -1,4 +1,5 @@
-import { isAdmin } from "@/lib/loyalty/admin-auth";
+import { ADMIN_COOKIE, bumpAdminSessionVersion, isAdmin } from "@/lib/loyalty/admin-auth";
+import { makeAdminToken } from "@/lib/loyalty/crypto";
 import { safeEqual } from "@/lib/loyalty/crypto";
 import { bad, clientIp, json } from "@/lib/loyalty/http";
 import { dbRateLimited } from "@/lib/rate-limit";
@@ -42,7 +43,14 @@ export async function POST(req: Request) {
       if (!result) {
         return bad("That code did not match. Check the app and try the current code — setup has not been turned on.", 401);
       }
-      return json({ ok: true, enabled: true, recoveryCodes: result.recoveryCodes });
+      // 2FA change signs out every other session; this browser gets a
+      // fresh cookie at the new version so the owner is not locked out.
+      const version = await bumpAdminSessionVersion();
+      const res = json({ ok: true, enabled: true, recoveryCodes: result.recoveryCodes });
+      res.cookies.set(ADMIN_COOKIE, makeAdminToken(version), {
+        httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 12,
+      });
+      return res;
     }
     if (body.action === "disable") {
       const expected = process.env.ADMIN_PASSWORD;
@@ -51,7 +59,12 @@ export async function POST(req: Request) {
         return bad("Incorrect password. Two-factor authentication is still on.", 401);
       }
       await disableTwoFactor();
-      return json({ ok: true, enabled: false });
+      const version = await bumpAdminSessionVersion();
+      const res = json({ ok: true, enabled: false });
+      res.cookies.set(ADMIN_COOKIE, makeAdminToken(version), {
+        httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 12,
+      });
+      return res;
     }
     return bad("Unknown action.");
   } catch (e) {

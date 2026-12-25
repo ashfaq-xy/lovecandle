@@ -79,6 +79,19 @@ export function ensureCoreTables(): Promise<void> {
         ALTER TABLE orders ADD COLUMN IF NOT EXISTS gift_note TEXT;
         ALTER TABLE orders ADD COLUMN IF NOT EXISTS notified_at TIMESTAMPTZ;
         ALTER TABLE orders ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT 'online';
+        -- Round-2 (25 Dec 2026), additive only: per-purpose consent saved
+        -- with the order / newsletter signup, and complaint tickets.
+        ALTER TABLE orders ADD COLUMN IF NOT EXISTS marketing_consent BOOLEAN;
+        ALTER TABLE orders ADD COLUMN IF NOT EXISTS consent_at TIMESTAMPTZ;
+        ALTER TABLE newsletter_subscribers ADD COLUMN IF NOT EXISTS marketing_consent BOOLEAN;
+        ALTER TABLE newsletter_subscribers ADD COLUMN IF NOT EXISTS consent_at TIMESTAMPTZ;
+        CREATE TABLE IF NOT EXISTS complaints (
+          ticket TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          email TEXT,
+          message TEXT NOT NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        );
       `);
       // Coupon reservation columns (double-spend protection). Guarded so a
       // database without the loyalty tables yet does not break payments.
