@@ -3,8 +3,13 @@ import { site } from "@/data/config";
 import { getLegalSettings } from "@/lib/legal-settings";
 import "@/styles/product.css";
 import "@/styles/home.css";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = { title: "Terms & Conditions", description: "The terms that apply when you shop with LOVE CANDLE.", alternates: { canonical: "/terms" }, openGraph: { title: "Terms & Conditions — LOVE CANDLE", description: "The terms that apply when you shop with LOVE CANDLE.", url: "/terms" } };
+export const metadata = pageMetadata({
+  title: "Terms and Conditions",
+  description: "The terms that apply when you shop with LOVE CANDLE — orders, pricing, delivery and use of lovecandle.in.",
+  path: "/terms",
+});
 
 export default async function Terms() {
   const legal = await getLegalSettings();

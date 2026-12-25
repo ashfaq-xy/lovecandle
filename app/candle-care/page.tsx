@@ -2,13 +2,13 @@ import Link from "next/link";
 import PolicyPage from "@/components/PolicyPage";
 import "@/styles/product.css";
 import "@/styles/home.css";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = {
-  title: "Candle Care Guide",
-  description: "How to burn, trim, store and enjoy your LOVE CANDLE candle safely — first burn, wick care, moulded and jar candles, and what to do if something goes wrong.",
-  alternates: { canonical: "/candle-care" },
-  openGraph: { title: "Candle Care Guide — LOVE CANDLE", description: "First burn, wick trimming, safe burning and storage for moulded and jar candles.", url: "/candle-care" },
-};
+export const metadata = pageMetadata({
+  title: "Candle Care Guide — Burn, Trim and Store Candles",
+  description: "How to burn, trim, store and enjoy your scented candle safely — first burn, wick care, moulded and jar candles, and what to do if something goes wrong.",
+  path: "/candle-care",
+});
 
 const sections = [
   {

@@ -13,8 +13,14 @@ import { activeFamilies, money } from "@/lib/products";
 import { getProducts } from "@/lib/products-server";
 import "@/styles/product.css";
 import "@/styles/home.css";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = { title: { absolute: "LOVE CANDLE — Light up your little moments" }, description: "Scented candles and thoughtful gifting. Explore the LOVE CANDLE Scent Archive by scent family.", alternates: { canonical: "/" }, openGraph: { title: "LOVE CANDLE — Light up your little moments", description: "Scented candles and thoughtful gifting. Explore the LOVE CANDLE Scent Archive by scent family.", url: "/" } };
+export const metadata = pageMetadata({
+  title: "Scented Soy Wax Candles in India — LOVE CANDLE",
+  description: "Hand-poured scented soy wax candles made in Delhi and delivered across India. Shop floral, fresh, woody and romantic candles, plus candle gifts for every occasion.",
+  path: "/",
+  absoluteTitle: true,
+});
 
 const COUNT_WORDS = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight"];
 const familyCountWord = COUNT_WORDS[activeFamilies.length] ?? String(activeFamilies.length);
@@ -63,6 +69,21 @@ export default async function Home() {
         </Reveal>
       </section>
 
+      <section className="sec" aria-labelledby="guides-h">
+        <Reveal className="wrap">
+          <div className="sec-h">
+            <h2 id="guides-h"><MaskLines lines={["Candle guides"]} /></h2>
+            <p className="lede rv-i" style={{ ["--i" as any]: 3 }}>Choosing a candle gift, picking a fragrance, or wondering about soy wax? Start with a guide.</p>
+          </div>
+          <ul className="policy">
+            <li><Link href="/guides/scented-candles-for-gifting">Scented candles for gifting — how to choose a candle gift</Link></li>
+            <li><Link href="/guides/how-to-choose-candle-fragrance">How to choose a candle fragrance by family and room size</Link></li>
+            <li><Link href="/guides/soy-wax-vs-paraffin-candles">Soy wax vs paraffin candles — an honest comparison</Link></li>
+            <li><Link href="/guides/seasonal-candle-gift-guide">Candle gift guide for Diwali, Valentine&apos;s Day and birthdays</Link></li>
+            <li><Link href="/candle-care">Candle care guide — first burn, wick trimming and storage</Link></li>
+          </ul>
+        </Reveal>
+      </section>
       <Story />
       <GiftingBand />
       <Closing />

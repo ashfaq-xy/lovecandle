@@ -1,8 +1,13 @@
 import PolicyPage from "@/components/PolicyPage";
 import "@/styles/product.css";
 import "@/styles/home.css";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = { title: "FAQ", description: "Answers about ordering, delivery, payments, gifting and candle care at LOVE CANDLE.", alternates: { canonical: "/faq" }, openGraph: { title: "FAQ — LOVE CANDLE", description: "Answers about ordering, delivery, payments, gifting and candle care at LOVE CANDLE.", url: "/faq" } };
+export const metadata = pageMetadata({
+  title: "Candle Orders FAQ — Delivery, Payment and Gifting",
+  description: "Answers about ordering scented candles from LOVE CANDLE: delivery across India, payments, gift notes, returns and candle care.",
+  path: "/faq",
+});
 
 const sections = [
         {

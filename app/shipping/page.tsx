@@ -2,8 +2,13 @@ import PolicyPage from "@/components/PolicyPage";
 import { site } from "@/data/config";
 import "@/styles/product.css";
 import "@/styles/home.css";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = { title: "Shipping & Delivery", description: "How LOVE CANDLE orders are packed, dispatched and delivered across India.", alternates: { canonical: "/shipping" }, openGraph: { title: "Shipping & Delivery — LOVE CANDLE", description: "How LOVE CANDLE orders are packed, dispatched and delivered across India.", url: "/shipping" } };
+export const metadata = pageMetadata({
+  title: "Shipping and Delivery Across India",
+  description: "How LOVE CANDLE orders are packed, dispatched and delivered across India — timelines, delivery charges and tracking for your scented candles.",
+  path: "/shipping",
+});
 
 export default function Shipping() {
   return (

@@ -2,13 +2,14 @@ import Link from "next/link";
 import { products, displayName, categories } from "@/lib/products";
 import "@/styles/product.css";
 import "@/styles/home.css";
+import { pageMetadata } from "@/lib/seo";
+import { productPath } from "@/lib/seo-core";
 
-export const metadata = {
-  title: "Site map",
-  description: "Every page on lovecandle.in in one list — shop, guides, help and policies.",
-  alternates: { canonical: "/site-map" },
-  openGraph: { title: "Site map — LOVE CANDLE", description: "Every page on lovecandle.in in one list.", url: "/site-map" },
-};
+export const metadata = pageMetadata({
+  title: "Site Map — Candles, Guides and Policies",
+  description: "Every page on lovecandle.in in one place: scented soy wax candles, collections, gifting and candle care guides, and store policies.",
+  path: "/site-map",
+});
 
 const groups: Array<{ h: string; links: Array<[string, string]> }> = [
   {
@@ -24,6 +25,11 @@ const groups: Array<{ h: string; links: Array<[string, string]> }> = [
   {
     h: "Guides",
     links: [
+      ["/guides", "Candle guides"],
+      ["/guides/scented-candles-for-gifting", "Scented candles for gifting"],
+      ["/guides/soy-wax-vs-paraffin-candles", "Soy wax vs paraffin candles"],
+      ["/guides/how-to-choose-candle-fragrance", "How to choose a candle fragrance"],
+      ["/guides/seasonal-candle-gift-guide", "Seasonal candle gift guide"],
       ["/candle-care", "Candle care guide"],
       ["/gifting-guide", "Gifting guide"],
       ["/our-story", "Our Story"],
@@ -74,7 +80,7 @@ export default function Page() {
           <h2>All candles</h2>
           <ul>
             {products.map((p) => (
-              <li key={p.id}><Link href={`/shop/${p.id}`}>{displayName(p)}</Link></li>
+              <li key={p.id}><Link href={productPath(p)}>{displayName(p)}</Link></li>
             ))}
           </ul>
         </section>

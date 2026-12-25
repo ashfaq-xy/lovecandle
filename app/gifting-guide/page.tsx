@@ -4,13 +4,13 @@ import { displayName, money } from "@/lib/products";
 import { Grid } from "@/components/ProductCard";
 import "@/styles/product.css";
 import "@/styles/home.css";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = {
-  title: "Gifting Guide",
-  description: "Choose a LOVE CANDLE gift by occasion and budget — birthday, anniversary, wedding, housewarming and festive candles from ₹15, with gift notes and GST-inclusive prices.",
-  alternates: { canonical: "/gifting-guide" },
-  openGraph: { title: "Gifting Guide — LOVE CANDLE", description: "Candle gifts by occasion and budget, from small return gifts to the premium Jar Candle.", url: "/gifting-guide" },
-};
+export const metadata = pageMetadata({
+  title: "Candle Gifting Guide by Occasion and Budget",
+  description: "Choose a LOVE CANDLE candle gift by occasion and budget — birthday, anniversary, wedding, housewarming and festive soy wax candles, with gift notes and GST-inclusive prices.",
+  path: "/gifting-guide",
+});
 
 // Built only from the existing catalogue: real products, real prices,
 // the occasions already published on /gifting. No invented scents.

@@ -4,8 +4,13 @@ import { site } from "@/data/config";
 import { getLegalSettings } from "@/lib/legal-settings";
 import "@/styles/product.css";
 import "@/styles/home.css";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = { title: "Privacy Policy", description: "How LOVE CANDLE collects, uses and protects your personal information.", alternates: { canonical: "/privacy" }, openGraph: { title: "Privacy Policy — LOVE CANDLE", description: "How LOVE CANDLE collects, uses and protects your personal information.", url: "/privacy" } };
+export const metadata = pageMetadata({
+  title: "Privacy Policy",
+  description: "How LOVE CANDLE collects, uses and protects your personal information when you shop for scented candles at lovecandle.in.",
+  path: "/privacy",
+});
 
 // DPDP Act 2023 privacy notice: itemised data, purpose and example for
 // each item, the processors involved, your rights and how to use them.

@@ -23,8 +23,8 @@ export default function ProductGallery({ p }: { p: Product }) {
         {cur ? (
           cur.startsWith("http")
             // eslint-disable-next-line @next/next/no-img-element
-            ? <img key={cur} className="pg-img" src={cur} alt={`${displayName(p)}, image ${i + 1}`} onError={() => setBad(b => ({ ...b, [cur]: true }))} style={zoom ? { transform: "scale(1.7)", transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined} />
-            : <Image key={cur} className="pg-img" src={cur} alt={`${displayName(p)}, image ${i + 1}`} fill priority sizes="(max-width:900px) 92vw, 560px" onError={() => setBad(b => ({ ...b, [cur]: true }))} style={zoom ? { transform: "scale(1.7)", transformOrigin: `${zoom.x}% ${zoom.y}%`, objectFit: "contain" } : { objectFit: "contain" }} />
+            ? <img key={cur} className="pg-img" src={cur} alt={`${displayName(p)} scented candle by LOVE CANDLE, photo ${i + 1}`} onError={() => setBad(b => ({ ...b, [cur]: true }))} style={zoom ? { transform: "scale(1.7)", transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined} />
+            : <Image key={cur} className="pg-img" src={cur} alt={`${displayName(p)} scented candle by LOVE CANDLE, photo ${i + 1}`} fill priority sizes="(max-width:900px) 92vw, 560px" onError={() => setBad(b => ({ ...b, [cur]: true }))} style={zoom ? { transform: "scale(1.7)", transformOrigin: `${zoom.x}% ${zoom.y}%`, objectFit: "contain" } : { objectFit: "contain" }} />
         ) : (
           <>
             <CandleArt family={f} shape={shapeKind(p.shape, p.name)} className="pg-art" label={`${displayName(p)} illustration — photograph coming soon`} />
@@ -37,7 +37,7 @@ export default function ProductGallery({ p }: { p: Product }) {
           {imgs.map((s, k) => (
             <li key={s}>
               <button type="button" onClick={() => setI(k)} aria-label={`Show image ${k + 1} of ${imgs.length}`} aria-current={k === i ? "true" : undefined} className={k === i ? "on" : ""}>
-                {s.startsWith("http") ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={s} alt={`${displayName(p)}, image ${k + 1}`} /> : <Image src={s} alt={`${displayName(p)}, image ${k + 1}`} fill sizes="80px" style={{ objectFit: "cover" }} />}
+                {s.startsWith("http") ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={s} loading="lazy" decoding="async" alt={`${displayName(p)} scented candle thumbnail ${k + 1}`} /> : <Image src={s} alt={`${displayName(p)} scented candle thumbnail ${k + 1}`} fill sizes="80px" style={{ objectFit: "cover" }} />}
               </button>
             </li>
           ))}

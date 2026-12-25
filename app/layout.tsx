@@ -17,15 +17,18 @@ import PostHogProvider from "@/components/PostHogProvider";
 import ShopChrome from "@/components/ShopChrome";
 import ServiceWorker from "@/components/ServiceWorker";
 import { site } from "@/data/config";
+import { SITE_URL } from "@/lib/seo-core";
 import { getLegalSettings } from "@/lib/legal-settings";
 
-const base = (process.env.NEXT_PUBLIC_SITE_URL || "https://lovecandle.in").replace(/\/$/, "");
+const base = SITE_URL; // canonical host is always the apex, even on www / vercel.app
 export const metadata: Metadata = {
   metadataBase: new URL(base),
-  title: { default: "LOVE CANDLE — Light of Love", template: "%s — LOVE CANDLE" },
-  description: "LOVE CANDLE — scented candles and thoughtful gifting. Explore the Scent Archive and find a fragrance that feels like you. Light of love.",
-  openGraph: { type: "website", siteName: "LOVE CANDLE", title: "LOVE CANDLE — Light of Love", description: "Scented candles and thoughtful gifting.", images: [{ url: "/og.jpg", width: 1200, height: 630, alt: "LOVE CANDLE — light of love" }] },
-  twitter: { card: "summary_large_image" },
+  title: { default: "Scented Soy Wax Candles in India — LOVE CANDLE", template: "%s — LOVE CANDLE" },
+  description: "Hand-poured scented soy wax candles made in Delhi and delivered across India. Shop floral, fresh, woody and romantic candles, plus candle gifts for every occasion.",
+  alternates: { canonical: base },
+  openGraph: { type: "website", siteName: "LOVE CANDLE", locale: "en_IN", title: "Scented Soy Wax Candles in India — LOVE CANDLE", description: "Hand-poured scented soy wax candles and thoughtful candle gifts, delivered across India.", url: base, images: [{ url: "/og.jpg", width: 1200, height: 630, alt: "LOVE CANDLE — scented soy wax candles, hand-poured in India" }] },
+  twitter: { card: "summary_large_image", title: "Scented Soy Wax Candles in India — LOVE CANDLE", description: "Hand-poured scented soy wax candles and thoughtful candle gifts, delivered across India.", images: ["/og.jpg"] },
+  robots: { index: true, follow: true },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#F3EEE3" };
 
@@ -43,7 +46,21 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     email: site.email,
     telephone: `+${site.whatsapp}`,
     address: { "@type": "PostalAddress", streetAddress: site.address, addressCountry: "IN" },
+    logo: `${base}/logo.jpg`,
     sameAs: [site.instagram],
+  };
+  const websiteLd = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "LOVE CANDLE",
+    url: base,
+    inLanguage: "en-IN",
+    publisher: { "@type": "Organization", name: "LOVE CANDLE", url: base },
+    potentialAction: {
+      "@type": "SearchAction",
+      target: { "@type": "EntryPoint", urlTemplate: `${base}/shop?q={search_term_string}` },
+      "query-input": "required name=search_term_string",
+    },
   };
   return (
     <html lang="en">
@@ -59,6 +76,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </ProductsProvider>
         </PostHogProvider>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgLd).replace(/</g, "\\u003c") }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteLd).replace(/</g, "\\u003c") }} />
       </body>
     </html>
   );

@@ -1,8 +1,13 @@
 import PolicyPage from "@/components/PolicyPage";
 import "@/styles/product.css";
 import "@/styles/home.css";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = { title: "Refunds & Returns", description: "LOVE CANDLE's policy for damaged items, cancellations, replacements and refunds.", alternates: { canonical: "/refunds" }, openGraph: { title: "Refunds & Returns — LOVE CANDLE", description: "LOVE CANDLE's policy for damaged items, cancellations, replacements and refunds.", url: "/refunds" } };
+export const metadata = pageMetadata({
+  title: "Refunds and Returns",
+  description: "LOVE CANDLE's policy for damaged candles, cancellations, replacements and refunds — send a photo within 48 hours of delivery and we will make it right.",
+  path: "/refunds",
+});
 
 export default function Refunds() {
   return (

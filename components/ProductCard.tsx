@@ -4,13 +4,14 @@ import QuickAdd from "./QuickAdd";
 import WishlistButton from "./WishlistButton";
 import { discountPct, displayName, familyLabel, familyOf, hasDiscount, inStock, money, type Product } from "@/lib/products";
 import { LOW_STOCK_THRESHOLD } from "@/lib/round3-core";
+import { productPath } from "@/lib/seo-core";
 
 export default function ProductCard({ p, i = 0, priority = false }: { p: Product; i?: number; priority?: boolean }) {
   const f = familyOf(p);
   return (
     <article className="pc rv-i" style={{ ["--i" as any]: i, ["--t" as any]: f.tint, ["--dp" as any]: f.deep }}>
       <div className="pc-media">
-        <Link href={`/shop/${p.id}`} className="pc-img" aria-label={`${displayName(p)}, ${familyLabel(p)}`}>
+        <Link href={productPath(p)} className="pc-img" aria-label={`${displayName(p)}, ${familyLabel(p)}`}>
           <ProductArt p={p} priority={priority} sizes="(max-width:600px) 46vw, (max-width:1000px) 30vw, 300px" />
         </Link>
         <div className="pc-tags">{p.isNew && <span>New</span>}{p.bestseller && <span>Bestseller</span>}{!inStock(p) ? <span className="oos">Out of stock</span> : p.stockQty != null && p.stockQty > 0 && p.stockQty <= LOW_STOCK_THRESHOLD ? <span>Only {p.stockQty} left</span> : null}</div>
@@ -18,7 +19,7 @@ export default function ProductCard({ p, i = 0, priority = false }: { p: Product
       </div>
       <div className="pc-b">
         <p className="pc-f" style={{ color: f.deep }}>{familyLabel(p)}</p>
-        <h2><Link href={`/shop/${p.id}`}>{displayName(p)}</Link></h2>
+        <h2><Link href={productPath(p)}>{displayName(p)}</Link></h2>
         <p className="pc-p"><strong className={p.price == null ? "muted" : ""}>{money(p.price)}</strong>{hasDiscount(p) && <><s>{money(p.originalPrice)}</s><em>{discountPct(p)}% off</em></>}</p>
       </div>
       <QuickAdd p={p} />

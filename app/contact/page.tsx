@@ -4,7 +4,12 @@ import { site } from "@/data/config";
 import { getLegalSettings } from "@/lib/legal-settings";
 import "@/styles/product.css";
 import "@/styles/home.css";
-export const metadata = { title: "Contact", description: "Get in touch with LOVE CANDLE on WhatsApp, email or Instagram.", alternates: { canonical: "/contact" }, openGraph: { title: "Contact — LOVE CANDLE", description: "Get in touch with LOVE CANDLE on WhatsApp, email or Instagram.", url: "/contact" } };
+import { pageMetadata } from "@/lib/seo";
+export const metadata = pageMetadata({
+  title: "Contact Us — Candle Orders and Support",
+  description: "Get in touch with LOVE CANDLE on WhatsApp, email or Instagram for candle orders, gifting help and support. We reply personally.",
+  path: "/contact",
+});
 export default async function Contact() {
   const legal = await getLegalSettings();
   return (
