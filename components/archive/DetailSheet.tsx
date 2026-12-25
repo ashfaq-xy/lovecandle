@@ -3,7 +3,7 @@ import Link from "next/link";
 import { createPortal } from "react-dom";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import AddToBag from "../AddToBag";
-import CandleArt from "../CandleArt";
+import CandleArt, { shapeKind } from "../CandleArt";
 import NotesLadder from "../NotesLadder";
 import { IconBag, IconPrev } from "../Icons";
 import { useCart } from "@/lib/cart";
@@ -63,7 +63,7 @@ function Poster({ p, play, reduce }: { p: Product; play: boolean; reduce: boolea
         <path d="M44 716V270a196 196 0 0 1 392 0v446Z" fill="url(#arch-g)" />
         <path d="M60 716V272a180 180 0 0 1 360 0v444Z" fill="none" stroke={f.deep} strokeOpacity=".22" />
         {imgUrl ? <image href={imgUrl} x="70" y="170" width="340" height="500" preserveAspectRatio="xMidYMid meet" />
-          : <CandleArt family={f} x="76" y="190" width="328" height="426" />}
+          : <CandleArt family={f} shape={shapeKind(p.shape, p.name)} x="76" y="190" width="328" height="426" />}
         <ellipse cx="240" cy="718" rx="150" ry="9" fill="#2a1a16" opacity=".12" />
       </g>
     </svg>

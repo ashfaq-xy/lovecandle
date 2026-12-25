@@ -25,17 +25,15 @@ export async function POST(req: Request) {
     if ((await lookupPinCode(customer.pincode)).status === "invalid") {
       throw new OrderError("Please enter a valid PIN code.");
     }
-    const p = await priceOrder(body.items, body.coupon);
+    const p = await priceOrder(body.items, body.coupon, { enforceMinimum: true, forOnlinePayment: true });
     const record = await createOrderRecord(p, customer);
     recordId = record.id;
+    // Notes carry no customer PII — name/phone/address stay in our own
+    // order record, not in the payment gateway's dashboard.
     const order = await createRazorpayOrder(p.amountPaise, `lc-${record.id.slice(0, 24)}`, {
       order_ref: record.id,
       items: p.lines.map((l) => `${l.id}x${l.qty}`).join(",").slice(0, 250),
       ...(p.coupon ? { coupon: p.coupon } : {}),
-      customer_name: customer.name.slice(0, 250),
-      customer_phone: customer.phone,
-      customer_pincode: customer.pincode,
-      customer_address: customer.address.slice(0, 250),
     });
     await attachRazorpayOrder(record.id, order.id);
     return json({

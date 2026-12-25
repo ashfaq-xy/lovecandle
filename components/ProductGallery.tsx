@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import { useState } from "react";
-import CandleArt from "./CandleArt";
+import CandleArt, { shapeKind } from "./CandleArt";
 import { displayName, familyOf, type Product } from "@/lib/products";
 
 /** Functional gallery: thumbnails switch the main image; hover-zoom on fine pointers. Falls back to the illustrated candle. */
@@ -27,8 +27,8 @@ export default function ProductGallery({ p }: { p: Product }) {
             : <Image key={cur} className="pg-img" src={cur} alt={`${displayName(p)}, image ${i + 1}`} fill priority sizes="(max-width:900px) 92vw, 560px" onError={() => setBad(b => ({ ...b, [cur]: true }))} style={zoom ? { transform: "scale(1.7)", transformOrigin: `${zoom.x}% ${zoom.y}%`, objectFit: "contain" } : { objectFit: "contain" }} />
         ) : (
           <>
-            <CandleArt family={f} className="pg-art" label={`Illustration of a ${f.name} candle`} />
-            <span className="pg-note">Photograph coming soon</span>
+            <CandleArt family={f} shape={shapeKind(p.shape, p.name)} className="pg-art" label={`${displayName(p)} illustration — photograph coming soon`} />
+            <span className="pg-note">Illustration — photograph coming soon</span>
           </>
         )}
       </div>

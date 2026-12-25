@@ -3,9 +3,8 @@ import type { NextRequest } from "next/server";
 
 // Detection-only honeypot + honeytoken: these paths have no legitimate use
 // on this site. Any hit is automated probing. We log it (visible in Vercel
-// function logs) and, for the decoy config paths, serve obviously-fake
-// canary values. No real secret is ever served here, no other routes are
-// affected, and nothing hacks back — detection only.
+// function logs) and answer a plain 404 — no decoy secret body is served,
+// so scanners cannot report a false leak. Nothing hacks back.
 //
 // Honeytoken marker: CANARY_LOVECANDLE_HONEYTOKEN
 // Every decoy value below contains this marker, so (a) it is instantly
@@ -34,30 +33,6 @@ const DECOY_ENV_PATHS = new Set([
   "/backup.env",
 ]);
 
-const DECOY_ENV_BODY = [
-  "# LOVE CANDLE production config (decoy — canary values, not real secrets)",
-  `DATABASE_URL=postgres://canary:${HONEYTOKEN_MARKER}_f4eec1fec7d049d9ffb866ca@canary.invalid:5432/lovecandle`,
-  `ADMIN_SECRET=${HONEYTOKEN_MARKER}_admin_f4eec1fec7d049d9ffb866ca`,
-  `RAZORPAY_KEY_ID=rzp_test_${HONEYTOKEN_MARKER}`,
-  `RAZORPAY_KEY_SECRET=${HONEYTOKEN_MARKER}_rzp_f4eec1fec7d049d9ffb866ca`,
-  `CAPTCHA_SECRET=${HONEYTOKEN_MARKER}_captcha_f4eec1fec7d049d9ffb866ca`,
-  `NEXTAUTH_SECRET=${HONEYTOKEN_MARKER}_auth_f4eec1fec7d049d9ffb866ca`,
-  "",
-].join("\n");
-
-const DECOY_GIT_CONFIG_BODY = [
-  "[core]",
-  "\trepositoryformatversion = 0",
-  "\tfilemode = true",
-  "\tbare = false",
-  '[remote "origin"]',
-  `\turl = https://${HONEYTOKEN_MARKER}_f4eec1fec7d049d9ffb866ca@canary.invalid/lovecandle.git`,
-  "\tfetch = +refs/heads/*:refs/remotes/origin/*",
-  '[branch "main"]',
-  "\tremote = origin",
-  "\tmerge = refs/heads/main",
-  "",
-].join("\n");
 
 function isHoneypotPath(pathname: string): boolean {
   if (HONEYPOT_EXACT.has(pathname)) return true;
@@ -108,20 +83,19 @@ export function middleware(req: NextRequest) {
     });
   }
 
-  // Decoy config paths: log the hit, serve fake canary values.
+  // Decoy config paths: log the hit, answer a plain 404. Serving fake
+  // secrets with 200 risks a scanner or payment reviewer reporting a
+  // false leak; the log line keeps the detection value.
   if (DECOY_ENV_PATHS.has(pathname) || pathname === "/.git/config") {
     logEvent(req, "honeytoken_hit", pathname);
-    return new NextResponse(
-      pathname === "/.git/config" ? DECOY_GIT_CONFIG_BODY : DECOY_ENV_BODY,
-      {
-        status: 200,
-        headers: {
-          "content-type": "text/plain; charset=utf-8",
-          "cache-control": "no-store",
-          "x-robots-tag": "noindex, nofollow",
-        },
+    return new NextResponse("Not Found", {
+      status: 404,
+      headers: {
+        "content-type": "text/plain; charset=utf-8",
+        "cache-control": "no-store",
+        "x-robots-tag": "noindex, nofollow",
       },
-    );
+    });
   }
 
   if (!isHoneypotPath(pathname)) {

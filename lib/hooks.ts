@@ -15,7 +15,7 @@ export const useReducedMotion = () => useMedia("(prefers-reduced-motion: reduce)
 /** Brief "Added ✓" confirmation state for add-to-bag buttons. */
 export function useAddedTick(ms = 1500) {
   const [added, setAdded] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const markAdded = useCallback(() => {
     setAdded(true);
     clearTimeout(timer.current);
@@ -39,7 +39,7 @@ export function useScrollLock(on: boolean) {
 }
 
 /** Keep Tab focus inside `ref` while `on`. Returns focus to the previously focused element on close. */
-export function useFocusTrap(ref: React.RefObject<HTMLElement>, on: boolean, initial?: () => HTMLElement | null) {
+export function useFocusTrap(ref: React.RefObject<HTMLElement | null>, on: boolean, initial?: () => HTMLElement | null) {
   useEffect(() => {
     if (!on) return;
     const prev = document.activeElement as HTMLElement | null;

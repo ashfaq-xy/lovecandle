@@ -11,7 +11,7 @@ export async function POST(req: Request) {
   try { body = await req.json(); } catch { return bad("Invalid request"); }
   try {
     const p = await priceOrder(body.items, body.coupon);
-    return json({ ok: true, subtotal: p.subtotal, discount: p.discount, delivery: p.delivery, deliveryConfigured: p.deliveryConfigured, total: p.total, coupon: p.coupon });
+    return json({ ok: true, subtotal: p.subtotal, discount: p.discount, delivery: p.delivery, deliveryConfigured: p.deliveryConfigured, total: p.total, coupon: p.coupon, minimumOrder: p.minimumOrder, minimumShortfall: p.minimumShortfall });
   } catch (e) {
     if (e instanceof PricingError) return bad(e.message, e.status);
     console.error("[payments] quote failed", e);

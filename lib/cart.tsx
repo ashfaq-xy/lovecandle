@@ -36,7 +36,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [bump, setBump] = useState(0);
   const [toast, setToast] = useState<Toast | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const tk = useRef(0);
 
   useEffect(() => {
@@ -53,7 +53,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
     window.addEventListener("storage", f); return () => window.removeEventListener("storage", f);
   }, []);
 
+  const itemsRef = useRef<Item[]>([]);
+  itemsRef.current = items;
   const dismissToast = useCallback(() => { clearTimeout(timer.current); setToast(null); }, []);
+  // The added-to-bag toast must never sit over the open bag/checkout.
+  const setOpenAndDismiss = useCallback((v: boolean) => {
+    if (v) dismissToast();
+    setOpen(v);
+  }, [dismissToast]);
   const notify = useCallback((text: string, kind: "ok" | "error" = "ok", bag = false) => {
     clearTimeout(timer.current);
     setToast({ key: ++tk.current, text, kind, bag });
@@ -64,12 +71,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const p = findProduct(id);
     if (!p) { notify("Couldn’t add to bag. Please try again.", "error"); return false; }
     if (!inStock(p)) { notify(`${displayName(p)} is currently out of stock.`, "error"); return false; }
-    let capped = false;
+    // Read current quantity from a ref, not from inside the state
+    // updater, so the maximum-quantity message is reliable.
+    const cur = itemsRef.current.find(i => i.id === id);
+    const capped = (cur?.q ?? 0) + qty > MAX_QTY;
+    const next = Math.min(MAX_QTY, (cur?.q ?? 0) + qty);
     setItems(prev => {
-      const cur = prev.find(i => i.id === id);
-      const next = Math.min(MAX_QTY, (cur?.q ?? 0) + qty);
-      capped = (cur?.q ?? 0) + qty > MAX_QTY;
-      return cur ? prev.map(i => (i.id === id ? { ...i, q: next } : i)) : [...prev, { id, q: next }];
+      const existing = prev.find(i => i.id === id);
+      return existing ? prev.map(i => (i.id === id ? { ...i, q: next } : i)) : [...prev, { id, q: next }];
     });
     setBump(b => b + 1);
     notify(capped ? `Maximum ${MAX_QTY} per candle. Bag updated.` : `${displayName(p)} added to your bag.`, "ok", true);
@@ -81,6 +90,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const count = useMemo(() => items.reduce((a, i) => a + i.q, 0), [items]);
   const qtyOf = useCallback((id: string) => items.find(i => i.id === id)?.q ?? 0, [items]);
 
-  const value = useMemo(() => ({ items, count, bump, open, setOpen, add, change, remove, clear, qtyOf, toast, notify, dismissToast }), [items, count, bump, open, add, change, remove, clear, qtyOf, toast, notify, dismissToast]);
+  const value = useMemo(() => ({ items, count, bump, open, setOpen: setOpenAndDismiss, add, change, remove, clear, qtyOf, toast, notify, dismissToast }), [items, count, bump, open, setOpenAndDismiss, add, change, remove, clear, qtyOf, toast, notify, dismissToast]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

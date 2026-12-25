@@ -19,6 +19,7 @@ const adminHeaders = [
   ...baseHeaders.filter((h) => h.key !== "Referrer-Policy"),
   { key: "Referrer-Policy", value: "no-referrer" },
   { key: "X-Robots-Tag", value: "noindex, nofollow" },
+  { key: "Cache-Control", value: "no-store" },
 ];
 
 export default {
@@ -27,6 +28,7 @@ export default {
     return [
       { source: "/:path*", headers: baseHeaders },
       { source: "/admin", headers: adminHeaders },
+      { source: "/admin/:path*", headers: adminHeaders },
       { source: "/api/admin/:path*", headers: adminHeaders },
     ];
   },

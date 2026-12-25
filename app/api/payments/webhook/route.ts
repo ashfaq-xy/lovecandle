@@ -1,6 +1,7 @@
 import { json } from "@/lib/loyalty/http";
 import { verifyWebhookSignature, webhookConfigured } from "@/lib/payments/razorpay";
-import { markOrderPaid } from "@/lib/orders";
+import { claimOrderNotification, markOrderPaid, releaseOrderNotification } from "@/lib/orders";
+import { notifyOwnerOfPaidOrder } from "@/lib/order-notify";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +25,11 @@ export async function POST(req: Request) {
     try {
       const marked = await markOrderPaid(orderId, paymentId, amount);
       if (!marked) console.error("[payments] webhook for unknown/mismatched order", orderId);
+      else if (await claimOrderNotification(marked.order.id)) {
+        if (!(await notifyOwnerOfPaidOrder(marked.order))) {
+          await releaseOrderNotification(marked.order.id);
+        }
+      }
     } catch (e) {
       console.error("[payments] webhook handling failed", e);
       return json({ ok: false, message: "Handling failed." }, 500);

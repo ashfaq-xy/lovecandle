@@ -14,10 +14,11 @@ import { twoFactorEncryptionKeys } from "./crypto";
 //     on the signed-in admin's enrollment screen.
 //  3. Recovery codes are shown once at enrollment; only their hashes
 //     are stored, and each works exactly once.
-//  4. A database outage falls back to password-only sign-in (same
-//     fail-open philosophy as the login guard) so a Neon outage can
-//     never lock the real admin out. The password and all guessing
-//     protections still apply in that window.
+//  4. Fail closed: if the database or secret decryption fails, sign-in
+//     is refused with a "try again shortly" message instead of silently
+//     dropping to password-only. The refusal is temporary (it clears
+//     when the database does), so the owner is never permanently locked
+//     out, but an outage can never downgrade security.
 
 const ISSUER = "LOVE CANDLE";
 const ACCOUNT = "admin";
@@ -207,17 +208,20 @@ const pendingFresh = (row: TwoFactorRow | null): boolean =>
 
 // --- Public API ------------------------------------------------------------------
 
-export async function twoFactorStatus(): Promise<{ enabled: boolean; pending: boolean; recoveryCodesLeft: number }> {
+export async function twoFactorStatus(): Promise<{ enabled: boolean; pending: boolean; recoveryCodesLeft: number; unavailable: boolean }> {
   try {
     const row = await readRow();
     return {
       enabled: Boolean(row?.enabled && row.secret_enc),
       pending: pendingFresh(row),
       recoveryCodesLeft: row?.recovery_hashes.length ?? 0,
+      unavailable: false,
     };
   } catch (e) {
+    // Fail closed: callers must refuse sign-in rather than assume 2FA
+    // is off when its state cannot be read.
     console.error("[admin] 2FA status check failed", e);
-    return { enabled: false, pending: false, recoveryCodesLeft: 0 };
+    return { enabled: false, pending: false, recoveryCodesLeft: 0, unavailable: true };
   }
 }
 
@@ -259,15 +263,16 @@ export async function confirmTwoFactorEnrollment(code: string): Promise<{ recove
 }
 
 /** Check a sign-in code: 6-digit TOTP, or a one-time recovery code.
- *  Returns "not-enabled" when 2FA is off (password-only sign-in),
- *  including the database-outage fallback. */
-export async function verifyTwoFactorCode(code: string): Promise<"ok" | "bad" | "not-enabled"> {
+ *  "not-enabled" only when 2FA is genuinely off. Database/decrypt
+ *  failures return "unavailable" and sign-in must be refused
+ *  (fail closed), never downgraded to password-only. */
+export async function verifyTwoFactorCode(code: string): Promise<"ok" | "bad" | "not-enabled" | "unavailable"> {
   let row: TwoFactorRow | null;
   try {
     row = await readRow();
   } catch (e) {
-    console.error("[admin] 2FA check failed, falling back to password-only", e);
-    return "not-enabled";
+    console.error("[admin] 2FA check failed; refusing sign-in (fail closed)", e);
+    return "unavailable";
   }
   if (!row?.enabled || !row.secret_enc) return "not-enabled";
   const given = code.trim();
@@ -275,9 +280,10 @@ export async function verifyTwoFactorCode(code: string): Promise<"ok" | "bad" | 
     const secret = decryptSecret(row.secret_enc);
     if (!secret) {
       // Secret unreadable (e.g. every env secret rotated at once).
-      // Never lock the admin out over our own key handling.
-      console.error("[admin] 2FA secret could not be decrypted; falling back to password-only");
-      return "not-enabled";
+      // Fail closed: refuse sign-in instead of password-only. Recovery
+      // codes below still work, as they do not need the TOTP secret.
+      console.error("[admin] 2FA secret could not be decrypted; refusing TOTP sign-in (fail closed)");
+      return "unavailable";
     }
     const step = matchTotpStep(secret, given);
     if (step === null || (row.last_step !== null && step <= row.last_step)) return "bad";

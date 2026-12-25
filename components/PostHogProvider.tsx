@@ -1,7 +1,8 @@
 "use client";
 
 import { Suspense, useEffect } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
+import { isTrackablePath, sanitizeAnalyticsUrl, scrubAnalyticsProperties } from "@/lib/analytics-url";
 
 // PostHog analytics, env-gated: with no NEXT_PUBLIC_POSTHOG_KEY set the
 // provider renders children only and nothing is loaded or sent, so the
@@ -21,7 +22,7 @@ const queuedPageviews: string[] = [];
 function load(): Promise<PostHog | null> {
   if (client) return Promise.resolve(client);
   if (!key || typeof window === "undefined") return Promise.resolve(null);
-  if (window.location.pathname.startsWith("/admin")) return Promise.resolve(null);
+  if (!isTrackablePath(window.location.pathname)) return Promise.resolve(null);
   if (!loading) {
     loading = import("posthog-js")
       .then((mod) => {
@@ -33,10 +34,12 @@ function load(): Promise<PostHog | null> {
           autocapture: true,
           disable_session_recording: true,
           person_profiles: "identified_only",
+          // Reward QR codes live in /reward/{code} URLs and search terms
+          // in query strings — neither may reach analytics. Drop events
+          // from untrackable pages and strip every query string.
           before_send: (event) => {
-            const url = String(event?.properties?.$current_url || "");
-            if (url.includes("/admin")) return null;
-            return event;
+            if (!event) return null;
+            return scrubAnalyticsProperties(event.properties) ? event : null;
           },
         });
         client = posthog;
@@ -52,12 +55,11 @@ function load(): Promise<PostHog | null> {
 
 function PageviewTracker() {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
 
   useEffect(() => {
-    if (!key || !pathname || pathname.startsWith("/admin")) return;
-    const query = searchParams?.toString();
-    const url = window.location.origin + pathname + (query ? `?${query}` : "");
+    if (!key || !pathname || !isTrackablePath(pathname)) return;
+    const url = sanitizeAnalyticsUrl(window.location.origin + pathname);
+    if (!url) return;
     if (client) {
       client.capture("$pageview", { $current_url: url });
       return;
@@ -74,7 +76,7 @@ function PageviewTracker() {
     }
     const id = window.setTimeout(start, 1500);
     return () => window.clearTimeout(id);
-  }, [pathname, searchParams]);
+  }, [pathname]);
 
   return null;
 }

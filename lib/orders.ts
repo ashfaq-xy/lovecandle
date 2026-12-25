@@ -14,6 +14,7 @@ export interface CustomerDetails {
   phone: string;
   address: string;
   pincode: string;
+  giftNote?: string;
 }
 
 export interface OrderRecord {
@@ -21,6 +22,7 @@ export interface OrderRecord {
   razorpayOrderId: string | null;
   paymentId: string | null;
   status: "created" | "paid" | "failed";
+  source: "online" | "whatsapp";
   customer: CustomerDetails;
   lines: PricedOrder["lines"];
   subtotal: number;
@@ -30,9 +32,13 @@ export interface OrderRecord {
   total: number;
   amountPaise: number;
   coupon: string | null;
+  giftNote: string | null;
   createdAt: string;
   paidAt: string | null;
 }
+
+/** Short customer-facing order number, derived from the record id. */
+export const orderNumberOf = (id: string) => `LC-${id.replace(/-/g, "").slice(0, 8).toUpperCase()}`;
 
 export class OrderError extends Error {
   status: number;
@@ -46,53 +52,89 @@ export function validateCustomer(raw: unknown): CustomerDetails {
   const phone = phoneRaw.replace(/^\+91/, "").replace(/^91(?=[6-9]\d{9}$)/, "");
   const address = typeof c.address === "string" ? c.address.trim().replace(/\s+/g, " ") : "";
   const pincode = typeof c.pincode === "string" ? c.pincode.trim() : "";
+  const giftNote = typeof c.giftNote === "string" ? c.giftNote.trim().replace(/\s+/g, " ").slice(0, 200) : "";
   if (name.length < 2 || name.length > 80) throw new OrderError("Please enter your full name for delivery.");
   if (!/^[6-9]\d{9}$/.test(phone)) throw new OrderError("Please enter a valid 10-digit mobile number.");
   if (address.length < 10 || address.length > 300) throw new OrderError("Please enter your full delivery address.");
   if (!/^[1-9]\d{5}$/.test(pincode)) throw new OrderError("Please enter a valid 6-digit PIN code.");
-  return { name, phone, address, pincode };
+  return { name, phone, address, pincode, ...(giftNote ? { giftNote } : {}) };
 }
 
-// ---------- Delivery settings (admin-editable) ----------
-export interface DeliverySettings { flatFee: number; freeAbove: number; }
-const DEFAULT_DELIVERY: DeliverySettings = { flatFee: 0, freeAbove: 0 };
+// ---------- Store settings (admin-editable) ----------
+// Delivery charge + minimum online order. Both default to 0 = not set;
+// Ashfaq sets the real values in admin when he decides them.
+export interface DeliverySettings {
+  flatFee: number;
+  freeAbove: number;
+  /** True once the owner has set delivery in admin — including an
+   *  explicit "free delivery" choice. Until then online payment is
+   *  blocked so goods are never charged before delivery is priced. */
+  configured: boolean;
+}
+export interface StoreSettings { delivery: DeliverySettings; minimumOrder: number; }
+const DEFAULT_STORE: StoreSettings = {
+  delivery: { flatFee: 0, freeAbove: 0, configured: false },
+  minimumOrder: 0,
+};
 const g = globalThis as unknown as {
-  __lcDelivery?: DeliverySettings;
+  __lcStore?: StoreSettings;
   __lcOrders?: Map<string, OrderRecord>;
   __lcNewsletter?: Set<string>;
 };
 
-export async function getDeliverySettings(): Promise<DeliverySettings> {
-  if (!hasDb()) return g.__lcDelivery ?? DEFAULT_DELIVERY;
+const cleanAmount = (n: number | undefined) =>
+  Number.isFinite(n) && (n as number) >= 0 ? (n as number) : 0;
+
+export async function getStoreSettings(): Promise<StoreSettings> {
+  if (!hasDb()) return g.__lcStore ?? DEFAULT_STORE;
   try {
     await ensureCoreTables();
     const { rows } = await pgPool().query(
-      "SELECT key, value FROM store_settings WHERE key IN ('delivery_flat_fee','delivery_free_above')"
+      "SELECT key, value FROM store_settings WHERE key IN ('delivery_flat_fee','delivery_free_above','minimum_order','delivery_configured')"
     );
     const map = new Map(rows.map((r: { key: string; value: string }) => [r.key, Number(r.value)]));
-    const flatFee = map.get("delivery_flat_fee");
-    const freeAbove = map.get("delivery_free_above");
+    const flatFee = cleanAmount(map.get("delivery_flat_fee"));
+    const freeAbove = cleanAmount(map.get("delivery_free_above"));
     return {
-      flatFee: Number.isFinite(flatFee) && (flatFee as number) >= 0 ? (flatFee as number) : 0,
-      freeAbove: Number.isFinite(freeAbove) && (freeAbove as number) >= 0 ? (freeAbove as number) : 0,
+      delivery: {
+        flatFee,
+        freeAbove,
+        // A fee/threshold already saved counts as configured (legacy
+        // rows predate the explicit flag, incl. intentional free).
+        configured: map.get("delivery_configured") === 1 || flatFee > 0 || freeAbove > 0,
+      },
+      minimumOrder: cleanAmount(map.get("minimum_order")),
     };
   } catch (e) {
-    console.error("[orders] delivery settings read failed, using default", e);
-    return DEFAULT_DELIVERY;
+    console.error("[orders] store settings read failed, using default", e);
+    return DEFAULT_STORE;
   }
 }
 
-export async function setDeliverySettings(s: DeliverySettings): Promise<void> {
+export async function getDeliverySettings(): Promise<DeliverySettings> {
+  return (await getStoreSettings()).delivery;
+}
+
+export async function setStoreSettings(s: StoreSettings): Promise<void> {
   if (!hasDb()) {
-    if (useMemoryDb()) { g.__lcDelivery = s; return; }
+    if (useMemoryDb()) { g.__lcStore = s; return; }
     throw new Error("DATABASE_URL is not set");
   }
   await ensureCoreTables();
   await pgPool().query(
-    `INSERT INTO store_settings (key, value) VALUES ('delivery_flat_fee',$1),('delivery_free_above',$2)
+    `INSERT INTO store_settings (key, value)
+     VALUES ('delivery_flat_fee',$1),('delivery_free_above',$2),('minimum_order',$3),('delivery_configured',$4)
      ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value, updated_at=now()`,
-    [String(s.flatFee), String(s.freeAbove)]
+    [
+      String(s.delivery.flatFee), String(s.delivery.freeAbove), String(s.minimumOrder),
+      s.delivery.configured ? "1" : "0",
+    ]
   );
+}
+
+export async function setDeliverySettings(s: DeliverySettings): Promise<void> {
+  const current = await getStoreSettings();
+  await setStoreSettings({ ...current, delivery: s });
 }
 
 // ---------- Order lifecycle ----------
@@ -109,6 +151,7 @@ const fromRow = (r: Row): OrderRecord => ({
   razorpayOrderId: (r.razorpay_order_id as string) ?? null,
   paymentId: (r.payment_id as string) ?? null,
   status: r.status as OrderRecord["status"],
+  source: (r.source as OrderRecord["source"]) ?? "online",
   customer: {
     name: String(r.customer_name), phone: String(r.customer_phone),
     address: String(r.customer_address), pincode: String(r.customer_pincode),
@@ -116,12 +159,15 @@ const fromRow = (r: Row): OrderRecord => ({
   lines: r.items as PricedOrder["lines"],
   subtotal: Number(r.subtotal), discount: Number(r.discount),
   delivery: Number(r.delivery),
-  // A stored delivery of 0 with a paid total means either free delivery
-  // was configured or it was not set yet; the snapshot total is what
-  // matters, and the admin list shows the amounts as charged.
-  deliveryConfigured: Number(r.delivery) > 0,
+  // Persisted at order time; legacy rows (before the column existed)
+  // fall back to the old reconstruction.
+  deliveryConfigured:
+    r.delivery_configured === null || r.delivery_configured === undefined
+      ? Number(r.delivery) > 0
+      : Boolean(r.delivery_configured),
   total: Number(r.total), amountPaise: Number(r.amount_paise),
   coupon: (r.coupon as string) ?? null,
+  giftNote: (r.gift_note as string) ?? null,
   createdAt: new Date(r.created_at as string).toISOString(),
   paidAt: r.paid_at ? new Date(r.paid_at as string).toISOString() : null,
 });
@@ -131,10 +177,11 @@ const fromRow = (r: Row): OrderRecord => ({
 export async function createOrderRecord(p: PricedOrder, customer: CustomerDetails): Promise<OrderRecord> {
   const rec: OrderRecord = {
     id: randomUUID(),
-    razorpayOrderId: null, paymentId: null, status: "created",
+    razorpayOrderId: null, paymentId: null, status: "created", source: "online",
     customer, lines: p.lines, subtotal: p.subtotal, discount: p.discount,
     delivery: p.delivery, deliveryConfigured: p.deliveryConfigured,
     total: p.total, amountPaise: p.amountPaise, coupon: p.coupon,
+    giftNote: customer.giftNote ?? null,
     createdAt: new Date().toISOString(), paidAt: null,
   };
   if (!hasDb()) {
@@ -147,6 +194,25 @@ export async function createOrderRecord(p: PricedOrder, customer: CustomerDetail
   try {
     await client.query("BEGIN");
     if (p.coupon) {
+      // Retry after a cancelled/failed payment: if this coupon is still
+      // reserved by an earlier unpaid order from the same customer,
+      // release that reservation (and fail the stale order) so the
+      // retry can use the coupon instead of being locked out for the
+      // whole reservation window. A different customer's reservation,
+      // or a redeemed coupon, is never touched — double-spend stays
+      // impossible because the reserve below is still atomic.
+      await client.query(
+        `UPDATE orders SET status='failed'
+         WHERE id = (SELECT reserved_order_id FROM coupons WHERE code=$1)
+           AND status='created' AND customer_phone=$2 AND id <> $3`,
+        [p.coupon, customer.phone, rec.id]
+      );
+      await client.query(
+        `UPDATE coupons SET reserved_order_id=NULL, reserved_until=NULL
+         WHERE code=$1 AND reserved_order_id IN
+           (SELECT id FROM orders WHERE customer_phone=$2 AND status='failed')`,
+        [p.coupon, customer.phone]
+      );
       const r = await client.query(
         `UPDATE coupons
          SET reserved_order_id=$1, reserved_until=now() + ($2 || ' minutes')::interval
@@ -162,10 +228,11 @@ export async function createOrderRecord(p: PricedOrder, customer: CustomerDetail
     }
     await client.query(
       `INSERT INTO orders (id, customer_name, customer_phone, customer_address, customer_pincode,
-         items, subtotal, discount, delivery, total, amount_paise, coupon)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+         items, subtotal, discount, delivery, delivery_configured, total, amount_paise, coupon, gift_note)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
       [rec.id, customer.name, customer.phone, customer.address, customer.pincode,
-       JSON.stringify(p.lines), p.subtotal, p.discount, p.delivery, p.total, p.amountPaise, p.coupon]
+       JSON.stringify(p.lines), p.subtotal, p.discount, p.delivery, p.deliveryConfigured,
+       p.total, p.amountPaise, p.coupon, rec.giftNote]
     );
     await client.query("COMMIT");
     return rec;
@@ -302,4 +369,89 @@ export async function subscribeNewsletter(email: string): Promise<"subscribed" |
     [clean]
   );
   return (r.rowCount ?? 0) > 0 ? "subscribed" : "already";
+}
+
+// ---------- Owner notification claim ----------
+// Atomically claim the one owner notification for a paid order, so the
+// browser verify path and the Razorpay webhook racing each other can
+// never notify twice. Release the claim if sending fails, so a later
+// verify/webhook retry can try again.
+const notifiedMemory = new Set<string>();
+
+export async function claimOrderNotification(orderId: string): Promise<boolean> {
+  if (!hasDb()) {
+    if (notifiedMemory.has(orderId)) return false;
+    notifiedMemory.add(orderId);
+    return true;
+  }
+  try {
+    await ensureCoreTables();
+    const r = await pgPool().query(
+      "UPDATE orders SET notified_at=now() WHERE id=$1 AND notified_at IS NULL RETURNING id",
+      [orderId]
+    );
+    return (r.rowCount ?? 0) > 0;
+  } catch (e) {
+    console.error("[orders] notification claim failed", e);
+    return false;
+  }
+}
+
+export async function releaseOrderNotification(orderId: string): Promise<void> {
+  if (!hasDb()) { notifiedMemory.delete(orderId); return; }
+  try {
+    await ensureCoreTables();
+    await pgPool().query("UPDATE orders SET notified_at=NULL WHERE id=$1", [orderId]);
+  } catch (e) {
+    console.error("[orders] notification release failed", e);
+  }
+}
+
+// ---------- WhatsApp orders ----------
+// Saved with full delivery details + coupon before the customer is sent
+// to WhatsApp, so the order is on record even if the tap never happens.
+// The coupon is validated and its discount shown, but NOT redeemed or
+// reserved here: the owner confirms on WhatsApp first, then redeems it
+// in admin. That keeps one coupon from discounting two paid orders.
+export interface WhatsAppOrderInput {
+  lines: Array<{ id: string; name: string; qty: number; unitPrice: number | null; lineTotal: number }>;
+  subtotal: number;
+  discount: number;
+  coupon: string | null;
+}
+
+export async function createWhatsAppOrderRecord(
+  input: WhatsAppOrderInput,
+  customer: CustomerDetails
+): Promise<OrderRecord> {
+  const total = Math.max(0, Math.round((input.subtotal - input.discount) * 100) / 100);
+  const rec: OrderRecord = {
+    id: randomUUID(),
+    razorpayOrderId: null, paymentId: null, status: "created", source: "whatsapp",
+    customer,
+    lines: input.lines.map((l) => ({
+      id: l.id, name: l.name, qty: l.qty,
+      unitPrice: l.unitPrice ?? 0, lineTotal: l.lineTotal,
+    })),
+    subtotal: input.subtotal, discount: input.discount,
+    delivery: 0, deliveryConfigured: false,
+    total, amountPaise: Math.round(total * 100), coupon: input.coupon,
+    giftNote: customer.giftNote ?? null,
+    createdAt: new Date().toISOString(), paidAt: null,
+  };
+  if (!hasDb()) {
+    if (!useMemoryDb()) throw new OrderError("Ordering is not available right now. Please message us on WhatsApp.", 503);
+    memoryOrders().set(rec.id, rec);
+    return rec;
+  }
+  await ensureCoreTables();
+  await pgPool().query(
+    `INSERT INTO orders (id, customer_name, customer_phone, customer_address, customer_pincode,
+       items, subtotal, discount, delivery, delivery_configured, total, amount_paise, coupon, gift_note, source)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,0,false,$9,$10,$11,$12,'whatsapp')`,
+    [rec.id, customer.name, customer.phone, customer.address, customer.pincode,
+     JSON.stringify(rec.lines), rec.subtotal, rec.discount, rec.total, rec.amountPaise,
+     rec.coupon, rec.giftNote]
+  );
+  return rec;
 }

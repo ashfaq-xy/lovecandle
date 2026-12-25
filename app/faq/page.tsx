@@ -2,32 +2,25 @@ import PolicyPage from "@/components/PolicyPage";
 import "@/styles/product.css";
 import "@/styles/home.css";
 
-export const metadata = { title: "FAQ", description: "Answers about ordering, delivery, payments, gifting and candle care at LOVE CANDLE." };
+export const metadata = { title: "FAQ", description: "Answers about ordering, delivery, payments, gifting and candle care at LOVE CANDLE.", alternates: { canonical: "/faq" }, openGraph: { title: "FAQ — LOVE CANDLE", description: "Answers about ordering, delivery, payments, gifting and candle care at LOVE CANDLE.", url: "/faq" } };
 
-export default function Faq() {
-  return (
-    <PolicyPage
-      eyebrow="Frequently asked questions"
-      title="Good questions, answered."
-      lede="Everything customers usually ask us before their first order. Anything else — just message us on WhatsApp."
-      updated="18 December 2026"
-      sections={[
+const sections = [
         {
           h: "How do I place an order?",
           body: [
-            "Add your candles to the bag and tap the WhatsApp order button, or pay online where available. Every order is confirmed personally on WhatsApp with availability, total and delivery timeline before dispatch.",
+            "Add your candles to the bag, then either pay securely online or order on WhatsApp. Online payments are recorded immediately and we confirm your delivery details with you on WhatsApp before dispatch. WhatsApp orders are confirmed personally with availability, total and delivery timeline.",
           ],
         },
         {
           h: "How long will delivery take?",
           body: [
-            "Orders are dispatched within 2–3 working days of confirmation, and delivery typically takes 3–7 working days after that, depending on your city. Your exact timeline is shared at confirmation, along with tracking once dispatched. See our Shipping & Delivery policy for details.",
+            "Orders are dispatched within 2–3 working days of confirmation, and delivery typically takes 3–7 working days after that, depending on your city — so please allow 5–10 working days in total from confirmation to your door. Your exact timeline is shared at confirmation, along with tracking once dispatched. See our Shipping & Delivery policy for details.",
           ],
         },
         {
           h: "What are the delivery charges?",
           body: [
-            "Delivery is shown at checkout where it applies; otherwise it is confirmed with you on WhatsApp before dispatch — no surprises later. All product prices include GST.",
+            "Where a delivery charge applies, it is shown at checkout before you pay. If no charge is shown at checkout, delivery is confirmed with you on WhatsApp before dispatch, so you always know the full amount before your parcel leaves us. All product prices include GST.",
           ],
         },
         {
@@ -39,7 +32,7 @@ export default function Faq() {
         {
           h: "Is there any extra fee for paying online?",
           body: [
-            "No. The total you see at checkout is what you pay — we bear the payment gateway charges ourselves. Delivery, where it applies, is shown at checkout or confirmed with you on WhatsApp before dispatch.",
+            "No. We bear the payment gateway charges ourselves, so there is no extra fee for paying online. The amount you pay online covers your candles and any delivery charge shown at checkout; if no delivery charge is shown, it is confirmed with you on WhatsApp before dispatch.",
           ],
         },
         {
@@ -72,7 +65,28 @@ export default function Faq() {
             "Yes. Every LOVE CANDLE candle is made in small batches in Delhi — wax blended, fragrance measured and each piece finished by hand. Slight variations in colour and finish are part of their handmade character.",
           ],
         },
-      ]}
-    />
+];
+
+export default function Faq() {
+  const ld = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: sections.map((s) => ({
+      "@type": "Question",
+      name: s.h,
+      acceptedAnswer: { "@type": "Answer", text: s.body.join(" ") },
+    })),
+  };
+  return (
+    <>
+      <PolicyPage
+        eyebrow="Frequently asked questions"
+        title="Good questions, answered."
+        lede="Everything customers usually ask us before their first order. Anything else — just message us on WhatsApp."
+        updated="25 December 2026"
+        sections={sections}
+      />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
+    </>
   );
 }

@@ -202,3 +202,24 @@ input[type=search]::-webkit-search-cancel-button{display:none}
 .pay-pin-status{margin:6px 0 0;font-size:.85rem;min-height:1.1em;color:var(--soft)}
 .pay-pin-status.ok{color:#2d5a34}
 .pay-pin-status.invalid{color:#8a2338}
+
+/* Audit fixes 25 Dec: touch targets, trust strip, checkout errors */
+.btn-sm{min-height:44px}
+.chip{min-height:44px}
+.ftr li{margin:0}
+.ftr a{display:inline-flex;align-items:center;min-height:44px}
+.pp-crumb a{display:inline-flex;align-items:center;min-height:44px}
+.trust-strip{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--card)}
+.trust-in{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:center;padding:14px 16px;font-size:.9rem;color:var(--ink);text-align:center}
+.pay-field-error{color:#8a2338;font-size:.85rem;margin:4px 0 0}
+.pay-recovery{margin-top:12px}
+.pay-recovery p{font-size:.9rem;margin:0 0 6px}
+.dl-oos{color:#8a2338;font-size:.85rem;margin:2px 0}
+.xmas-banner{display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 12px;font-size:.88rem}
+.xmas-x{flex:none;width:44px;height:44px;display:grid;place-items:center;font-size:1.2rem;color:#fff;border-radius:50%}
+@media(max-width:900px){
+  .hdr-wl{display:grid}
+  .pg{max-width:340px}
+  .pp-info h1{font-size:2.2rem}
+}
+@media(max-width:900px){.pg{max-width:300px}.pp-crumb{margin-bottom:10px}.pp-in{padding-top:10px}}

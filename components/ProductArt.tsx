@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import { useState } from "react";
-import CandleArt from "./CandleArt";
+import CandleArt, { shapeKind } from "./CandleArt";
 import { familyOf, displayName, type Product } from "@/lib/products";
 
 /** Product photograph if supplied (and loadable), otherwise the illustrated candle placeholder. */
@@ -25,8 +25,9 @@ export default function ProductArt({ p, sizes = "(max-width:768px) 80vw, 420px",
         )
       ) : (
         <>
-          <CandleArt family={familyOf(p)} className="pa-art" />
-          {showNote && <span className="pa-note">Photograph coming soon</span>}
+          <CandleArt family={familyOf(p)} shape={shapeKind(p.shape, p.name)} className="pa-art"
+            label={`${displayName(p)} illustration — photograph coming soon`} />
+          <span className="pa-note">{showNote ? "Illustration — photograph coming soon" : "Illustration"}</span>
         </>
       )}
     </div>

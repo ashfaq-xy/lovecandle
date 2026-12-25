@@ -96,3 +96,7 @@
   .adm-top-link{padding:0 10px}
   .adm-title{font-size:1.35rem}
 }
+.adm-fragrance{margin-top:8px}
+.adm-fragrance summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:.9rem}
+.adm-fragrance label{display:block;font-size:.82rem;margin:8px 0 3px}
+.adm-fragrance .adm-cell-input{width:100%;max-width:none;text-align:left}

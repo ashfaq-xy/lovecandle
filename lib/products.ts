@@ -21,6 +21,9 @@ export type Product = {
   topNotes?: string[];
   heartNotes?: string[];
   baseNotes?: string[];
+  fragranceNotes?: string; // owner-filled in admin, e.g. "Rose, peony and soft musk"
+  scentStrength?: string; // e.g. "Gentle" / "Medium" / "Strong"
+  roomSize?: string; // e.g. "Bedroom" / "Large living room"
   shape?: string;
   colour?: string;
   wax?: string;

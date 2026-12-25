@@ -24,7 +24,7 @@ export default function RewardClient({ code }: { code: string }) {
   const [phoneMsg, setPhoneMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
-  const savedTimer = useRef<ReturnType<typeof setTimeout>>();
+  const savedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   // Explicit tap to claim: opening the page alone (or a crawler/preview
   // fetching the link) must never burn the card's one coupon.

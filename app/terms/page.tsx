@@ -3,7 +3,7 @@ import { site } from "@/data/config";
 import "@/styles/product.css";
 import "@/styles/home.css";
 
-export const metadata = { title: "Terms & Conditions", description: "The terms that apply when you shop with LOVE CANDLE." };
+export const metadata = { title: "Terms & Conditions", description: "The terms that apply when you shop with LOVE CANDLE.", alternates: { canonical: "/terms" }, openGraph: { title: "Terms & Conditions — LOVE CANDLE", description: "The terms that apply when you shop with LOVE CANDLE.", url: "/terms" } };
 
 export default function Terms() {
   return (
@@ -11,7 +11,7 @@ export default function Terms() {
       eyebrow="Terms & Conditions"
       title="The fine print, kept simple."
       lede="By ordering from LOVE CANDLE, you agree to the terms below. They are written to be fair to you and to us."
-      updated="18 December 2026"
+      updated="25 December 2026"
       sections={[
         {
           h: "Who we are",
@@ -29,13 +29,13 @@ export default function Terms() {
         {
           h: "Orders",
           body: [
-            "Adding a candle to your bag does not reserve it. Your order is confirmed only when we confirm it with you on WhatsApp (or when an online payment is successfully completed). We may decline or cancel an order if an item is unavailable or an address cannot be served; any amount paid will be refunded in full.",
+            "Adding a candle to your bag does not reserve it. An online order is confirmed as soon as your payment succeeds; we then confirm delivery details with you on WhatsApp before dispatch. A WhatsApp order is confirmed when we reply on WhatsApp confirming availability, the total including delivery, and your delivery timeline. We may decline or cancel an order if an item is unavailable or an address cannot be served; any amount paid will be refunded in full.",
           ],
         },
         {
           h: "Payments",
           body: [
-            "You may pay online through our secure payment partner, Razorpay, or as confirmed with us on WhatsApp. There is no extra fee for paying online; the total shown at checkout is the amount payable. Please never share card details, PINs or one-time codes with anyone claiming to represent us.",
+            "You may pay online through our secure payment partner, Razorpay, or as confirmed with us on WhatsApp. There is no extra fee for paying online. Where a delivery charge applies it is shown at checkout before you pay; if no delivery charge is shown, online payment is not offered for that order and delivery is confirmed with you on WhatsApp instead. Please never share card details, PINs or one-time codes with anyone claiming to represent us.",
           ],
         },
         {

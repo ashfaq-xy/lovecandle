@@ -1,6 +1,24 @@
 # LOVE CANDLE: website
 
-Next.js 14 · React 18 · TypeScript. No payment gateway: orders are confirmed on WhatsApp (unchanged).
+Next.js · React 18 · TypeScript. Online payment via Razorpay plus a complete
+WhatsApp order path; both save the order (delivery details, gift note, coupon)
+server-side first. An online order is confirmed as soon as payment succeeds;
+delivery details are then confirmed on WhatsApp before dispatch.
+
+Key environment variables (Vercel, never in code): `DATABASE_URL`,
+`ADMIN_PASSWORD`, `ADMIN_SECRET`, `CAPTCHA_SECRET`, `CLAIM_SECRET`,
+`RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`,
+`NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_POSTHOG_KEY` / `NEXT_PUBLIC_POSTHOG_HOST`.
+Optional owner alerts on paid orders: `ORDER_NOTIFY_WEBHOOK_URL`, or
+`ORDER_NOTIFY_EMAIL` + `RESEND_API_KEY` (+ `ORDER_NOTIFY_FROM`).
+
+Delivery charge, free-delivery threshold, minimum online order and product
+fragrance details are set in the website admin (`/admin/settings`,
+`/admin/products`). Online payment stays closed until delivery is configured
+there (a fee, a free-above threshold, or explicit free delivery).
+
+Checks: `npm test` (money-path + analytics-privacy unit tests),
+`npm run lint` (TypeScript), `npm run build`.
 
 ## Run it
 ```bash

@@ -34,7 +34,7 @@ const tooMany = (retryAfter: number, captchaRequired: boolean) =>
 async function failure(ip: string, message: string, extra: Record<string, unknown> = {}) {
   const next: GuardState = await recordGuardFailure(ip);
   await paceFailure(next);
-  if (await dbRateLimited(`admin-login:${ip}`, 30)) return tooMany(60, next.captchaRequired);
+  if (await dbRateLimited(`admin-login:${ip}`, 30, { failClosed: true })) return tooMany(60, next.captchaRequired);
   const token = takeLoginToken(ip);
   if (!token.ok) return tooMany(token.retryAfter, next.captchaRequired);
   return json(
@@ -91,6 +91,21 @@ export async function POST(req: Request) {
   // not a failure; a wrong code counts as a failure and gets the
   // same pacing/CAPTCHA treatment as a wrong password.
   const twoFactor = await twoFactorStatus();
+  if (twoFactor.unavailable) {
+    // Fail closed: 2FA state could not be read, so sign-in is refused
+    // rather than downgraded to password-only. Temporary — it clears
+    // as soon as the database answers again.
+    await releaseLoginAttempt(ip);
+    return json(
+      {
+        ok: false,
+        message: "Sign-in is temporarily unavailable. Please try again in a few minutes.",
+        retryAfter: 60,
+        captchaRequired: state.captchaRequired,
+      },
+      503
+    );
+  }
   if (twoFactor.enabled) {
     const code = typeof body.twoFactorCode === "string" ? body.twoFactorCode.trim() : "";
     if (!code) {
@@ -105,9 +120,21 @@ export async function POST(req: Request) {
         401
       );
     }
-    // "not-enabled" here means the check itself could not run (database
-    // outage) — fall back to password-only rather than lock the admin out.
-    if ((await verifyTwoFactorCode(code)) === "bad") {
+    const verdict = await verifyTwoFactorCode(code);
+    if (verdict === "unavailable") {
+      await releaseLoginAttempt(ip);
+      return json(
+        {
+          ok: false,
+          twoFactorRequired: true,
+          message: "Sign-in is temporarily unavailable. Please try again in a few minutes, or use a recovery code.",
+          retryAfter: 60,
+          captchaRequired: state.captchaRequired,
+        },
+        503
+      );
+    }
+    if (verdict === "bad") {
       return failure(
         ip,
         "That code did not match. Please enter the current code from your authenticator app.",

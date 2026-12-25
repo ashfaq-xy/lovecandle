@@ -9,18 +9,20 @@ import FamilyTile from "@/components/home/FamilyTile";
 import MaskLines from "@/components/home/MaskLines";
 import Reveal from "@/components/Reveal";
 import { Grid } from "@/components/ProductCard";
-import { activeFamilies } from "@/lib/products";
+import { activeFamilies, money } from "@/lib/products";
 import { getProducts } from "@/lib/products-server";
 import "@/styles/product.css";
 import "@/styles/home.css";
 
-export const metadata = { title: { absolute: "LOVE CANDLE — Light up your little moments" }, description: "Scented candles and thoughtful gifting. Explore the LOVE CANDLE Scent Archive by scent family." };
+export const metadata = { title: { absolute: "LOVE CANDLE — Light up your little moments" }, description: "Scented candles and thoughtful gifting. Explore the LOVE CANDLE Scent Archive by scent family.", alternates: { canonical: "/" }, openGraph: { title: "LOVE CANDLE — Light up your little moments", description: "Scented candles and thoughtful gifting. Explore the LOVE CANDLE Scent Archive by scent family.", url: "/" } };
 
 const COUNT_WORDS = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight"];
 const familyCountWord = COUNT_WORDS[activeFamilies.length] ?? String(activeFamilies.length);
 
 export default async function Home() {
   const products = await getProducts();
+  const prices = products.map(p => p.price).filter((x): x is number => x != null);
+  const startingPrice = prices.length ? Math.min(...prices) : null;
   const featured = products.filter(p => p.featured).slice(0, 4);
   const show = featured.length ? featured : products.slice(0, 4);
   return (
@@ -29,6 +31,15 @@ export default async function Home() {
       <Parallax />
       <ScrollFlame />
       <Hero />
+
+      <section className="trust-strip" aria-label="Why shop with LOVE CANDLE">
+        <div className="wrap trust-in">
+          <span>Hand-poured soy wax candles, made in Delhi</span>
+          {startingPrice != null && <span>Candles from {money(startingPrice)}, GST included</span>}
+          <span>Secure online payment or order on WhatsApp</span>
+          <span>Delivered across India</span>
+        </div>
+      </section>
 
       <section className="sec families" aria-labelledby="fam-h" id="collections">
         <span className="fstop" data-flame="91,42" />

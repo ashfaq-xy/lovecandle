@@ -1,7 +1,8 @@
 import { bad, clientIp, json } from "@/lib/loyalty/http";
 import { dbRateLimited } from "@/lib/rate-limit";
 import { fetchRazorpayOrder, razorpayConfigured, verifyPaymentSignature } from "@/lib/payments/razorpay";
-import { getOrderByRazorpayId, markOrderPaid } from "@/lib/orders";
+import { claimOrderNotification, getOrderByRazorpayId, markOrderPaid, orderNumberOf, releaseOrderNotification } from "@/lib/orders";
+import { notifyOwnerOfPaidOrder } from "@/lib/order-notify";
 
 export const dynamic = "force-dynamic";
 
@@ -32,9 +33,17 @@ export async function POST(req: Request) {
     }
     const marked = await markOrderPaid(orderId, paymentId, record.amountPaise);
     if (!marked) return bad("We could not verify this payment. Please message us on WhatsApp with your payment ID.", 400);
+    // Notify the owner once (claimed atomically; the webhook path does
+    // the same, so whichever lands first sends it). Never blocks verify.
+    if (await claimOrderNotification(marked.order.id)) {
+      if (!(await notifyOwnerOfPaidOrder(marked.order))) {
+        await releaseOrderNotification(marked.order.id);
+      }
+    }
     const o = marked.order;
     return json({
       ok: true, alreadyVerified: marked.alreadyPaid, paymentId, orderId,
+      orderNumber: orderNumberOf(o.id),
       subtotal: o.subtotal, discount: o.discount, delivery: o.delivery,
       deliveryConfigured: o.deliveryConfigured, total: o.total,
       coupon: o.coupon, couponRedeemed: marked.couponRedeemed, lines: o.lines,

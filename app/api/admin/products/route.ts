@@ -11,7 +11,7 @@ const MAX_PRICE = 100000;
 
 // GET: merged catalogue (JSON + overrides) for the Prices section.
 export async function GET() {
-  if (!isAdmin()) return bad("Please sign in first.", 401);
+  if (!(await isAdmin())) return bad("Please sign in first.", 401);
   try {
     const [merged, overrides] = await Promise.all([getProducts(), getOverrides()]);
     return json({
@@ -22,6 +22,9 @@ export async function GET() {
         price: p.price,
         originalPrice: p.originalPrice,
         stock: p.stock,
+        fragranceNotes: p.fragranceNotes ?? "",
+        scentStrength: p.scentStrength ?? "",
+        roomSize: p.roomSize ?? "",
         overridden: overrides.has(p.id),
       })),
     });
@@ -31,8 +34,8 @@ export async function GET() {
 // POST: { id, price, originalPrice, stock } — updates one product's price,
 // original (compare-at) price and stock. Takes effect on the shop immediately.
 export async function POST(req: Request) {
-  if (!isAdmin()) return bad("Please sign in first.", 401);
-  let body: { id?: unknown; price?: unknown; originalPrice?: unknown; stock?: unknown };
+  if (!(await isAdmin())) return bad("Please sign in first.", 401);
+  let body: { id?: unknown; price?: unknown; originalPrice?: unknown; stock?: unknown; fragranceNotes?: unknown; scentStrength?: unknown; roomSize?: unknown };
   try { body = await req.json(); } catch { return bad("Invalid request"); }
 
   const id = typeof body.id === "string" ? body.id : "";
@@ -57,8 +60,15 @@ export async function POST(req: Request) {
   const stock = body.stock === "out" ? "out" : body.stock === "in" ? "in" : null;
   if (!stock) return bad("Please choose whether the candle is in stock or out of stock.");
 
+  const cleanText = (v: unknown, max: number) =>
+    typeof v === "string" && v.trim() ? v.trim().replace(/\s+/g, " ").slice(0, max) : null;
   try {
-    await setOverride(id, { price: cleanPrice, originalPrice, stock });
+    await setOverride(id, {
+      price: cleanPrice, originalPrice, stock,
+      fragranceNotes: cleanText(body.fragranceNotes, 200),
+      scentStrength: cleanText(body.scentStrength, 40),
+      roomSize: cleanText(body.roomSize, 60),
+    });
   } catch (e) {
     console.error("[admin] price save failed", e);
     return bad("Could not save the price. Please try again.", 500);
@@ -69,7 +79,11 @@ export async function POST(req: Request) {
     ok: true,
     product: merged && {
       id: merged.id, name: displayName(merged), price: merged.price,
-      originalPrice: merged.originalPrice, stock: merged.stock, overridden: true,
+      originalPrice: merged.originalPrice, stock: merged.stock,
+      fragranceNotes: merged.fragranceNotes ?? "",
+      scentStrength: merged.scentStrength ?? "",
+      roomSize: merged.roomSize ?? "",
+      overridden: true,
     },
   });
 }
