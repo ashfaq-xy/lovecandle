@@ -1,4 +1,5 @@
 import PolicyPage from "@/components/PolicyPage";
+import { site } from "@/data/config";
 import "@/styles/product.css";
 import "@/styles/home.css";
 import { pageMetadata } from "@/lib/seo";
@@ -109,6 +110,7 @@ export default function Faq() {
   return (
     <>
       <PolicyPage
+      contactEmail={site.supportEmail}
         eyebrow="Frequently asked questions"
         title="Good questions, answered."
         lede="Everything customers usually ask us before their first order. Anything else — just message us on WhatsApp."

@@ -45,6 +45,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     url: base,
     email: site.email,
     telephone: `+${site.whatsapp}`,
+    contactPoint: [
+      { "@type": "ContactPoint", contactType: "customer service", email: site.email, telephone: `+${site.whatsapp}`, areaServed: "IN", availableLanguage: ["en", "hi"] },
+      { "@type": "ContactPoint", contactType: "customer support", email: site.supportEmail, telephone: `+${site.whatsapp}`, areaServed: "IN", availableLanguage: ["en", "hi"] },
+    ],
     address: { "@type": "PostalAddress", streetAddress: site.address, addressCountry: "IN" },
     logo: `${base}/logo.jpg`,
     sameAs: [site.instagram],

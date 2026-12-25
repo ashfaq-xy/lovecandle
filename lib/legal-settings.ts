@@ -19,14 +19,15 @@ export const EMPTY_LEGAL: LegalSettings = {
   grievanceOfficerContact: "", nodalContact: "", dataContact: "", countryOfOrigin: "",
 };
 // Owner-confirmed 25 Dec 2026 (Ashfaq + Isha): legal name Isha,
-// grievance contact is the WhatsApp number, made in Delhi, India.
+// grievance contact is the WhatsApp number and support@lovecandle.in
+// (brand email created 25 Dec 2026), made in Delhi, India.
 // Shown until the owner saves different values in admin Settings;
 // the grievance officer's name is still to be confirmed, so it is
 // deliberately left blank rather than invented.
 export const DEFAULT_LEGAL: LegalSettings = {
   ...EMPTY_LEGAL,
   legalName: "Isha",
-  grievanceOfficerContact: "+91 8826069662",
+  grievanceOfficerContact: "+91 8826069662 · support@lovecandle.in",
   countryOfOrigin: "India (made in Delhi)",
 };
 const KEYS: Record<keyof LegalSettings, string> = {

@@ -1,7 +1,8 @@
 // Business details shown across the site (footer, contact, policies).
 export const site = {
   whatsapp: "918826069662", // country code + number, no + or spaces
-  email: "jakharisha766@gmail.com",
+  email: "hello@lovecandle.in", // public brand email (Zoho Mail)
+  supportEmail: "support@lovecandle.in", // returns, refunds and complaints
   instagram: "https://instagram.com/lovecandle.in",
   announcements: ["Discover the art of fragrance", "Thoughtful gifting, beautifully scented"],
   legalName: "Love Candle",

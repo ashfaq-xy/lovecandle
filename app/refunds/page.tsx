@@ -1,4 +1,5 @@
 import PolicyPage from "@/components/PolicyPage";
+import { site } from "@/data/config";
 import "@/styles/product.css";
 import "@/styles/home.css";
 import { pageMetadata } from "@/lib/seo";
@@ -12,6 +13,7 @@ export const metadata = pageMetadata({
 export default function Refunds() {
   return (
     <PolicyPage
+      contactEmail={site.supportEmail}
       eyebrow="Refunds & Returns"
       title="If something is not right, we make it right."
       lede="Candles are made by hand and travel a long way to reach you. If yours arrives damaged or is not what you ordered, here is what happens next."
