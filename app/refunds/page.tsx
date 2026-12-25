@@ -38,7 +38,7 @@ export default function Refunds() {
         {
           h: "Returns",
           body: [
-            "Candles that have been lit or used cannot be returned, as they are personal, fragranced products. If you change your mind, unused candles in their original packaging may be returned within 7 days of delivery, provided they reach us in saleable condition — please message us first so we can guide you. Return shipping for change-of-mind returns is borne by the customer.",
+            "Candles that have been lit or used cannot be returned, as they are personal, fragranced products. If you change your mind, unused candles in their original packaging may be returned within 24 hours of delivery, provided they reach us in saleable condition — please message us first so we can guide you. Return shipping for change-of-mind returns is borne by the customer.",
           ],
         },
         {
