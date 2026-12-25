@@ -13,6 +13,11 @@ interface OrderView {
   lines: Array<{ id: string; name: string; qty: number; lineTotal: number }>;
   subtotal: number; discount: number; delivery: number;
   deliveryConfigured: boolean; total: number;
+  giftWrapFee?: number;
+  invoiceNo?: string | null;
+  shipmentStatus?: string | null;
+  awbCode?: string | null;
+  trackingUrl?: string | null;
   createdAt: string; paidAt: string | null;
 }
 
@@ -50,6 +55,29 @@ export default function OrderStatusClient() {
     } catch {
       setMsg("Network issue. Please check your connection and try again.");
     } finally { setBusy(false); }
+  };
+
+  const [receiptMsg, setReceiptMsg] = useState<string | null>(null);
+  const downloadReceipt = async () => {
+    if (!order) return;
+    setReceiptMsg(null);
+    try {
+      const r = await fetch("/api/orders/receipt", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderNumber: order.orderNumber, phone: phone.trim() }),
+      });
+      if (!r.ok) throw new Error("receipt failed");
+      const blob = await r.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `invoice-${(order.invoiceNo ?? order.orderNumber).replace(/\//g, "-")}.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      setReceiptMsg("We could not prepare your invoice just now. Please try again, or message us on WhatsApp.");
+    }
   };
 
   const buyAgain = () => {
@@ -105,11 +133,22 @@ export default function OrderStatusClient() {
           <div className="pay-breakdown">
             <div className="pay-line"><span>Items</span><span>{money(order.subtotal)}</span></div>
             {order.discount > 0 && <div className="pay-line"><span>Coupon discount</span><span>−{money(order.discount)}</span></div>}
+            {order.giftWrapFee ? <div className="pay-line"><span>Gift wrap</span><span>{money(order.giftWrapFee)}</span></div> : null}
             <div className="pay-line"><span>Delivery</span><span>{order.deliveryConfigured ? (order.delivery > 0 ? money(order.delivery) : "Free") : "Confirmed on WhatsApp"}</span></div>
             <div className="pay-line pay-total"><span>{order.deliveryConfigured ? "Total" : "Total before delivery"}</span><strong>{money(order.total)}</strong></div>
             <p className="pay-note">All prices include GST.</p>
           </div>
+          {order.trackingUrl && (
+            <p role="status">
+              Your parcel is on its way{order.awbCode ? ` (AWB ${order.awbCode})` : ""}.{" "}
+              <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer">Track your shipment</a>
+            </p>
+          )}
+          {!order.trackingUrl && order.shipmentStatus && <p role="status">{order.shipmentStatus}</p>}
           <div className="order-view-actions">
+            <button type="button" className="btn" onClick={downloadReceipt}>
+              Download invoice{order.invoiceNo ? ` (${order.invoiceNo})` : ""}
+            </button>
             <button type="button" className="btn btn-primary" onClick={buyAgain}>Buy again</button>
             <a className="btn" href={wa(`Hi LOVE CANDLE! I have a question about order ${order.orderNumber}.`)} target="_blank" rel="noopener noreferrer">
               Ask on WhatsApp
@@ -117,6 +156,7 @@ export default function OrderStatusClient() {
             <Link href="/shop" className="btn">Continue shopping</Link>
           </div>
           {againMsg && <p className="msg ok" role="status">{againMsg}</p>}
+          {receiptMsg && <p className="msg err" role="alert">{receiptMsg}</p>}
         </section>
       )}
     </div>

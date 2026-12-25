@@ -3,6 +3,8 @@ import { randomUUID } from "node:crypto";
 import { ensureCoreTables, hasDb, pgPool, useMemoryDb } from "./db";
 import type { PricedOrder } from "./payments/pricing";
 import { DEFAULT_STORE_SETTINGS, resolveStoreSettings } from "./round2-core";
+import { DEFAULT_DELIVERY_WINDOWS, invoiceNumber, resolveDeliveryWindows, type DeliveryWindows } from "./round3-core";
+import { ensureOverridesTable } from "./product-overrides";
 
 // Server-side order record. The priced snapshot (items, coupon, delivery,
 // total) is saved before the Razorpay order is created, and payment
@@ -19,6 +21,7 @@ export interface CustomerDetails {
   /** Optional marketing consent (unticked by default at checkout).
    *  Order/delivery updates are necessary processing, not consent. */
   marketingConsent?: boolean;
+  giftWrap?: boolean;
 }
 
 export interface OrderRecord {
@@ -37,6 +40,11 @@ export interface OrderRecord {
   amountPaise: number;
   coupon: string | null;
   giftNote: string | null;
+  giftWrapFee: number;
+  invoiceNo: string | null;
+  shipmentStatus: string | null;
+  awbCode: string | null;
+  trackingUrl: string | null;
   createdAt: string;
   paidAt: string | null;
 }
@@ -58,11 +66,12 @@ export function validateCustomer(raw: unknown): CustomerDetails {
   const pincode = typeof c.pincode === "string" ? c.pincode.trim() : "";
   const giftNote = typeof c.giftNote === "string" ? c.giftNote.trim().replace(/\s+/g, " ").slice(0, 200) : "";
   const marketingConsent = c.marketingConsent === true;
+  const giftWrap = c.giftWrap === true;
   if (name.length < 2 || name.length > 80) throw new OrderError("Please enter your full name for delivery.");
   if (!/^[6-9]\d{9}$/.test(phone)) throw new OrderError("Please enter a valid 10-digit mobile number.");
   if (address.length < 10 || address.length > 300) throw new OrderError("Please enter your full delivery address.");
   if (!/^[1-9]\d{5}$/.test(pincode)) throw new OrderError("Please enter a valid 6-digit PIN code.");
-  return { name, phone, address, pincode, marketingConsent, ...(giftNote ? { giftNote } : {}) };
+  return { name, phone, address, pincode, marketingConsent, giftWrap, ...(giftNote ? { giftNote } : {}) };
 }
 
 // ---------- Store settings (admin-editable) ----------
@@ -76,16 +85,29 @@ export interface DeliverySettings {
    *  blocked so goods are never charged before delivery is priced. */
   configured: boolean;
 }
-export interface StoreSettings { delivery: DeliverySettings; minimumOrder: number; }
+export interface StoreSettings {
+  delivery: DeliverySettings;
+  minimumOrder: number;
+  giftWrapFee: number; // 0 = gift wrap off, option hidden at checkout
+  windows: DeliveryWindows; // dispatch + transit working days
+}
 // Owner decision 25 Dec 2026: temporary flat ₹100 delivery (no free-above
 // threshold) until changed in admin Settings. Applies only while the DB
 // has no delivery rows; any saved admin value overrides it. See
 // resolveStoreSettings in lib/round2-core.ts.
-const DEFAULT_STORE: StoreSettings = DEFAULT_STORE_SETTINGS;
+const DEFAULT_STORE: StoreSettings = {
+  ...DEFAULT_STORE_SETTINGS, giftWrapFee: 0, windows: DEFAULT_DELIVERY_WINDOWS,
+};
+const STORE_KEYS = [
+  "delivery_flat_fee", "delivery_free_above", "minimum_order", "delivery_configured",
+  "gift_wrap_fee", "dispatch_min_days", "dispatch_max_days", "transit_min_days", "transit_max_days",
+];
 const g = globalThis as unknown as {
   __lcStore?: StoreSettings;
   __lcOrders?: Map<string, OrderRecord>;
   __lcNewsletter?: Set<string>;
+  __lcInvoiceSerial?: number;
+  __lcStockApplied?: Set<string>;
 };
 
 export async function getStoreSettings(): Promise<StoreSettings> {
@@ -93,10 +115,15 @@ export async function getStoreSettings(): Promise<StoreSettings> {
   try {
     await ensureCoreTables();
     const { rows } = await pgPool().query(
-      "SELECT key, value FROM store_settings WHERE key IN ('delivery_flat_fee','delivery_free_above','minimum_order','delivery_configured')"
+      "SELECT key, value FROM store_settings WHERE key = ANY($1)", [STORE_KEYS]
     );
     const map = new Map(rows.map((r: { key: string; value: string }) => [r.key, Number(r.value)]));
-    return resolveStoreSettings(map);
+    const giftWrapFee = Number(map.get("gift_wrap_fee"));
+    return {
+      ...resolveStoreSettings(map),
+      giftWrapFee: Number.isFinite(giftWrapFee) && giftWrapFee > 0 ? giftWrapFee : 0,
+      windows: resolveDeliveryWindows(map),
+    };
   } catch (e) {
     console.error("[orders] store settings read failed, using default", e);
     return DEFAULT_STORE;
@@ -113,14 +140,22 @@ export async function setStoreSettings(s: StoreSettings): Promise<void> {
     throw new Error("DATABASE_URL is not set");
   }
   await ensureCoreTables();
+  const entries: Array<[string, string]> = [
+    ["delivery_flat_fee", String(s.delivery.flatFee)],
+    ["delivery_free_above", String(s.delivery.freeAbove)],
+    ["minimum_order", String(s.minimumOrder)],
+    ["delivery_configured", s.delivery.configured ? "1" : "0"],
+    ["gift_wrap_fee", String(s.giftWrapFee)],
+    ["dispatch_min_days", String(s.windows.dispatchMin)],
+    ["dispatch_max_days", String(s.windows.dispatchMax)],
+    ["transit_min_days", String(s.windows.transitMin)],
+    ["transit_max_days", String(s.windows.transitMax)],
+  ];
+  const values = entries.map((_, i) => `($${i * 2 + 1},$${i * 2 + 2})`).join(",");
   await pgPool().query(
-    `INSERT INTO store_settings (key, value)
-     VALUES ('delivery_flat_fee',$1),('delivery_free_above',$2),('minimum_order',$3),('delivery_configured',$4)
+    `INSERT INTO store_settings (key, value) VALUES ${values}
      ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value, updated_at=now()`,
-    [
-      String(s.delivery.flatFee), String(s.delivery.freeAbove), String(s.minimumOrder),
-      s.delivery.configured ? "1" : "0",
-    ]
+    entries.flatMap(([k, v]) => [k, v])
   );
 }
 
@@ -160,6 +195,11 @@ const fromRow = (r: Row): OrderRecord => ({
   total: Number(r.total), amountPaise: Number(r.amount_paise),
   coupon: (r.coupon as string) ?? null,
   giftNote: (r.gift_note as string) ?? null,
+  giftWrapFee: Number(r.gift_wrap_fee ?? 0),
+  invoiceNo: (r.invoice_no as string) ?? null,
+  shipmentStatus: (r.shipment_status as string) ?? null,
+  awbCode: (r.awb_code as string) ?? null,
+  trackingUrl: (r.tracking_url as string) ?? null,
   createdAt: new Date(r.created_at as string).toISOString(),
   paidAt: r.paid_at ? new Date(r.paid_at as string).toISOString() : null,
 });
@@ -174,6 +214,8 @@ export async function createOrderRecord(p: PricedOrder, customer: CustomerDetail
     delivery: p.delivery, deliveryConfigured: p.deliveryConfigured,
     total: p.total, amountPaise: p.amountPaise, coupon: p.coupon,
     giftNote: customer.giftNote ?? null,
+    giftWrapFee: p.giftWrapFee, invoiceNo: null,
+    shipmentStatus: null, awbCode: null, trackingUrl: null,
     createdAt: new Date().toISOString(), paidAt: null,
   };
   if (!hasDb()) {
@@ -221,11 +263,11 @@ export async function createOrderRecord(p: PricedOrder, customer: CustomerDetail
     await client.query(
       `INSERT INTO orders (id, customer_name, customer_phone, customer_address, customer_pincode,
          items, subtotal, discount, delivery, delivery_configured, total, amount_paise, coupon, gift_note,
-         marketing_consent, consent_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,now())`,
+         marketing_consent, consent_at, gift_wrap_fee)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,now(),$16)`,
       [rec.id, customer.name, customer.phone, customer.address, customer.pincode,
        JSON.stringify(p.lines), p.subtotal, p.discount, p.delivery, p.deliveryConfigured,
-       p.total, p.amountPaise, p.coupon, rec.giftNote, Boolean(customer.marketingConsent)]
+       p.total, p.amountPaise, p.coupon, rec.giftNote, Boolean(customer.marketingConsent), p.giftWrapFee]
     );
     await client.query("COMMIT");
     return rec;
@@ -275,9 +317,14 @@ export async function markOrderPaid(
     if (!rec || rec.amountPaise !== amountPaise) return null;
     const alreadyPaid = rec.status === "paid";
     rec.status = "paid"; rec.paymentId = paymentId; rec.paidAt = rec.paidAt ?? new Date().toISOString();
+    if (!alreadyPaid && !rec.invoiceNo) {
+      g.__lcInvoiceSerial = (g.__lcInvoiceSerial ?? 0) + 1;
+      rec.invoiceNo = invoiceNumber(new Date(), g.__lcInvoiceSerial);
+    }
     return { order: rec, alreadyPaid, couponRedeemed: !alreadyPaid && Boolean(rec.coupon) };
   }
   await ensureCoreTables();
+  await ensureOverridesTable().catch(() => {});
   const client = await pgPool().connect();
   try {
     await client.query("BEGIN");
@@ -298,10 +345,34 @@ export async function markOrderPaid(
        ON CONFLICT (payment_id) DO NOTHING`,
       [paymentId, razorpayOrderId, amountPaise]
     );
+    // Invoice number from the shared sequence (unique, never reused) and
+    // one-time inventory decrement, both inside this transaction so a
+    // verify/webhook race can never double-issue or double-decrement.
+    const seq = await client.query("SELECT nextval('invoice_serial_seq') AS n");
+    const invNo = invoiceNumber(new Date(), Number(seq.rows[0].n));
     await client.query(
-      "UPDATE orders SET status='paid', payment_id=$2, paid_at=now() WHERE id=$1",
-      [rec.id, paymentId]
+      "UPDATE orders SET status='paid', payment_id=$2, paid_at=now(), invoice_no=COALESCE(invoice_no,$3) WHERE id=$1",
+      [rec.id, paymentId, invNo]
     );
+    rec.invoiceNo = rec.invoiceNo ?? invNo;
+    const stockClaim = await client.query(
+      "UPDATE orders SET stock_applied=true WHERE id=$1 AND stock_applied=false RETURNING id",
+      [rec.id]
+    );
+    if (stockClaim.rowCount) {
+      for (const line of rec.lines) {
+        // Only tracked counts move; untracked products keep the manual
+        // in/out behaviour. Count clamps at 0 and flips stock to out.
+        await client.query(
+          `UPDATE product_overrides
+              SET stock_qty = GREATEST(stock_qty - $2, 0),
+                  stock = CASE WHEN stock_qty - $2 <= 0 THEN 'out' ELSE stock END,
+                  updated_at = now()
+            WHERE product_id = $1 AND stock_qty IS NOT NULL`,
+          [line.id, line.qty]
+        );
+      }
+    }
     let couponRedeemed = false;
     if (rec.coupon) {
       // Redeem only the coupon reserved for THIS order (or, if the
@@ -415,13 +486,15 @@ export interface WhatsAppOrderInput {
   subtotal: number;
   discount: number;
   coupon: string | null;
+  giftWrapFee?: number;
 }
 
 export async function createWhatsAppOrderRecord(
   input: WhatsAppOrderInput,
   customer: CustomerDetails
 ): Promise<OrderRecord> {
-  const total = Math.max(0, Math.round((input.subtotal - input.discount) * 100) / 100);
+  const giftWrapFee = Math.max(0, input.giftWrapFee ?? 0);
+  const total = Math.max(0, Math.round((input.subtotal - input.discount + giftWrapFee) * 100) / 100);
   const rec: OrderRecord = {
     id: randomUUID(),
     razorpayOrderId: null, paymentId: null, status: "created", source: "whatsapp",
@@ -434,6 +507,8 @@ export async function createWhatsAppOrderRecord(
     delivery: 0, deliveryConfigured: false,
     total, amountPaise: Math.round(total * 100), coupon: input.coupon,
     giftNote: customer.giftNote ?? null,
+    giftWrapFee, invoiceNo: null,
+    shipmentStatus: null, awbCode: null, trackingUrl: null,
     createdAt: new Date().toISOString(), paidAt: null,
   };
   if (!hasDb()) {
@@ -445,11 +520,11 @@ export async function createWhatsAppOrderRecord(
   await pgPool().query(
     `INSERT INTO orders (id, customer_name, customer_phone, customer_address, customer_pincode,
        items, subtotal, discount, delivery, delivery_configured, total, amount_paise, coupon, gift_note, source,
-       marketing_consent, consent_at)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,0,false,$9,$10,$11,$12,'whatsapp',$13,now())`,
+       marketing_consent, consent_at, gift_wrap_fee)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,0,false,$9,$10,$11,$12,'whatsapp',$13,now(),$14)`,
     [rec.id, customer.name, customer.phone, customer.address, customer.pincode,
      JSON.stringify(rec.lines), rec.subtotal, rec.discount, rec.total, rec.amountPaise,
-     rec.coupon, rec.giftNote, Boolean(customer.marketingConsent)]
+     rec.coupon, rec.giftNote, Boolean(customer.marketingConsent), giftWrapFee]
   );
   return rec;
 }
@@ -465,6 +540,11 @@ export interface CustomerOrderView {
   lines: Array<{ id: string; name: string; qty: number; lineTotal: number }>;
   subtotal: number; discount: number; delivery: number;
   deliveryConfigured: boolean; total: number;
+  giftWrapFee: number;
+  invoiceNo: string | null;
+  shipmentStatus: string | null;
+  awbCode: string | null;
+  trackingUrl: string | null;
   createdAt: string; paidAt: string | null;
 }
 const toCustomerView = (r: OrderRecord): CustomerOrderView => ({
@@ -472,6 +552,8 @@ const toCustomerView = (r: OrderRecord): CustomerOrderView => ({
   lines: r.lines.map((l) => ({ id: l.id, name: l.name, qty: l.qty, lineTotal: l.lineTotal })),
   subtotal: r.subtotal, discount: r.discount, delivery: r.delivery,
   deliveryConfigured: r.deliveryConfigured, total: r.total,
+  giftWrapFee: r.giftWrapFee, invoiceNo: r.invoiceNo,
+  shipmentStatus: r.shipmentStatus, awbCode: r.awbCode, trackingUrl: r.trackingUrl,
   createdAt: r.createdAt, paidAt: r.paidAt,
 });
 export async function lookupOrderForCustomer(
@@ -493,6 +575,57 @@ export async function lookupOrderForCustomer(
     [orderPrefixHex, phone]
   );
   return rows.length ? toCustomerView(fromRow(rows[0])) : null;
+}
+
+export async function getOrderById(id: string): Promise<OrderRecord | null> {
+  if (!hasDb()) return memoryOrders().get(id) ?? null;
+  await ensureCoreTables();
+  const { rows } = await pgPool().query("SELECT * FROM orders WHERE id=$1", [id]);
+  return rows.length ? fromRow(rows[0]) : null;
+}
+
+/** Full record for a verified customer (order number + phone). Used for
+ *  receipt download and review verification; callers must not leak which
+ *  half of the pair was wrong. */
+export async function findOrderForCustomer(
+  orderPrefixHex: string, phone: string
+): Promise<OrderRecord | null> {
+  if (!/^[0-9A-F]{8}$/.test(orderPrefixHex)) return null;
+  if (!hasDb()) {
+    return [...memoryOrders().values()].find(
+      (r) => r.id.replace(/-/g, "").slice(0, 8).toUpperCase() === orderPrefixHex
+        && r.customer.phone === phone
+    ) ?? null;
+  }
+  await ensureCoreTables();
+  const { rows } = await pgPool().query(
+    `SELECT * FROM orders
+      WHERE upper(left(replace(id,'-',''),8)) = $1 AND customer_phone = $2 LIMIT 1`,
+    [orderPrefixHex, phone]
+  );
+  return rows.length ? fromRow(rows[0]) : null;
+}
+
+export async function saveShipment(
+  orderId: string,
+  shipment: { status: string; awbCode?: string | null; trackingUrl?: string | null }
+): Promise<void> {
+  if (!hasDb()) {
+    const r = memoryOrders().get(orderId);
+    if (r) {
+      r.shipmentStatus = shipment.status;
+      r.awbCode = shipment.awbCode ?? r.awbCode;
+      r.trackingUrl = shipment.trackingUrl ?? r.trackingUrl;
+    }
+    return;
+  }
+  await ensureCoreTables();
+  await pgPool().query(
+    `UPDATE orders SET shipment_status=$2,
+       awb_code=COALESCE($3, awb_code), tracking_url=COALESCE($4, tracking_url)
+     WHERE id=$1`,
+    [orderId, shipment.status, shipment.awbCode ?? null, shipment.trackingUrl ?? null]
+  );
 }
 
 // ---------- Complaint tickets (contact form) ----------

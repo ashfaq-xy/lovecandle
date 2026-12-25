@@ -75,3 +75,19 @@
 .fam small{display:block;margin-top:14px;font-size:.82rem;font-weight:500;letter-spacing:.03em}
 @media(max-width:900px){.fam{min-height:220px}.fam h3,.fam h2{padding-top:64px}}
 @media(max-width:560px){.fam{min-height:0;padding:22px}.fam h3,.fam h2{padding-top:52px;font-size:1.8rem}.fam-g svg{width:52px}.fam p{margin-top:6px}.fam small{margin-top:10px}}
+
+/* ============ REVIEWS ============ */
+.reviews-summary{color:var(--soft);font-size:.95rem}
+.reviews-empty{color:var(--soft);max-width:56ch;margin:0 0 18px;line-height:1.6}
+.reviews-list{list-style:none;margin:0 0 22px;padding:0;display:grid;gap:14px}
+.review-card{border:1px solid color-mix(in srgb,var(--ink) 12%,transparent);border-radius:16px;padding:16px 18px;background:color-mix(in srgb,#fff 55%,transparent)}
+.review-card p{margin:0 0 8px;line-height:1.6}
+.review-stars{color:var(--rose-deep,#B04F6E);letter-spacing:2px}
+.review-meta{color:var(--soft);font-size:.85rem}
+.review-form{display:grid;gap:8px;max-width:520px;margin-top:8px}
+.review-form label{font-size:.9rem;font-weight:500}
+.review-form input,.review-form textarea{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid color-mix(in srgb,var(--ink) 22%,transparent);border-radius:10px;background:#fff;font:inherit}
+.review-rating{border:0;padding:0;margin:6px 0;display:flex;flex-wrap:wrap;gap:12px}
+.review-rating legend{font-size:.9rem;font-weight:500;margin-bottom:6px}
+.review-rating label{display:flex;gap:6px;align-items:center;font-weight:400}
+.review-rating input{width:auto}

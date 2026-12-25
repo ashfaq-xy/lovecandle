@@ -18,7 +18,13 @@ export function pgPool(): Pool {
 }
 
 export const hasDb = () => Boolean(process.env.DATABASE_URL);
-export const useMemoryDb = () => !process.env.DATABASE_URL && process.env.NODE_ENV !== "production";
+// In-memory mock database for local development and the local E2E suite
+// (tests/e2e-local.mjs sets LC_LOCAL_MEMORY_DB=1 against a production
+// build). Never set LC_LOCAL_MEMORY_DB in a real deployment: data would
+// live in server memory and vanish on restart.
+export const useMemoryDb = () =>
+  !process.env.DATABASE_URL &&
+  (process.env.NODE_ENV !== "production" || process.env.LC_LOCAL_MEMORY_DB === "1");
 
 let coreReady: Promise<void> | null = null;
 /** Tables/columns added by the Aug-2026-style fix round; created lazily so
@@ -92,6 +98,33 @@ export function ensureCoreTables(): Promise<void> {
           message TEXT NOT NULL,
           created_at TIMESTAMPTZ NOT NULL DEFAULT now()
         );
+      `);
+      // Round-3 (25 Dec 2026), additive only: gift wrap fee, invoice
+      // number series, shipment tracking, idempotent stock decrement,
+      // and moderated customer reviews.
+      await q.query(`
+        ALTER TABLE orders ADD COLUMN IF NOT EXISTS gift_wrap_fee NUMERIC NOT NULL DEFAULT 0;
+        ALTER TABLE orders ADD COLUMN IF NOT EXISTS invoice_no TEXT UNIQUE;
+        ALTER TABLE orders ADD COLUMN IF NOT EXISTS stock_applied BOOLEAN NOT NULL DEFAULT false;
+        ALTER TABLE orders ADD COLUMN IF NOT EXISTS shipment_status TEXT;
+        ALTER TABLE orders ADD COLUMN IF NOT EXISTS awb_code TEXT;
+        ALTER TABLE orders ADD COLUMN IF NOT EXISTS tracking_url TEXT;
+        CREATE SEQUENCE IF NOT EXISTS invoice_serial_seq;
+        CREATE TABLE IF NOT EXISTS reviews (
+          id TEXT PRIMARY KEY,
+          order_id TEXT NOT NULL,
+          product_id TEXT NOT NULL,
+          rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+          body TEXT NOT NULL,
+          customer_name TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'pending'
+            CHECK (status IN ('pending','approved','rejected')),
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+          moderated_at TIMESTAMPTZ,
+          UNIQUE (order_id, product_id)
+        );
+        CREATE INDEX IF NOT EXISTS idx_reviews_product_status
+          ON reviews (product_id, status, created_at DESC);
       `);
       // Coupon reservation columns (double-spend protection). Guarded so a
       // database without the loyalty tables yet does not break payments.

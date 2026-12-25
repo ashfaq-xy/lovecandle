@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Dash, Order, StatusBadge, TableState, fmtDateTime, rupees } from "./shared";
+import { LaunchChecklist } from "./LaunchSection";
 
 interface Attention { text: string; href: string; cta: string }
 
@@ -73,6 +74,14 @@ export default function OverviewSection() {
               ))}
             </ul>
           )}
+      </section>
+
+      <section className="adm-sec">
+        <div className="adm-sec-head">
+          <h2>Launch readiness</h2>
+          <Link href="/admin/launch" className="link-btn">Full checklist</Link>
+        </div>
+        <LaunchChecklist />
       </section>
 
       <section className="adm-sec">

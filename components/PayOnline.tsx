@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { money } from "@/lib/products";
 import { wa } from "@/data/config";
 import { IconCheck } from "./Icons";
+import { captureFunnel } from "./PostHogProvider";
+import { deliveryEstimate, type DeliveryWindows } from "@/lib/round3-core";
 
 // Unified checkout inside the bag: delivery details + coupon are collected
 // once and used for BOTH paths — pay online (Razorpay) and order on
@@ -20,6 +22,8 @@ export interface PaidOrder {
   total: number;
   coupon: string | null;
   couponRedeemed: boolean;
+  giftWrapFee?: number;
+  invoiceNo?: string | null;
   lines: Array<{ id: string; name: string; qty: number; lineTotal: number }>;
   customer?: { name: string; phone: string; address: string; pincode: string; giftNote?: string };
 }
@@ -28,6 +32,7 @@ interface Quote {
   subtotal: number; discount: number; delivery: number;
   deliveryConfigured: boolean; total: number;
   minimumOrder: number; minimumShortfall: number;
+  giftWrapFee: number;
 }
 type Item = { id: string; q: number };
 type FieldKey = "name" | "phone" | "address" | "pincode";
@@ -78,16 +83,19 @@ const quoteOf = (j: Quote): Quote => ({
   subtotal: j.subtotal, discount: j.discount, delivery: j.delivery,
   deliveryConfigured: !!j.deliveryConfigured, total: j.total,
   minimumOrder: j.minimumOrder || 0, minimumShortfall: j.minimumShortfall || 0,
+  giftWrapFee: j.giftWrapFee || 0,
 });
 
 export const PENDING_PAYMENT_KEY = "lc-pending-payment";
 
 export default function PayOnline({
-  items, payConfigured, unpricedCount, onPaid,
+  items, payConfigured, unpricedCount, giftWrapFee = 0, windows = null, onPaid,
 }: {
   items: Item[];
   payConfigured: boolean;
   unpricedCount: number;
+  giftWrapFee?: number;
+  windows?: DeliveryWindows | null;
   onPaid: (p: PaidOrder) => void;
 }) {
   const [couponInput, setCouponInput] = useState("");
@@ -95,6 +103,9 @@ export default function PayOnline({
   const [quote, setQuote] = useState<Quote | null>(null);
   const [customer, setCustomer] = useState({ name: "", phone: "", address: "", pincode: "", giftNote: "" });
   const [marketingConsent, setMarketingConsent] = useState(false); // unticked by default
+  const [giftWrap, setGiftWrap] = useState(false);
+  const giftWrapRef = useRef(false);
+  giftWrapRef.current = giftWrap;
   const [pinCheck, setPinCheck] = useState<{ state: "idle" | "checking" | "ok" | "invalid" | "unavailable"; label: string }>({ state: "idle", label: "" });
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<FieldKey, string>>>({});
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -109,7 +120,7 @@ export default function PayOnline({
 
   const applyCoupon = useCallback(async (code: string, silent = false) => {
     if (!silent) setBusy("coupon");
-    const j = await post("/api/payments/quote", { items, coupon: code });
+    const j = await post("/api/payments/quote", { items, coupon: code, giftWrap: giftWrapRef.current });
     if (j.ok && j.coupon) {
       setApplied({ coupon: j.coupon, discount: j.discount, total: j.total });
       setQuote(quoteOf(j));
@@ -126,7 +137,7 @@ export default function PayOnline({
     if (unpricedCount > 0) { setQuote(null); return; }
     if (appliedRef.current) { applyCoupon(appliedRef.current.coupon, true); return; }
     let live = true;
-    post("/api/payments/quote", { items }).then((j) => {
+    post("/api/payments/quote", { items, giftWrap: giftWrapRef.current }).then((j) => {
       if (!live) return;
       if (j.ok) setQuote(quoteOf(j));
       else if (j.status === 429)
@@ -136,7 +147,7 @@ export default function PayOnline({
     });
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [itemsKey, unpricedCount]);
+  }, [itemsKey, unpricedCount, giftWrap]);
 
   useEffect(() => {
     const pin = customer.pincode.trim();
@@ -176,7 +187,8 @@ export default function PayOnline({
   const pay = async () => {
     if (!validate()) return;
     setBusy("pay"); setMsg(null); setRecovery(null);
-    const j = await post("/api/payments/create-order", { items, coupon: applied?.coupon, customer: { ...customer, marketingConsent } });
+    captureFunnel("checkout_started", { value: quote?.total ?? 0, item_count: items.reduce((a, i) => a + i.q, 0), currency: "INR" });
+    const j = await post("/api/payments/create-order", { items, coupon: applied?.coupon, customer: { ...customer, marketingConsent, giftWrap } });
     if (!j.ok) {
       setBusy("");
       setMsg({ ok: false, text: j.message || "Online payment could not be started. Please order on WhatsApp below." });
@@ -209,6 +221,7 @@ export default function PayOnline({
         const v = await post("/api/payments/verify", resp);
         setBusy("");
         if (v.ok) {
+          captureFunnel("purchase_completed", { value: v.total ?? 0, item_count: items.reduce((a, i) => a + i.q, 0), currency: "INR" });
           try { localStorage.removeItem(PENDING_PAYMENT_KEY); } catch { /* ignore */ }
           onPaid(v as PaidOrder);
         } else {
@@ -241,7 +254,7 @@ export default function PayOnline({
     const j = await post("/api/orders/whatsapp", {
       items,
       coupon: applied?.coupon || couponInput.trim() || undefined,
-      customer: { ...customer, marketingConsent },
+      customer: { ...customer, marketingConsent, giftWrap },
     });
     setBusy("");
     if (!j.ok) {
@@ -263,6 +276,7 @@ export default function PayOnline({
       `Hi LOVE CANDLE! I'd like to order (Order ${j.orderNumber}):\n${lines.join("\n")}` +
       `\nSubtotal: ${money(j.subtotal)}` +
       (j.coupon ? `\nCoupon ${j.coupon}: −${money(j.discount)}` : "") +
+      (j.giftWrapFee ? `\nGift wrap: ${money(j.giftWrapFee)}` : "") +
       `\nTotal before delivery: ${money(j.total)}` +
       `\n\nName: ${j.customer.name}\nPhone: ${j.customer.phone}\nAddress: ${j.customer.address} – ${j.customer.pincode}` +
       (j.giftNote ? `\nGift note: ${j.giftNote}` : "") +
@@ -316,6 +330,21 @@ export default function PayOnline({
         </p>
         <label htmlFor="pay-gift-note">Gift note (optional)</label>
         <input id="pay-gift-note" maxLength={200} placeholder="A short message to include with the parcel" {...field("giftNote")} />
+        {giftWrapFee > 0 && (
+          <label className="pay-consent" htmlFor="pay-gift-wrap">
+            <input id="pay-gift-wrap" type="checkbox" checked={giftWrap}
+              onChange={(e) => setGiftWrap(e.target.checked)} />
+            <span>Add gift wrap for {money(giftWrapFee)}.</span>
+          </label>
+        )}
+        {windows && (
+          <p className="pay-note" role="status">
+            Estimated delivery: {deliveryEstimate(windows).label} from confirmation
+            (around {deliveryEstimate(windows).dateLabel})
+            {pinCheck.state === "ok" && pinCheck.label ? ` to ${pinCheck.label}` : ""}.
+            We share tracking once your parcel is dispatched.
+          </p>
+        )}
         <p className="pay-consent-note">
           We use your name, mobile number and address only to confirm and deliver this order
           and share delivery updates. See our <a href="/privacy">privacy policy</a>.
@@ -343,7 +372,7 @@ export default function PayOnline({
           {applied ? (
             <button type="button" className="btn btn-sm" onClick={() => {
               setApplied(null); setCouponInput(""); setMsg(null);
-              post("/api/payments/quote", { items }).then((j) => { if (j.ok) setQuote(quoteOf(j)); });
+              post("/api/payments/quote", { items, giftWrap: giftWrapRef.current }).then((j) => { if (j.ok) setQuote(quoteOf(j)); });
             }}>Remove</button>
           ) : (
             <button type="button" className="btn btn-sm" onClick={() => applyCoupon(couponInput.trim())} disabled={busy === "coupon" || !couponInput.trim() || unpricedCount > 0}>
@@ -357,6 +386,7 @@ export default function PayOnline({
         <div className="pay-breakdown">
           <div className="pay-line"><span>Items</span><span>{money(quote.subtotal)}</span></div>
           {quote.discount > 0 && <div className="pay-line"><span>Coupon discount</span><span>−{money(quote.discount)}</span></div>}
+          {quote.giftWrapFee > 0 && <div className="pay-line"><span>Gift wrap</span><span>{money(quote.giftWrapFee)}</span></div>}
           <div className="pay-line">
             <span>Delivery</span>
             <span>{quote.deliveryConfigured ? (quote.delivery > 0 ? money(quote.delivery) : "Free") : "Confirmed on WhatsApp"}</span>

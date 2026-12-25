@@ -25,7 +25,7 @@ export async function POST(req: Request) {
     if ((await lookupPinCode(customer.pincode)).status === "invalid") {
       throw new OrderError("Please enter a valid PIN code.");
     }
-    const p = await priceOrder(body.items, body.coupon, { enforceMinimum: true, forOnlinePayment: true });
+    const p = await priceOrder(body.items, body.coupon, { enforceMinimum: true, forOnlinePayment: true, giftWrap: customer.giftWrap });
     const record = await createOrderRecord(p, customer);
     recordId = record.id;
     // Notes carry no customer PII — name/phone/address stay in our own
@@ -40,7 +40,7 @@ export async function POST(req: Request) {
       ok: true, orderId: order.id, amount: order.amount, currency: order.currency,
       keyId: razorpayKeyId(), subtotal: p.subtotal, discount: p.discount,
       delivery: p.delivery, deliveryConfigured: p.deliveryConfigured,
-      total: p.total, coupon: p.coupon,
+      total: p.total, coupon: p.coupon, giftWrapFee: p.giftWrapFee,
     });
   } catch (e) {
     if (recordId) await failOrderRecord(recordId);

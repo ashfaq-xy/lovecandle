@@ -22,6 +22,11 @@ export interface Order {
   delivery: number;
   total: number;
   coupon: string | null;
+  giftWrapFee?: number;
+  invoiceNo?: string | null;
+  shipmentStatus?: string | null;
+  awbCode?: string | null;
+  trackingUrl?: string | null;
   createdAt: string;
   paidAt: string | null;
 }

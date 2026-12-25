@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode } from "react";
 import { inStock, displayName } from "@/lib/products";
 import { useProducts } from "@/lib/products-context";
+import { captureFunnel } from "@/components/PostHogProvider";
 
 type Item = { id: string; q: number };
 type Toast = { key: number; text: string; kind: "ok" | "error"; bag?: boolean };
@@ -80,6 +81,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const existing = prev.find(i => i.id === id);
       return existing ? prev.map(i => (i.id === id ? { ...i, q: next } : i)) : [...prev, { id, q: next }];
     });
+    captureFunnel("added_to_bag", { product_id: p.id, product_name: displayName(p), category: p.category, price: p.price ?? 0, quantity: qty });
     setBump(b => b + 1);
     notify(capped ? `Maximum ${MAX_QTY} per candle. Bag updated.` : `${displayName(p)} added to your bag.`, "ok", true);
     return true;

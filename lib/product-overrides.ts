@@ -1,5 +1,5 @@
 import "server-only";
-import { pgPool } from "@/lib/db";
+import { pgPool, useMemoryDb } from "@/lib/db";
 
 // Price/stock overrides set from the website admin. The catalogue itself
 // (names, descriptions, photos) stays in data/products.json; only price,
@@ -15,9 +15,11 @@ export interface ProductOverride {
   fragranceNotes: string | null;
   scentStrength: string | null;
   roomSize: string | null;
+  stockQty: number | null; // tracked inventory count; null = not tracked
 }
 
 
+export function ensureOverridesTable(): Promise<void> { return ensureTable(); }
 let tableReady: Promise<void> | null = null;
 function ensureTable(): Promise<void> {
   if (!tableReady) {
@@ -32,7 +34,8 @@ function ensureTable(): Promise<void> {
          );
          ALTER TABLE product_overrides ADD COLUMN IF NOT EXISTS fragrance_notes TEXT;
          ALTER TABLE product_overrides ADD COLUMN IF NOT EXISTS scent_strength TEXT;
-         ALTER TABLE product_overrides ADD COLUMN IF NOT EXISTS room_size TEXT;`
+         ALTER TABLE product_overrides ADD COLUMN IF NOT EXISTS room_size TEXT;
+         ALTER TABLE product_overrides ADD COLUMN IF NOT EXISTS stock_qty INTEGER;`
       )
       .then(() => undefined)
       .catch((e) => { tableReady = null; throw e; });
@@ -46,7 +49,7 @@ function memoryStore(): Map<string, ProductOverride> {
   if (!g.__lcOverrides) g.__lcOverrides = new Map();
   return g.__lcOverrides;
 }
-const useMemory = () => !process.env.DATABASE_URL && process.env.NODE_ENV !== "production";
+const useMemory = useMemoryDb;
 
 export async function getOverrides(): Promise<Map<string, ProductOverride>> {
   const out = new Map<string, ProductOverride>();
@@ -57,9 +60,9 @@ export async function getOverrides(): Promise<Map<string, ProductOverride>> {
   try {
     await ensureTable();
     const { rows } = await pgPool().query(
-      "SELECT product_id, price, original_price, stock, fragrance_notes, scent_strength, room_size FROM product_overrides"
+      "SELECT product_id, price, original_price, stock, fragrance_notes, scent_strength, room_size, stock_qty FROM product_overrides"
     );
-    for (const r of rows as Array<{ product_id: string; price: string | null; original_price: string | null; stock: string | null; fragrance_notes: string | null; scent_strength: string | null; room_size: string | null }>) {
+    for (const r of rows as Array<{ product_id: string; price: string | null; original_price: string | null; stock: string | null; fragrance_notes: string | null; scent_strength: string | null; room_size: string | null; stock_qty: number | null }>) {
       out.set(r.product_id, {
         price: r.price == null ? null : Number(r.price),
         originalPrice: r.original_price == null ? null : Number(r.original_price),
@@ -67,6 +70,7 @@ export async function getOverrides(): Promise<Map<string, ProductOverride>> {
         fragranceNotes: r.fragrance_notes,
         scentStrength: r.scent_strength,
         roomSize: r.room_size,
+        stockQty: r.stock_qty == null ? null : Number(r.stock_qty),
       });
     }
   } catch (e) {
@@ -83,10 +87,10 @@ export async function setOverride(id: string, o: ProductOverride): Promise<void>
   await ensureTable();
   await pgPool().query(
     `INSERT INTO product_overrides
-       (product_id, price, original_price, stock, fragrance_notes, scent_strength, room_size, updated_at)
-     VALUES ($1,$2,$3,$4,$5,$6,$7, now())
+       (product_id, price, original_price, stock, fragrance_notes, scent_strength, room_size, stock_qty, updated_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8, now())
      ON CONFLICT (product_id) DO UPDATE SET price=$2, original_price=$3, stock=$4,
-       fragrance_notes=$5, scent_strength=$6, room_size=$7, updated_at=now()`,
-    [id, o.price, o.originalPrice, o.stock, o.fragranceNotes, o.scentStrength, o.roomSize]
+       fragrance_notes=$5, scent_strength=$6, room_size=$7, stock_qty=$8, updated_at=now()`,
+    [id, o.price, o.originalPrice, o.stock, o.fragranceNotes, o.scentStrength, o.roomSize, o.stockQty]
   );
 }

@@ -11,6 +11,7 @@ export type Product = {
   detail: string;
   category: string;
   stock: string; // "in" | "out"
+  stockQty?: number | null; // tracked count when the owner sets one; null = not tracked
   bestseller: boolean;
   featured: boolean;
   isNew: boolean;
@@ -45,7 +46,7 @@ export const money = (p: number | null) =>
 export const familyOf = (p: Product): Family => families.find(f => f.name === p.category) ?? families[0];
 export const isPlaceholder = (p: Product) => /placeholder/i.test(p.name) || /to be added/i.test(p.short || "");
 export const displayName = (p: Product) => p.name.replace(/\s*\(placeholder\)\s*$/i, "").trim();
-export const inStock = (p: Product) => p.stock !== "out";
+export const inStock = (p: Product) => p.stock !== "out" && p.stockQty !== 0;
 export const familyLabel = (p: Product) => (p.scentFamily && p.scentFamily.trim()) || p.category;
 export const hasPrice = (p: Product) => p.price != null;
 export const hasDiscount = (p: Product) => p.price != null && p.originalPrice != null && p.originalPrice > p.price;
@@ -78,4 +79,4 @@ export function relatedIn(list: Product[], p: Product, n = 4): Product[] {
   return [...same, ...rest].slice(0, n);
 }
 export const searchText = (p: Product) =>
-  [p.name, p.category, p.scentFamily, p.short, p.notes, ...(p.topNotes ?? []), ...(p.heartNotes ?? []), ...(p.baseNotes ?? [])].filter(Boolean).join(" ").toLowerCase();
+  [p.name, p.category, p.scentFamily, p.short, p.shape, p.notes, ...(p.topNotes ?? []), ...(p.heartNotes ?? []), ...(p.baseNotes ?? [])].filter(Boolean).join(" ").toLowerCase();

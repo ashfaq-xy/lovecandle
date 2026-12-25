@@ -1,6 +1,6 @@
 import "server-only";
 import { randomBytes, randomInt, timingSafeEqual } from "node:crypto";
-import { pgPool } from "@/lib/db";
+import { pgPool, useMemoryDb } from "@/lib/db";
 import { signCaptcha } from "./crypto";
 
 // Admin login guard — verify first, pace only failures.
@@ -125,7 +125,7 @@ const memRow = (k: string): MemRow => {
   if (!m.has(k)) m.set(k, { fails: 0, lastFailAt: null, slotUntil: 0 });
   return m.get(k)!;
 };
-const useMemory = () => !process.env.DATABASE_URL && process.env.NODE_ENV !== "production";
+const useMemory = useMemoryDb;
 const ipKey = (ip: string) => `admin:${ip}`;
 const GLOBAL = "admin";
 

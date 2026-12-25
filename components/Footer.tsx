@@ -19,6 +19,8 @@ export default function Footer({ legal }: { legal?: LegalSettings }) {
             <li><Link href="/shop">The Scent Archive</Link></li>
             <li><Link href="/collections">Collections</Link></li>
             <li><Link href="/gifting">Gifting</Link></li>
+            <li><Link href="/gifting-guide">Gifting guide</Link></li>
+            <li><Link href="/candle-care">Candle care</Link></li>
             <li><Link href="/our-story">Our Story</Link></li>
             <li><Link href="/wishlist">Wishlist</Link></li>
           </ul>

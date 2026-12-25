@@ -4,6 +4,7 @@ import { getProducts } from "@/lib/products-server";
 import { verifyCoupon } from "@/lib/loyalty/service";
 import { getStoreSettings } from "@/lib/orders";
 import { computeTotals, minimumOrderMessage, minimumOrderShortfall } from "./pricing-core";
+import { giftWrapFee as resolveGiftWrapFee, isOrderableQty } from "@/lib/round3-core";
 
 // Server-side pricing for online payment. The amount is always computed here
 // from the product data — amounts sent by the browser are never trusted.
@@ -20,6 +21,7 @@ export interface PricedOrder {
   coupon: string | null; // applied coupon code (canonical), or null
   minimumOrder: number; // admin-set minimum online order (0 = none set)
   minimumShortfall: number; // rupees still needed to reach it (0 = met)
+  giftWrapFee: number; // 0 unless owner priced gift wrap and customer chose it
 }
 
 // No online payment fee is charged to the customer: the business bears
@@ -37,7 +39,7 @@ const MAX_QTY = 20; // mirrors the bag limit in lib/cart.tsx
 export async function priceOrder(
   rawItems: unknown,
   rawCoupon?: unknown,
-  opts: { enforceMinimum?: boolean; forOnlinePayment?: boolean } = {}
+  opts: { enforceMinimum?: boolean; forOnlinePayment?: boolean; giftWrap?: boolean } = {}
 ): Promise<PricedOrder> {
   if (!Array.isArray(rawItems) || rawItems.length === 0 || rawItems.length > 50) {
     throw new PricingError("Your bag is empty. Please add a candle first.");
@@ -55,6 +57,7 @@ export async function priceOrder(
     const p = catalogue.find((x) => x.id === id);
     if (!p) throw new PricingError("One item in your bag is no longer available. Please refresh the page and try again.");
     if (!inStock(p)) throw new PricingError(`${displayName(p)} is currently out of stock. Please remove it and try again.`);
+    if (!isOrderableQty(p.stockQty, q)) throw new PricingError(`Only ${p.stockQty} × ${displayName(p)} left in stock. Please reduce the quantity and try again.`);
     if (p.price == null) throw new PricingError(`${displayName(p)} does not have an online price yet. Please order it on WhatsApp so we can confirm the price with you.`);
     lines.push({ id: p.id, name: displayName(p), qty: q, unitPrice: p.price, lineTotal: p.price * q });
   }
@@ -87,11 +90,12 @@ export async function priceOrder(
   if (opts.enforceMinimum && minimumShortfall > 0) {
     throw new PricingError(minimumOrderMessage(goodsTotal, store.minimumOrder) as string);
   }
-  const t = computeTotals(subtotal, discount, store.delivery);
+  const giftWrapFee = resolveGiftWrapFee(store.giftWrapFee, opts.giftWrap === true);
+  const t = computeTotals(subtotal, discount, store.delivery, giftWrapFee);
   return {
     lines, subtotal, discount,
     delivery: t.delivery, deliveryConfigured: t.deliveryConfigured,
     total: t.total, amountPaise: t.amountPaise, coupon,
-    minimumOrder: store.minimumOrder, minimumShortfall,
+    minimumOrder: store.minimumOrder, minimumShortfall, giftWrapFee,
   };
 }
