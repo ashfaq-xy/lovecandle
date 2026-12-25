@@ -24,6 +24,10 @@ export interface Order {
   coupon: string | null;
   giftWrapFee?: number;
   invoiceNo?: string | null;
+  source?: "online" | "whatsapp";
+  fulfilmentStatus?: string;
+  returnNote?: string | null;
+  refundStatus?: string;
   shipmentStatus?: string | null;
   awbCode?: string | null;
   trackingUrl?: string | null;

@@ -38,6 +38,8 @@ export default function Footer({ legal }: { legal?: LegalSettings }) {
             <li><Link href="/privacy">Privacy Policy</Link></li>
             <li><Link href="/terms">Terms &amp; Conditions</Link></li>
             <li><Link href="/order-status">Track your order</Link></li>
+            <li><Link href="/accessibility">Accessibility</Link></li>
+            <li><Link href="/site-map">Site map</Link></li>
             <li><CookieSettingsButton className="ftr-cookie-btn" /></li>
           </ul>
         </nav>

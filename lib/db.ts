@@ -126,6 +126,35 @@ export function ensureCoreTables(): Promise<void> {
         CREATE INDEX IF NOT EXISTS idx_reviews_product_status
           ON reviews (product_id, status, created_at DESC);
       `);
+      // Round-4 (25 Dec 2026), additive only: fulfilment workflow +
+      // returns/refund tracking on orders, owner-built bundles, and the
+      // notify-me waitlist for out-of-stock candles.
+      await q.query(`
+        ALTER TABLE orders ADD COLUMN IF NOT EXISTS fulfilment_status TEXT NOT NULL DEFAULT 'new';
+        ALTER TABLE orders ADD COLUMN IF NOT EXISTS fulfilment_updated_at TIMESTAMPTZ;
+        ALTER TABLE orders ADD COLUMN IF NOT EXISTS return_note TEXT;
+        ALTER TABLE orders ADD COLUMN IF NOT EXISTS refund_status TEXT NOT NULL DEFAULT 'none';
+        CREATE TABLE IF NOT EXISTS bundles (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          description TEXT NOT NULL DEFAULT '',
+          price NUMERIC NOT NULL,
+          items JSONB NOT NULL,
+          active BOOLEAN NOT NULL DEFAULT true,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        );
+        CREATE TABLE IF NOT EXISTS waitlist (
+          id BIGSERIAL PRIMARY KEY,
+          product_id TEXT NOT NULL,
+          phone TEXT NOT NULL,
+          consent BOOLEAN NOT NULL DEFAULT false,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+          notified_at TIMESTAMPTZ,
+          UNIQUE (product_id, phone)
+        );
+        CREATE INDEX IF NOT EXISTS idx_waitlist_product ON waitlist (product_id, created_at);
+      `);
       // Coupon reservation columns (double-spend protection). Guarded so a
       // database without the loyalty tables yet does not break payments.
       await q.query(`

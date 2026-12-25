@@ -91,3 +91,9 @@
 .review-rating legend{font-size:.9rem;font-weight:500;margin-bottom:6px}
 .review-rating label{display:flex;gap:6px;align-items:center;font-weight:400}
 .review-rating input{width:auto}
+
+.notify-me{border:1px solid var(--line);border-radius:16px;padding:18px;margin:16px 0;background:var(--card)}
+.notify-me h2{font-size:1.25rem;margin-bottom:6px}
+.notify-me input[type="tel"],.notify-me input:not([type]){width:100%;min-height:48px;margin:6px 0 12px}
+.notify-consent{display:flex;gap:10px;align-items:flex-start;font-size:.92rem;margin-bottom:14px}
+.notify-consent input{width:20px;height:20px;flex:none;margin-top:2px}

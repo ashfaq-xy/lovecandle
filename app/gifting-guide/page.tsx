@@ -96,6 +96,8 @@ export default async function GiftingGuide() {
             Not sure which to choose? Tell us the occasion on our{" "}
             <Link href="/gifting">gifting page</Link> and we will reply on WhatsApp, or read the{" "}
             <Link href="/candle-care">candle care guide</Link> to include a care tip with your gift.
+            Delivery timelines are on the <Link href="/shipping">shipping page</Link>, and you can{" "}
+            <Link href="/order-status">track a gift order</Link> with its order number.
           </p>
         </section>
       </div>

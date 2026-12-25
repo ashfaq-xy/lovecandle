@@ -5,6 +5,7 @@ import type { PricedOrder } from "./payments/pricing";
 import { DEFAULT_STORE_SETTINGS, resolveStoreSettings } from "./round2-core";
 import { DEFAULT_DELIVERY_WINDOWS, invoiceNumber, resolveDeliveryWindows, type DeliveryWindows } from "./round3-core";
 import { ensureOverridesTable } from "./product-overrides";
+import type { FulfilmentStatus, RefundStatus } from "./round4-core";
 
 // Server-side order record. The priced snapshot (items, coupon, delivery,
 // total) is saved before the Razorpay order is created, and payment
@@ -45,6 +46,10 @@ export interface OrderRecord {
   shipmentStatus: string | null;
   awbCode: string | null;
   trackingUrl: string | null;
+  // Round-4 fulfilment workflow (separate from payment status).
+  fulfilmentStatus: FulfilmentStatus;
+  returnNote: string | null;
+  refundStatus: RefundStatus;
   createdAt: string;
   paidAt: string | null;
 }
@@ -200,6 +205,9 @@ const fromRow = (r: Row): OrderRecord => ({
   shipmentStatus: (r.shipment_status as string) ?? null,
   awbCode: (r.awb_code as string) ?? null,
   trackingUrl: (r.tracking_url as string) ?? null,
+  fulfilmentStatus: ((r.fulfilment_status as string) ?? "new") as FulfilmentStatus,
+  returnNote: (r.return_note as string) ?? null,
+  refundStatus: ((r.refund_status as string) ?? "none") as RefundStatus,
   createdAt: new Date(r.created_at as string).toISOString(),
   paidAt: r.paid_at ? new Date(r.paid_at as string).toISOString() : null,
 });
@@ -216,6 +224,7 @@ export async function createOrderRecord(p: PricedOrder, customer: CustomerDetail
     giftNote: customer.giftNote ?? null,
     giftWrapFee: p.giftWrapFee, invoiceNo: null,
     shipmentStatus: null, awbCode: null, trackingUrl: null,
+    fulfilmentStatus: "new", returnNote: null, refundStatus: "none",
     createdAt: new Date().toISOString(), paidAt: null,
   };
   if (!hasDb()) {
@@ -360,7 +369,20 @@ export async function markOrderPaid(
       [rec.id]
     );
     if (stockClaim.rowCount) {
+      // Bundle lines decrement each component candle, not the bundle id.
+      const expanded: Array<{ id: string; qty: number }> = [];
       for (const line of rec.lines) {
+        if (line.id.startsWith("BND-")) {
+          const b = await client.query("SELECT items FROM bundles WHERE id=$1", [line.id]).catch(() => null);
+          const items = (b?.rows?.[0]?.items ?? []) as Array<{ id: string; qty: number }>;
+          if (items.length) {
+            for (const it of items) expanded.push({ id: it.id, qty: it.qty * line.qty });
+            continue;
+          }
+        }
+        expanded.push({ id: line.id, qty: line.qty });
+      }
+      for (const line of expanded) {
         // Only tracked counts move; untracked products keep the manual
         // in/out behaviour. Count clamps at 0 and flips stock to out.
         await client.query(
@@ -509,6 +531,7 @@ export async function createWhatsAppOrderRecord(
     giftNote: customer.giftNote ?? null,
     giftWrapFee, invoiceNo: null,
     shipmentStatus: null, awbCode: null, trackingUrl: null,
+    fulfilmentStatus: "new", returnNote: null, refundStatus: "none",
     createdAt: new Date().toISOString(), paidAt: null,
   };
   if (!hasDb()) {
@@ -545,6 +568,8 @@ export interface CustomerOrderView {
   shipmentStatus: string | null;
   awbCode: string | null;
   trackingUrl: string | null;
+  fulfilmentStatus: FulfilmentStatus;
+  refundStatus: RefundStatus;
   createdAt: string; paidAt: string | null;
 }
 const toCustomerView = (r: OrderRecord): CustomerOrderView => ({
@@ -554,6 +579,7 @@ const toCustomerView = (r: OrderRecord): CustomerOrderView => ({
   deliveryConfigured: r.deliveryConfigured, total: r.total,
   giftWrapFee: r.giftWrapFee, invoiceNo: r.invoiceNo,
   shipmentStatus: r.shipmentStatus, awbCode: r.awbCode, trackingUrl: r.trackingUrl,
+  fulfilmentStatus: r.fulfilmentStatus, refundStatus: r.refundStatus,
   createdAt: r.createdAt, paidAt: r.paidAt,
 });
 export async function lookupOrderForCustomer(

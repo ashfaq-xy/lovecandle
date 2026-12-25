@@ -105,3 +105,27 @@
 .adm-review p{margin:0 0 8px;line-height:1.55}
 .adm-review-meta{opacity:.75;font-size:.88rem}
 .adm-review-actions{display:flex;gap:10px;flex-wrap:wrap}
+
+/* Round 4: fulfilment badges, actions, analytics, bundles */
+.adm-badge-f-new{background:#f7ecd2;color:#7c5410}
+.adm-badge-f-packed{background:#e8e4f5;color:#463a7a}
+.adm-badge-f-shipped{background:#dcebf7;color:#1d4e79}
+.adm-badge-f-delivered{background:#e3efe0;color:#2d5a34}
+.adm-badge-f-cancelled{background:#f7e1e4;color:#8a2338}
+.adm-badge-f-returned{background:#f3e2d8;color:#7a3d1d}
+.adm-actions{display:flex;flex-wrap:wrap;gap:8px}
+.adm-actions .btn{min-height:40px;padding:8px 14px;font-size:.9rem}
+.adm-return{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+.adm-stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:14px 0}
+.adm-stat{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--card)}
+.adm-stat span{display:block;font-size:.85rem;color:var(--soft)}
+.adm-stat strong{font-size:1.25rem;color:var(--ink)}
+.adm-profit{color:#2d5a34;font-weight:600}
+.adm-loss{color:#8a2338;font-weight:600}
+.adm-template{border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:10px 0}
+.adm-template pre{white-space:pre-wrap;font-family:inherit;font-size:.92rem;margin-top:10px}
+.adm-bundle-form{margin-top:22px;display:flex;flex-direction:column;gap:6px;max-width:640px}
+.adm-bundle-form fieldset{border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}
+.adm-bundle-item{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:6px 0}
+.adm-bundle-item input{width:90px;min-height:42px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

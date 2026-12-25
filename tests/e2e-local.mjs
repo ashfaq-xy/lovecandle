@@ -169,6 +169,68 @@ try {
   }
   ok("launch checklist API + content/PWA surfaces respond");
 
+
+  // 11. Round 4: fulfilment flow moves forward only, bulk-safe.
+  const oid = orders.orders[0].id;
+  const packed = await post("/api/admin/operations", { ids: [oid], status: "packed" }, { cookie });
+  assert.equal(packed.json.ok, true, JSON.stringify(packed.json));
+  assert.equal(packed.json.updated.length, 1);
+  const backwards = await post("/api/admin/operations", { ids: [oid], status: "new" }, { cookie });
+  assert.equal(backwards.json.updated.length, 0);
+  assert.equal(backwards.json.skipped.length, 1);
+  const lookup2 = await post("/api/orders/lookup", { orderNumber, phone: customer.phone });
+  assert.equal(lookup2.json.order.fulfilmentStatus, "packed");
+  const unauthOps = await post("/api/admin/operations", { ids: [oid], status: "shipped" });
+  assert.equal(unauthOps.status, 401);
+  ok("fulfilment flow forward-only, customer sees packed, signed-out refused");
+
+  // 12. Round 4: analytics + exports are admin-only and secret-free.
+  for (const path of ["/api/admin/analytics", "/api/admin/export?type=backup-json",
+    "/api/admin/bundles", "/api/admin/waitlist", "/api/admin/email-templates"]) {
+    const r = await fetch(`${BASE}${path}`);
+    assert.equal(r.status, 401, path);
+  }
+  const analytics = await (await fetch(`${BASE}/api/admin/analytics`, { headers: { cookie } })).json();
+  assert.equal(analytics.ok, true);
+  assert.equal(analytics.analytics.paidOrders, 0);
+  const gst = await (await fetch(`${BASE}/api/admin/export?type=gst&month=2026-12`, { headers: { cookie } })).text();
+  assert.ok(gst.startsWith("Invoice No,Order No"));
+  const backup = await (await fetch(`${BASE}/api/admin/export?type=backup-json`, { headers: { cookie } })).text();
+  assert.ok(!/password|api[_-]?key|code_hash/i.test(backup), "backup must not carry secrets");
+  ok("analytics + GST register + backup export admin-only, no secrets");
+
+  // 13. Round 4: bundle created in admin prices server-side in a quote.
+  const bundle = await post("/api/admin/bundles", {
+    name: "E2E Duo", description: "Test set", price: 400,
+    items: [{ id: "LC-009", qty: 1 }, { id: "LC-005", qty: 2 }], active: true,
+  }, { cookie });
+  assert.equal(bundle.json.ok, true, JSON.stringify(bundle.json));
+  const bundleQuote = await post("/api/payments/quote", { items: [{ id: bundle.json.bundle.id, q: 1 }] });
+  assert.equal(bundleQuote.json.ok, true, JSON.stringify(bundleQuote.json));
+  assert.equal(bundleQuote.json.subtotal, 400);
+  const delBundle = await fetch(`${BASE}/api/admin/bundles?id=${bundle.json.bundle.id}`,
+    { method: "DELETE", headers: { cookie } });
+  assert.equal(delBundle.status, 200);
+  ok("bundle builder prices server-side, delete removes it");
+
+  // 14. Round 4: notify-me needs consent, joins waitlist when out of stock.
+  const noConsent = await post("/api/waitlist", { productId: "LC-005", phone: "9876543210", consent: false });
+  assert.equal(noConsent.json.ok, false);
+  await post("/api/admin/products", { id: "LC-005", price: 15, stock: "out" }, { cookie });
+  const joined = await post("/api/waitlist", { productId: "LC-005", phone: "9876543210", consent: true });
+  assert.equal(joined.json.ok, true, JSON.stringify(joined.json));
+  const again = await post("/api/waitlist", { productId: "LC-005", phone: "9876543210", consent: true });
+  assert.equal(again.json.already, true);
+  await post("/api/admin/products", { id: "LC-005", price: 15, stock: "in" }, { cookie });
+  for (const path of ["/accessibility", "/site-map"]) {
+    const r = await fetch(`${BASE}${path}`);
+    assert.equal(r.status, 200, path);
+  }
+  const sitemap = await (await fetch(`${BASE}/sitemap.xml`)).text();
+  assert.ok(sitemap.includes("/accessibility") && sitemap.includes("image:image"),
+    "sitemap carries new pages + image entries");
+  ok("notify-me consent + waitlist, accessibility/site-map/image sitemap live");
+
   console.log(`\nE2E local: ${passed} checks passed`);
 } finally {
   try { process.kill(-server.pid, "SIGTERM"); } catch { server.kill("SIGTERM"); }

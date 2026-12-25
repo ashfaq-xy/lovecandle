@@ -11,6 +11,7 @@ import { getLegalSettings } from "@/lib/legal-settings";
 import CrossSell from "@/components/CrossSell";
 import ProductGallery from "@/components/ProductGallery";
 import AddToBag from "@/components/AddToBag";
+import NotifyMe from "@/components/NotifyMe";
 import StickyOrderBar from "@/components/StickyOrderBar";
 import NotesLadder from "@/components/NotesLadder";
 import { Grid } from "@/components/ProductCard";
@@ -103,7 +104,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
                 {legal.countryOfOrigin && <div><dt>Country of origin</dt><dd>{legal.countryOfOrigin}</dd></div>}
               </dl>
             )}
-            <AddToBag p={p} />
+            {inStock(p) ? <AddToBag p={p} /> : <NotifyMe productId={p.id} productName={displayName(p)} />}
             <p className="pp-order">Price includes GST. {deliveryLine} Dispatched in {store.windows.dispatchMin}–{store.windows.dispatchMax} working days; delivery takes a further {store.windows.transitMin}–{store.windows.transitMax} working days ({estimate.label} in total — order today for delivery around {estimate.dateLabel}). <Link href="/shipping">Shipping details</Link></p>
             <p className="pp-order">A {p.shape ? p.shape.toLowerCase() : "hand-poured"} candle from our {p.category} family — made for gifting and quiet evenings alike. New to candle care? Read our <Link href="/candle-care">candle care guide</Link>, or see the <Link href="/gifting-guide">gifting guide</Link> for occasion ideas.</p>
             <p className="pp-order">Arrives damaged? Send us a photo on WhatsApp within 48 hours of delivery and we will replace it or refund you. <Link href="/refunds">Refunds &amp; returns</Link></p>
