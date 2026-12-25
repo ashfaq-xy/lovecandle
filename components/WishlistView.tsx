@@ -5,6 +5,7 @@ import { displayName, money, type Product } from "@/lib/products";
 import { useProducts } from "@/lib/products-context";
 import { Grid } from "./ProductCard";
 import CandleArt from "./CandleArt";
+import { productUrl } from "@/lib/seo-core";
 
 export default function WishlistView() {
   const { find: findProduct } = useProducts();
@@ -20,7 +21,7 @@ export default function WishlistView() {
   );
   const shareText =
     `Hi! I saved these candles on LOVE CANDLE:\n` +
-    list.map((p) => `• ${displayName(p)}${p.price != null ? ` – ${money(p.price)}` : ""} https://lovecandle.in/shop/${p.id}`).join("\n");
+    list.map((p) => `• ${displayName(p)}${p.price != null ? ` – ${money(p.price)}` : ""} ${productUrl(p)}`).join("\n");
   return (
     <>
       <div className="wl-actions">

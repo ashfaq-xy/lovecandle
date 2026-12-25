@@ -1,13 +1,13 @@
 import PolicyPage from "@/components/PolicyPage";
 import "@/styles/product.css";
 import "@/styles/home.css";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = {
+export const metadata = pageMetadata({
   title: "Accessibility",
   description: "How LOVE CANDLE keeps lovecandle.in usable for everyone, and how to reach us if anything is hard to use.",
-  alternates: { canonical: "/accessibility" },
-  openGraph: { title: "Accessibility — LOVE CANDLE", description: "How LOVE CANDLE keeps lovecandle.in usable for everyone.", url: "/accessibility" },
-};
+  path: "/accessibility",
+});
 
 const sections = [
   {

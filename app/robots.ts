@@ -1,3 +1,16 @@
 import type { MetadataRoute } from "next";
-const base = (process.env.NEXT_PUBLIC_SITE_URL || "https://lovecandle.in").replace(/\/$/, "");
-export default function robots(): MetadataRoute.Robots { return { rules: { userAgent: "*", allow: "/", disallow: ["/wishlist", "/admin", "/api/"] }, sitemap: `${base}/sitemap.xml` }; }
+import { SITE_URL } from "@/lib/seo-core";
+
+// Public pages crawlable; private/transactional surfaces blocked here and
+// also carry noindex metadata. Checkout is the bag drawer (no URL).
+export default function robots(): MetadataRoute.Robots {
+  return {
+    rules: {
+      userAgent: "*",
+      allow: "/",
+      disallow: ["/admin", "/api/", "/order-status", "/reward", "/wishlist", "/thank-you"],
+    },
+    sitemap: `${SITE_URL}/sitemap.xml`,
+    host: SITE_URL,
+  };
+}

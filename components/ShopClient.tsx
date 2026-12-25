@@ -166,7 +166,7 @@ export default function ShopClient() {
   return (
     <div className="shop">
       <div className="shop-top">
-        <h1>The Scent Archive</h1>
+        <h1>Shop scented candles</h1>
         <div className="shop-tools">
           <div className="shop-search">
             <IconSearch width={18} height={18} />

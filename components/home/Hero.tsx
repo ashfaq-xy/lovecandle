@@ -16,7 +16,7 @@ export default function Hero() {
       </div>
       <div className="wrap hero-txt">
         <h1 id="hero-h"><MaskLines lines={["Light up", "your little", "moments."]} className="hero-h" /></h1>
-        <p className="hero-sub">Scented candles for quiet evenings, small celebrations and the people you love to thank.</p>
+        <p className="hero-sub">Hand-poured scented soy wax candles, made in Delhi for quiet evenings, small celebrations and the people you love to thank.</p>
         <div className="hero-cta">
           <Link href="/shop" className="btn btn-primary">Explore the Scent Archive</Link>
           <Link href="/gifting" className="btn">Gifting</Link>

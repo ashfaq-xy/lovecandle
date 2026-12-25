@@ -64,8 +64,36 @@ function logEvent(req: NextRequest, event: string, pathname: string) {
   );
 }
 
+// Round 5 (SEO): descriptive product slugs. Old code URLs (/shop/LC-009)
+// 301 to the slug so printed/shared links keep working; www 301s to apex.
+const LEGACY_PRODUCT_SLUGS: Record<string, string> = {
+  "lc-001": "christmas-tree-candle",
+  "lc-002": "peony-candle",
+  "lc-003": "snow-flake-candle",
+  "lc-004": "daisy-candle",
+  "lc-005": "mini-rose-candle",
+  "lc-006": "wide-christmas-candle",
+  "lc-007": "wide-flower-candle",
+  "lc-008": "mini-jar-candle",
+  "lc-009": "jar-candle",
+};
+
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+
+  const host = req.headers.get("host") || "";
+  if (host.startsWith("www.")) {
+    const url = req.nextUrl.clone();
+    url.protocol = "https:";
+    url.host = host.slice(4).split(":")[0];
+    return NextResponse.redirect(url, 301);
+  }
+  const legacy = pathname.match(/^\/shop\/(lc-\d{3})\/?$/i);
+  if (legacy && LEGACY_PRODUCT_SLUGS[legacy[1].toLowerCase()]) {
+    const url = req.nextUrl.clone();
+    url.pathname = `/shop/${LEGACY_PRODUCT_SLUGS[legacy[1].toLowerCase()]}`;
+    return NextResponse.redirect(url, 301);
+  }
 
   // Origin check on state-changing admin APIs (defence in depth beside
   // the SameSite=Lax session cookie). A present-but-foreign Origin is

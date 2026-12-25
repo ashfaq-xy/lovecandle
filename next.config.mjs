@@ -26,6 +26,8 @@ const adminHeaders = [
 ];
 
 export default {
+  // Round 5 (SEO/performance): modern image formats + long optimizer cache.
+  images: { formats: ["image/avif", "image/webp"], minimumCacheTTL: 86400 },
   async headers() {
     // Admin rules come last so their stricter values win on those paths.
     return [

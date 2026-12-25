@@ -6,7 +6,12 @@ import Parallax from "@/components/home/Parallax";
 import { GiftForm } from "@/components/Forms";
 import "@/styles/product.css";
 import "@/styles/home.css";
-export const metadata = { title: "Gifting", description: "Candle gifts for birthdays, anniversaries, weddings, housewarmings and festive moments. Tell us the occasion and we’ll help you choose.", alternates: { canonical: "/gifting" }, openGraph: { title: "Gifting — LOVE CANDLE", description: "Candle gifts for birthdays, anniversaries, weddings, housewarmings and festive moments.", url: "/gifting" } };
+import { pageMetadata } from "@/lib/seo";
+export const metadata = pageMetadata({
+  title: "Candle Gifts for Every Occasion",
+  description: "Candle gifts for birthdays, anniversaries, weddings, housewarmings and festive hampers. Hand-poured soy wax candles with gift notes, delivered across India.",
+  path: "/gifting",
+});
 export default function Gifting() {
   return (
     <>

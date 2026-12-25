@@ -12,6 +12,7 @@ import PayOnline, { PENDING_PAYMENT_KEY, type PaidOrder } from "./PayOnline";
 import { useFocusTrap, useScrollLock } from "@/lib/hooks";
 import { progressHints } from "@/lib/round2-core";
 import CrossSell from "./CrossSell";
+import { productPath } from "@/lib/seo-core";
 
 export default function CartDrawer() {
   const { find: findProduct } = useProducts();
@@ -106,9 +107,9 @@ export default function CartDrawer() {
             <ul className="drawer-list">
               {rows.map(({ p, q }) => (
                 <li key={p.id} className="dl">
-                  <Link href={`/shop/${p.id}`} className="dl-img" onClick={() => setOpen(false)} aria-label={`View ${displayName(p)}`}><ProductArt p={p} sizes="88px" /></Link>
+                  <Link href={productPath(p)} className="dl-img" onClick={() => setOpen(false)} aria-label={`View ${displayName(p)}`}><ProductArt p={p} sizes="88px" /></Link>
                   <div className="dl-b">
-                    <Link href={`/shop/${p.id}`} className="dl-n" onClick={() => setOpen(false)}>{displayName(p)}</Link>
+                    <Link href={productPath(p)} className="dl-n" onClick={() => setOpen(false)}>{displayName(p)}</Link>
                     <p className="dl-c">{p.category}</p>
                     <p className="dl-p">{p.price != null ? money(p.price * q) : "Price to be confirmed"}</p>
                     {!inStock(p) && <p className="dl-oos" role="status">Out of stock — not included in this order. Please remove it.</p>}

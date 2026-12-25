@@ -6,7 +6,12 @@ import Parallax from "@/components/home/Parallax";
 import { founderStory, philosophy, showPlaceholders } from "@/data/content";
 import "@/styles/product.css";
 import "@/styles/home.css";
-export const metadata = { title: "Our Story", description: "The story behind LOVE CANDLE: warmth, fragrance and thoughtful gifting.", alternates: { canonical: "/our-story" }, openGraph: { title: "Our Story — LOVE CANDLE", description: "The story behind LOVE CANDLE: warmth, fragrance and thoughtful gifting.", url: "/our-story" } };
+import { pageMetadata } from "@/lib/seo";
+export const metadata = pageMetadata({
+  title: "Our Story — Hand-Poured Candles Made in India",
+  description: "The story behind LOVE CANDLE: hand-poured soy wax candles made in Delhi, thoughtful gifting, and fragrance that turns an ordinary evening into a small occasion.",
+  path: "/our-story",
+});
 
 export default function Story() {
   return (

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import { findProduct, relatedIn, money, displayName, familyOf, familyLabel, blurb, longText, specs, inStock, hasDiscount, discountPct, isPlaceholder } from "@/lib/products";
 import { getProducts } from "@/lib/products-server";
@@ -18,22 +18,30 @@ import { Grid } from "@/components/ProductCard";
 import Reveal from "@/components/Reveal";
 import { careTips, showPlaceholders } from "@/data/content";
 import { wa } from "@/data/config";
+import { SITE_URL, breadcrumbLd, productPath, productUrl, resolveProductParam } from "@/lib/seo-core";
+import { pageMetadata } from "@/lib/seo";
 import "@/styles/product.css";
 
 // Rendered per request so admin price changes show immediately.
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
-  const p = findProduct((await params).id);
-  if (!p) return { title: "Candle not found" };
-  const title = `${displayName(p)} — ${familyLabel(p)} candle`;
-  const description = blurb(p);
-  return { title, description, alternates: { canonical: `/shop/${p.id}` }, openGraph: { title, description, images: p.images?.[0] ? [{ url: p.images[0] }] : [{ url: "/og.jpg" }] } };
+  const catalogue = await getProducts();
+  const found = resolveProductParam(catalogue, (await params).id);
+  if (!found) return { title: "Candle not found", robots: { index: false, follow: false } };
+  const p = found.product;
+  const soy = /soy/i.test(p.wax || "");
+  const title = `${displayName(p)} — ${soy ? "Hand-Poured Soy Wax Candle" : "Scented Candle"}`;
+  const description = `${blurb(p)}${soy ? " Hand-poured soy wax, made in Delhi and delivered across India." : " Delivered across India."} Price includes GST.`.slice(0, 300);
+  return pageMetadata({ title, description, path: productPath(p), image: p.images?.[0] });
 }
 
 export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const catalogue = await getProducts();
-  const p = catalogue.find((x) => x.id === id);
-  if (!p) notFound();
+  const found = resolveProductParam(catalogue, id);
+  if (!found) notFound();
+  // Legacy code URL for a product outside the middleware map (e.g. a bundle).
+  if (found.legacy) permanentRedirect(productPath(found.product));
+  const p = found.product;
   const [store, legal, reviewData] = await Promise.all([getStoreSettings(), getLegalSettings(), approvedReviews(p.id)]);
   const delivery = store.delivery;
   const estimate = deliveryEstimate(store.windows);
@@ -49,25 +57,22 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   const sp = specs(p);
   const txt = longText(p);
   const rel = relatedIn(catalogue, p, 4);
-  const base = (process.env.NEXT_PUBLIC_SITE_URL || "https://lovecandle.in").replace(/\/$/, "");
+  const base = SITE_URL;
   const abs = (u: string) => (u.startsWith("http") ? u : `${base}${u.startsWith("/") ? "" : "/"}${u}`);
   const ld = {
     "@context": "https://schema.org", "@type": "Product", name: displayName(p), sku: p.id, category: p.category, description: blurb(p),
-    url: `${base}/shop/${p.id}`,
+    url: productUrl(p),
     ...(p.images?.length ? { image: p.images.map(abs) } : {}),
     brand: { "@type": "Brand", name: "LOVE CANDLE" },
     ...(reviewData.count > 0 ? { aggregateRating: { "@type": "AggregateRating", ratingValue: reviewData.average, reviewCount: reviewData.count } } : {}),
-    ...(p.price != null ? { offers: { "@type": "Offer", url: `${base}/shop/${p.id}`, priceCurrency: "INR", price: p.price, availability: inStock(p) ? "https://schema.org/InStock" : "https://schema.org/OutOfStock" } } : {}),
+    ...(p.price != null ? { offers: { "@type": "Offer", url: productUrl(p), priceCurrency: "INR", price: p.price, availability: inStock(p) ? "https://schema.org/InStock" : "https://schema.org/OutOfStock" } } : {}),
   };
-  const breadcrumbLd = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      { "@type": "ListItem", position: 1, name: "The Scent Archive", item: `${base}/shop` },
-      { "@type": "ListItem", position: 2, name: p.category, item: `${base}/shop?cat=${encodeURIComponent(p.category)}` },
-      { "@type": "ListItem", position: 3, name: displayName(p), item: `${base}/shop/${p.id}` },
-    ],
-  };
+  const crumbs = breadcrumbLd([
+    { name: "Home", path: "/" },
+    { name: "Shop scented candles", path: "/shop" },
+    { name: p.category, path: `/shop?cat=${encodeURIComponent(p.category)}` },
+    { name: displayName(p), path: productPath(p) },
+  ]);
   return (
     <div className="pp" style={{ ["--t" as any]: f.tint, ["--dp" as any]: f.deep }}>
       <div className="wrap pp-in fade">
@@ -106,7 +111,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
             )}
             {inStock(p) ? <AddToBag p={p} /> : <NotifyMe productId={p.id} productName={displayName(p)} />}
             <p className="pp-order">Price includes GST. {deliveryLine} Dispatched in {store.windows.dispatchMin}–{store.windows.dispatchMax} working days; delivery takes a further {store.windows.transitMin}–{store.windows.transitMax} working days ({estimate.label} in total — order today for delivery around {estimate.dateLabel}). <Link href="/shipping">Shipping details</Link></p>
-            <p className="pp-order">A {p.shape ? p.shape.toLowerCase() : "hand-poured"} candle from our {p.category} family — made for gifting and quiet evenings alike. New to candle care? Read our <Link href="/candle-care">candle care guide</Link>, or see the <Link href="/gifting-guide">gifting guide</Link> for occasion ideas.</p>
+            <p className="pp-order">A {p.shape ? p.shape.toLowerCase() : "hand-poured"} candle from our {p.category} family — made for gifting and quiet evenings alike. New to candle care? Read our <Link href="/candle-care">candle care guide</Link>, see <Link href="/guides/how-to-choose-candle-fragrance">how to choose a candle fragrance</Link>, or browse the <Link href="/guides/scented-candles-for-gifting">scented candles for gifting guide</Link>.</p>
             <p className="pp-order">Arrives damaged? Send us a photo on WhatsApp within 48 hours of delivery and we will replace it or refund you. <Link href="/refunds">Refunds &amp; returns</Link></p>
             <p className="pp-order">Bought this candle? <a href="#reviews-h">Write a review below</a> with your order number, or <a href={wa(`Hi LOVE CANDLE! I bought the ${displayName(p)} and I'd like to share my experience.`)} target="_blank" rel="noopener noreferrer">share your experience on WhatsApp</a> — we read every message.</p>
             {isPlaceholder(p) && showPlaceholders && <p className="note">This is a sample entry. Add the real name, photographs, price and scent details in <code>data/products.json</code> and this page updates itself.</p>}
@@ -134,7 +139,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
       </section>
       <StickyOrderBar p={p} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(crumbs).replace(/</g, "\\u003c") }} />
     </div>
   );
 }

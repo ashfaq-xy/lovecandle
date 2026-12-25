@@ -10,6 +10,7 @@ import { useCart } from "@/lib/cart";
 import { blurb, discountPct, displayName, familyLabel, familyOf, hasDiscount, inStock, isPlaceholder, longText, money, specs, type Product } from "@/lib/products";
 import { useFocusTrap, useReducedMotion, useScrollLock } from "@/lib/hooks";
 import { showPlaceholders } from "@/data/content";
+import { productPath } from "@/lib/seo-core";
 
 const EASE = "cubic-bezier(.76,0,.18,1)";
 const clipFrom = (r: DOMRect | null) => {
@@ -140,7 +141,7 @@ export default function DetailSheet({ p, rect, closing, getRect, onRequestClose,
               <div className="mk rv-block"><dl className="rv specs">{nSpecs.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></div>
             )}
             <div className="mk rv-block"><div className="rv"><AddToBag p={p} /></div></div>
-            <div className="mk"><p className="rv sh-more"><Link href={`/shop/${p.id}`}>Open the full page</Link></p></div>
+            <div className="mk"><p className="rv sh-more"><Link href={productPath(p)}>Open the full page</Link></p></div>
             {isPlaceholder(p) && showPlaceholders && <div className="mk rv-block"><p className="rv note sh-note">This is a sample entry. Add the real name, photograph, price and scent details in <code>data/products.json</code>.</p></div>}
           </div>
           <div className="sheet-art"><Poster p={p} play={poster} reduce={reduce} /></div>

@@ -1,6 +1,6 @@
 import WishlistView from "@/components/WishlistView";
 import "@/styles/product.css";
-export const metadata = { title: "Your wishlist", description: "Candles you’ve saved to come back to.", robots: { index: false } };
+export const metadata = { title: "Your wishlist", description: "Candles you’ve saved to come back to.", robots: { index: false, follow: false } };
 export default function Wishlist() {
   return (
     <div className="wrap fade">
