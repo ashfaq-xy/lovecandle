@@ -1,10 +1,11 @@
 "use client";
+import { adminFetch } from "./shared";
 import { useCallback, useEffect, useState } from "react";
 
 type Msg = { ok: boolean; text: string } | null;
 
 async function post(body: unknown) {
-  const r = await fetch("/api/admin/two-factor", {
+  const r = await adminFetch("/api/admin/two-factor", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -24,7 +25,7 @@ export default function TwoFactorSection() {
   const [m, setM] = useState<Msg>(null);
 
   const load = useCallback(() => {
-    fetch("/api/admin/two-factor")
+    adminFetch("/api/admin/two-factor")
       .then((r) => r.json())
       .then((j) => {
         if (j.ok) { setEnabled(Boolean(j.enabled)); setRecoveryLeft(Number(j.recoveryCodesLeft ?? 0)); }

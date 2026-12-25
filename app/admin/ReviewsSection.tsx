@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { Msg, TableState, fmtDateTime, post } from "./shared";
+import { Msg, TableState, fmtDateTime, post, adminFetch } from "./shared";
 
 interface AdminReview {
   id: string; productId: string; productName: string; rating: number;
@@ -16,7 +16,7 @@ export default function ReviewsSection() {
 
   const load = useCallback(() => {
     setLoadErr(false);
-    fetch("/api/admin/reviews").then((r) => r.json())
+    adminFetch("/api/admin/reviews").then((r) => r.json())
       .then((j) => { if (j.ok) setReviews(j.reviews); else setLoadErr(true); })
       .catch(() => setLoadErr(true));
   }, []);

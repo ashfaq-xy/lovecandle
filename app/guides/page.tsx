@@ -25,7 +25,7 @@ export default function Guides() {
         <p className="lede">
           Plain-words guides from LOVE CANDLE — how to choose a scented candle gift, pick a
           fragrance for a room, and understand the wax your candle is made from. Every candle
-          we pour is soy wax, hand-poured in Delhi and delivered across India.
+          we pour is hand-poured in Delhi and delivered across India — soy wax for moulded candles, a soy and gel wax blend for jar candles.
         </p>
       </div>
       <div className="policy">

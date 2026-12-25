@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { Dash, Msg, TableState, fmtDate, fmtDateTime, post } from "./shared";
+import { Dash, Msg, TableState, fmtDate, fmtDateTime, post, adminFetch } from "./shared";
 
 export default function CouponsSection() {
   const [dash, setDash] = useState<Dash | null>(null);
@@ -12,7 +12,7 @@ export default function CouponsSection() {
 
   const load = useCallback(() => {
     setLoadErr(false);
-    fetch("/api/admin/coupon").then((r) => r.json())
+    adminFetch("/api/admin/coupon").then((r) => r.json())
       .then((j) => { if (j.ok) setDash(j); else setLoadErr(true); })
       .catch(() => setLoadErr(true));
   }, []);

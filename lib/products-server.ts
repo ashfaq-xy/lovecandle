@@ -51,10 +51,10 @@ async function readProducts(): Promise<Product[]> {
       ...p,
       price: o.price ?? p.price,
       originalPrice: o.originalPrice,
-      fragranceNotes: o.fragranceNotes ?? p.fragranceNotes,
-      scentStrength: o.scentStrength ?? p.scentStrength,
-      roomSize: o.roomSize ?? p.roomSize,
-      stockQty: o.stockQty,
+      fragranceNotes: o.fragranceNotes || p.fragranceNotes,
+      scentStrength: o.scentStrength || p.scentStrength,
+      roomSize: o.roomSize || p.roomSize,
+      stockQty: o.stockQty ?? p.stockQty ?? null,
       stock: o.stockQty === 0 ? "out" : (o.stock ?? p.stock),
     };
   });

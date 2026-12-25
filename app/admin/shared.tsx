@@ -40,8 +40,25 @@ export interface Order {
   paidAt: string | null;
 }
 
+// Admin API helper: a 401 means the session has expired (or was
+// invalidated), so say that plainly and send the owner back to the
+// sign-in form instead of a generic "could not load" error.
+export function handleAdmin401(status: number): boolean {
+  if (status !== 401 || typeof window === "undefined") return false;
+  try { sessionStorage.setItem("lc-admin-expired", "1"); } catch {}
+  window.location.href = "/admin";
+  return true;
+}
+
+export async function adminFetch(url: string, init?: RequestInit): Promise<Response> {
+  const r = await fetch(url, init);
+  handleAdmin401(r.status);
+  return r;
+}
+
 export async function post(url: string, body: unknown) {
-  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const r = await adminFetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (r.status === 401) return { ok: false, message: "Your session has expired. Please sign in again." };
   return r.json().catch(() => ({ ok: false, message: "Network issue" }));
 }
 

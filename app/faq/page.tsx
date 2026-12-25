@@ -19,19 +19,25 @@ const sections = [
         {
           h: "How long will delivery take?",
           body: [
-            "Orders are dispatched within 2–3 working days of confirmation, and delivery typically takes 3–7 working days after that, depending on your city — so please allow 5–10 working days in total from confirmation to your door. Your exact timeline is shared at confirmation, along with tracking once dispatched. See our Shipping & Delivery policy for details.",
+            "Orders are dispatched within 1–2 working days of confirmation, and delivery typically takes 3–7 working days after that, depending on your city — so please allow 4–9 working days in total from confirmation to your door. Your exact timeline is shared at confirmation, along with tracking once dispatched. See our Shipping & Delivery policy for details.",
           ],
         },
         {
           h: "What are the delivery charges?",
           body: [
-            "Delivery is a flat ₹100 per order, shown at checkout before you pay — the total you see is the total you pay. All product prices include GST, and there is no extra fee for paying online.",
+            "Online orders need a minimum of ₹299. Delivery is a flat ₹100 per order, and it is free on orders above ₹999 — shown at checkout before you pay, so the total you see is the total you pay. All product prices include GST, and there is no extra fee for paying online.",
           ],
         },
         {
           h: "How do I track my order?",
           body: [
             "Use the Track your order page with your order number (for example LC-1A2B3C4D) and the mobile number used for the order. You will see your order status, items and total there, and a tracking link once your parcel is dispatched. You can also download your invoice from the same page.",
+          ],
+        },
+        {
+          h: "Can I choose a different scent for a candle?",
+          body: [
+            "Yes — scent customisation is available for an extra charge that depends on the size of the candle. Message us on WhatsApp before ordering and we will confirm the options and the exact price for your candle.",
           ],
         },
         {

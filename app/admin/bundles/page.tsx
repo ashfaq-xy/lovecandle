@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 };
 export const dynamic = "force-dynamic";
 
-export default function Page() {
-  if (!isAdmin()) return null;
+export default async function Page() {
+  if (!(await isAdmin())) return null;
   return <Section />;
 }

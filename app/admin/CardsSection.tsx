@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { Dash, Msg, TableState, fmtDate, post } from "./shared";
+import { Dash, Msg, TableState, fmtDate, post, adminFetch } from "./shared";
 
 const BATCH_KEY = "lc-admin-last-batch";
 
@@ -15,7 +15,7 @@ export default function CardsSection() {
 
   const load = useCallback(() => {
     setLoadErr(false);
-    fetch("/api/admin/coupon").then((r) => r.json())
+    adminFetch("/api/admin/coupon").then((r) => r.json())
       .then((j) => { if (j.ok) setDash(j); else setLoadErr(true); })
       .catch(() => setLoadErr(true));
   }, []);
@@ -58,7 +58,7 @@ export default function CardsSection() {
   };
   const downloadPdf = async () => {
     if (!batch) return; setBusy("pdf"); setM(null);
-    const r = await fetch("/api/admin/pdf", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(batch) });
+    const r = await adminFetch("/api/admin/pdf", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(batch) });
     if (r.ok) {
       const blob = await r.blob(); const a = document.createElement("a");
       a.href = URL.createObjectURL(blob); a.download = `lovecandle-${batch.batchId}.pdf`; a.click(); URL.revokeObjectURL(a.href);

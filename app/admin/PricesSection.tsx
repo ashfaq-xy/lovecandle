@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Msg, TableState, post } from "./shared";
+import { Msg, TableState, post, adminFetch } from "./shared";
 
 interface Row {
   id: string;
@@ -35,7 +35,7 @@ export default function PricesSection() {
 
   const load = useCallback(() => {
     setLoadErr(false);
-    fetch("/api/admin/products")
+    adminFetch("/api/admin/products")
       .then((r) => r.json())
       .then((j) => {
         if (!j.ok) { setLoadErr(true); return; }

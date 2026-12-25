@@ -12,7 +12,7 @@ export const metadata = pageMetadata({
 export default function Collections() {
   return (
     <div className="wrap fade">
-      <div className="pg-head"><p className="eyebrow">Collections</p><h1>Scented candle collections</h1><p className="lede">Every hand-poured soy wax candle in the archive belongs to a scent family. Start with the feeling you’re after — floral for soft evenings, fresh for daytime rooms, woody and warm for slow nights.</p></div>
+      <div className="pg-head"><p className="eyebrow">Collections</p><h1>Scented candle collections</h1><p className="lede">Every hand-poured candle in the archive belongs to a scent family. Start with the feeling you’re after — floral for soft evenings, fresh for daytime rooms, woody and warm for slow nights.</p></div>
       <Reveal className="fam-grid">{activeFamilies.map((f, i) => <FamilyTile key={f.slug} f={f} i={i} level={2} />)}</Reveal>
     </div>
   );

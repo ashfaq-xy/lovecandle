@@ -108,8 +108,8 @@ test("admin origin check", () => {
 
 test("delivery default: flat 100 until admin saves a value", () => {
   const def = resolveStoreSettings(new Map());
-  assert.deepEqual(def.delivery, { flatFee: 100, freeAbove: 0, configured: true });
-  assert.equal(def.minimumOrder, 0);
+  assert.deepEqual(def.delivery, { flatFee: 100, freeAbove: 1000, configured: true });
+  assert.equal(def.minimumOrder, 299);
   // Jar Candle maths with the default: 350 + 100 = 450.
   assert.equal(350 + def.delivery.flatFee, 450);
   // Any saved admin row wins, including explicit free delivery.

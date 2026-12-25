@@ -178,34 +178,44 @@ export function originAllowed(origin: string | null, host: string | null): boole
 }
 
 /* ---------- Store settings resolution ----------
- * Owner decision 25 Dec 2026: temporary flat ₹100 delivery, no
- * free-above threshold, until he changes it in admin Settings. The
- * default applies only while the database has NO delivery rows at all;
- * any saved admin value (including explicit free delivery) wins. */
+ * Owner decisions 25 Dec 2026 (Ashfaq + Isha): temporary flat ₹100
+ * delivery, minimum online order ₹299, delivery free above ₹999
+ * (₹1,000+). These defaults apply until the owner saves Settings in
+ * admin, which writes store_defaults_v2=1; from then on the saved
+ * values win exactly as entered (including no minimum / no free
+ * threshold). An explicit free-delivery choice is always preserved. */
 export const DEFAULT_DELIVERY_FLAT_FEE = 100;
+export const DEFAULT_MINIMUM_ORDER = 299;
+export const DEFAULT_FREE_ABOVE = 1000;
 export interface ResolvedStoreSettings {
   delivery: { flatFee: number; freeAbove: number; configured: boolean };
   minimumOrder: number;
 }
 export function resolveStoreSettings(rows: Map<string, number>): ResolvedStoreSettings {
   const clean = (n: number | undefined) => (Number.isFinite(n) && (n as number) >= 0 ? (n as number) : 0);
-  const hasDeliveryRows =
-    rows.has("delivery_flat_fee") || rows.has("delivery_free_above") || rows.has("delivery_configured");
-  if (!hasDeliveryRows) {
+  const ownerSaved = rows.get("store_defaults_v2") === 1;
+  const flatFeeRow = clean(rows.get("delivery_flat_fee"));
+  const freeAboveRow = clean(rows.get("delivery_free_above"));
+  const minimumRow = clean(rows.get("minimum_order"));
+  const explicitFreeDelivery =
+    rows.get("delivery_configured") === 1 && flatFeeRow === 0 && freeAboveRow === 0;
+  if (ownerSaved || explicitFreeDelivery) {
     return {
-      delivery: { flatFee: DEFAULT_DELIVERY_FLAT_FEE, freeAbove: 0, configured: true },
-      minimumOrder: clean(rows.get("minimum_order")),
+      delivery: {
+        flatFee: flatFeeRow,
+        freeAbove: freeAboveRow,
+        configured: rows.get("delivery_configured") === 1 || flatFeeRow > 0 || freeAboveRow > 0,
+      },
+      minimumOrder: ownerSaved ? minimumRow : minimumRow > 0 ? minimumRow : DEFAULT_MINIMUM_ORDER,
     };
   }
-  const flatFee = clean(rows.get("delivery_flat_fee"));
-  const freeAbove = clean(rows.get("delivery_free_above"));
   return {
     delivery: {
-      flatFee,
-      freeAbove,
-      configured: rows.get("delivery_configured") === 1 || flatFee > 0 || freeAbove > 0,
+      flatFee: flatFeeRow > 0 ? flatFeeRow : DEFAULT_DELIVERY_FLAT_FEE,
+      freeAbove: freeAboveRow > 0 ? freeAboveRow : DEFAULT_FREE_ABOVE,
+      configured: true,
     },
-    minimumOrder: clean(rows.get("minimum_order")),
+    minimumOrder: minimumRow > 0 ? minimumRow : DEFAULT_MINIMUM_ORDER,
   };
 }
 export const DEFAULT_STORE_SETTINGS: ResolvedStoreSettings = resolveStoreSettings(new Map());

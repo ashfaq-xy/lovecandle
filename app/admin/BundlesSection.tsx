@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { TableState, fmtDateTime, post, rupees } from "./shared";
+import { TableState, fmtDateTime, post, rupees, adminFetch } from "./shared";
 
 interface Bundle {
   id: string; name: string; description: string; price: number;
@@ -24,11 +24,11 @@ export default function BundlesSection() {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => {
-    fetch("/api/admin/bundles").then((r) => r.json())
+    adminFetch("/api/admin/bundles").then((r) => r.json())
       .then((j) => { if (j.ok) setBundles(j.bundles); }).catch(() => {});
-    fetch("/api/admin/products").then((r) => r.json())
+    adminFetch("/api/admin/products").then((r) => r.json())
       .then((j) => { if (j.ok) setProducts((j.products ?? []).filter((x: {id:string}) => !x.id.startsWith("BND-"))); }).catch(() => {});
-    fetch("/api/admin/waitlist").then((r) => r.json())
+    adminFetch("/api/admin/waitlist").then((r) => r.json())
       .then((j) => { if (j.ok) setWaitlist(j.waitlist); }).catch(() => {});
   }, []);
   useEffect(load, [load]);
@@ -61,7 +61,7 @@ export default function BundlesSection() {
   };
   const remove = async (b: Bundle) => {
     if (!window.confirm(`Delete bundle "${b.name}"? Past orders keep their records.`)) return;
-    const r = await fetch(`/api/admin/bundles?id=${encodeURIComponent(b.id)}`, { method: "DELETE" });
+    const r = await adminFetch(`/api/admin/bundles?id=${encodeURIComponent(b.id)}`, { method: "DELETE" });
     const j = await r.json().catch(() => ({}));
     if (j.ok) load();
     else setMsg({ ok: false, text: j.message || "Could not delete the bundle." });

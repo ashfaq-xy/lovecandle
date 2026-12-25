@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { Msg, TableState, post, rupees } from "./shared";
+import { Msg, TableState, post, rupees, adminFetch } from "./shared";
 import TwoFactorSection from "./TwoFactorSection";
 
 export default function SettingsSection() {
@@ -8,7 +8,7 @@ export default function SettingsSection() {
   const [freeAbove, setFreeAbove] = useState("");
   const [minimumOrder, setMinimumOrder] = useState("");
   const [giftWrapFee, setGiftWrapFee] = useState("");
-  const [windows, setWindows] = useState({ dispatchMin: "2", dispatchMax: "3", transitMin: "3", transitMax: "7" });
+  const [windows, setWindows] = useState({ dispatchMin: "1", dispatchMax: "2", transitMin: "3", transitMax: "7" });
   const [shiprocket, setShiprocket] = useState<{ configured: boolean; missing: string[] } | null>(null);
   const [notify, setNotify] = useState<{ webhook: boolean; email: boolean } | null>(null);
   const [freeDelivery, setFreeDelivery] = useState(false);
@@ -24,7 +24,7 @@ export default function SettingsSection() {
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(() => {
-    fetch("/api/admin/settings").then((r) => r.json())
+    adminFetch("/api/admin/settings").then((r) => r.json())
       .then((j) => {
         if (j.ok) {
           setFlatFee(String(j.delivery.flatFee || ""));

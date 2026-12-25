@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { TableState, rupees } from "./shared";
+import { TableState, rupees, adminFetch } from "./shared";
 import {
   DEFAULT_MARGIN, breakEvenBasket, marginFor, type MarginAssumptions,
 } from "@/lib/round4-core";
@@ -31,12 +31,12 @@ export default function AnalyticsSection() {
   const [emailOn, setEmailOn] = useState(false);
 
   useEffect(() => {
-    fetch("/api/admin/analytics").then((r) => r.json())
+    adminFetch("/api/admin/analytics").then((r) => r.json())
       .then((j) => { if (j.ok) setA(j.analytics); else setErr(true); })
       .catch(() => setErr(true));
-    fetch("/api/admin/products").then((r) => r.json())
+    adminFetch("/api/admin/products").then((r) => r.json())
       .then((j) => { if (j.ok) setPrices((j.products ?? []).filter((x: {id:string}) => !x.id.startsWith("BND-"))); }).catch(() => {});
-    fetch("/api/admin/email-templates").then((r) => r.json())
+    adminFetch("/api/admin/email-templates").then((r) => r.json())
       .then((j) => { if (j.ok) { setTemplates(j.templates); setEmailOn(j.configured); } })
       .catch(() => {});
   }, []);

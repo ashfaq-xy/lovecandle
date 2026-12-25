@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 // The admin layout already gates every section behind the login + 2FA
 // session; this check is a second lock so the section never renders
 // for a signed-out visitor.
-export default function Page() {
-  if (!isAdmin()) return null;
+export default async function Page() {
+  if (!(await isAdmin())) return null;
   return <CustomersSection />;
 }

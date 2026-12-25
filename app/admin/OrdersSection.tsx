@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Order, StatusBadge, TableState, fmtDateTime, orderStatusLabel, post, rupees } from "./shared";
+import { Order, StatusBadge, TableState, fmtDateTime, orderStatusLabel, post, rupees, adminFetch } from "./shared";
 import {
   FULFILMENT_LABELS, FULFILMENT_STATUSES, isFollowUpOrder, nextStatuses,
   whatsappLink, whatsappUpdateMessage, type FulfilmentStatus,
@@ -24,7 +24,7 @@ export default function OrdersSection() {
 
   const load = useCallback(() => {
     setLoadErr(false);
-    fetch("/api/admin/orders").then((r) => r.json())
+    adminFetch("/api/admin/orders").then((r) => r.json())
       .then((j) => { if (j.ok) setOrders(j.orders); else setLoadErr(true); })
       .catch(() => setLoadErr(true));
   }, []);

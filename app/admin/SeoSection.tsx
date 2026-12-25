@@ -1,4 +1,5 @@
 "use client";
+import { adminFetch } from "./shared";
 import { useEffect, useState } from "react";
 
 type SeoData = {
@@ -24,7 +25,7 @@ export default function SeoSection() {
   const [pingResult, setPingResult] = useState("");
 
   useEffect(() => {
-    fetch("/api/admin/seo")
+    adminFetch("/api/admin/seo")
       .then((r) => r.json())
       .then((d) => (d.ok ? setData(d) : setError(d.message || "Could not load SEO status.")))
       .catch(() => setError("Could not load SEO status."));
@@ -34,7 +35,7 @@ export default function SeoSection() {
     setPinging(true);
     setPingResult("");
     try {
-      const res = await fetch("/api/admin/seo", { method: "POST" });
+      const res = await adminFetch("/api/admin/seo", { method: "POST" });
       const d = await res.json();
       setPingResult(d.message || "Ping finished.");
     } catch {

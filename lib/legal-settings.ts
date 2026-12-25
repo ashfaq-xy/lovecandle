@@ -18,6 +18,17 @@ export const EMPTY_LEGAL: LegalSettings = {
   legalName: "", grievanceOfficerName: "", grievanceOfficerDesignation: "",
   grievanceOfficerContact: "", nodalContact: "", dataContact: "", countryOfOrigin: "",
 };
+// Owner-confirmed 25 Dec 2026 (Ashfaq + Isha): legal name Isha,
+// grievance contact is the WhatsApp number, made in Delhi, India.
+// Shown until the owner saves different values in admin Settings;
+// the grievance officer's name is still to be confirmed, so it is
+// deliberately left blank rather than invented.
+export const DEFAULT_LEGAL: LegalSettings = {
+  ...EMPTY_LEGAL,
+  legalName: "Isha",
+  grievanceOfficerContact: "+91 8826069662",
+  countryOfOrigin: "India (made in Delhi)",
+};
 const KEYS: Record<keyof LegalSettings, string> = {
   legalName: "legal_name",
   grievanceOfficerName: "legal_grievance_name",
@@ -32,21 +43,22 @@ export const LEGAL_CACHE_TAG = "legal-settings";
 const g = globalThis as unknown as { __lcLegal?: LegalSettings };
 
 async function readLegalSettings(): Promise<LegalSettings> {
-  if (!hasDb()) return g.__lcLegal ?? EMPTY_LEGAL;
+  if (!hasDb()) return g.__lcLegal ?? DEFAULT_LEGAL;
   try {
     await ensureCoreTables();
     const { rows } = await pgPool().query(
       "SELECT key, value FROM store_settings WHERE key LIKE 'legal_%'"
     );
     const map = new Map(rows.map((r: { key: string; value: string }) => [r.key, r.value]));
-    const out = { ...EMPTY_LEGAL };
+    const out = { ...DEFAULT_LEGAL };
     (Object.keys(KEYS) as Array<keyof LegalSettings>).forEach((k) => {
-      out[k] = (map.get(KEYS[k]) ?? "").trim();
+      const v = (map.get(KEYS[k]) ?? "").trim();
+      if (v) out[k] = v;
     });
     return out;
   } catch (e) {
     console.error("[legal] settings read failed", e);
-    return EMPTY_LEGAL;
+    return DEFAULT_LEGAL;
   }
 }
 
