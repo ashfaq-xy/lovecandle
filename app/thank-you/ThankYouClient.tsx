@@ -36,6 +36,7 @@ export default function ThankYouClient() {
           </a>
         </>
       )}
+      <Link href="/order-status" className="btn">Track your order</Link>
       <Link href="/shop" className="btn">Continue exploring the archive</Link>
     </div>
   );

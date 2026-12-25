@@ -12,6 +12,7 @@ export type PinLookup =
   | { status: "unavailable" };
 
 const cache = new Map<string, PinLookup>();
+const CACHE_MAX = 500; // bounded: oldest entries are evicted first
 
 export async function lookupPinCode(pin: string): Promise<PinLookup> {
   if (!/^[1-9]\d{5}$/.test(pin)) return { status: "invalid" };
@@ -44,6 +45,10 @@ export async function lookupPinCode(pin: string): Promise<PinLookup> {
     }
   } catch {
     return { status: "unavailable" };
+  }
+  if (cache.size >= CACHE_MAX) {
+    const oldest = cache.keys().next().value;
+    if (oldest) cache.delete(oldest);
   }
   cache.set(pin, result);
   return result;

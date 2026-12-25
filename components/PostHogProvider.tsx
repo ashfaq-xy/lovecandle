@@ -3,6 +3,8 @@
 import { Suspense, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { isTrackablePath, sanitizeAnalyticsUrl, scrubAnalyticsProperties } from "@/lib/analytics-url";
+import { CONSENT_EVENT, readConsent } from "@/lib/consent";
+import { analyticsAllowed } from "@/lib/round2-core";
 
 // PostHog analytics, env-gated: with no NEXT_PUBLIC_POSTHOG_KEY set the
 // provider renders children only and nothing is loaded or sent, so the
@@ -22,6 +24,9 @@ const queuedPageviews: string[] = [];
 function load(): Promise<PostHog | null> {
   if (client) return Promise.resolve(client);
   if (!key || typeof window === "undefined") return Promise.resolve(null);
+  // DPDP consent gate: PostHog is not even downloaded until the visitor
+  // accepts analytics. On decline nothing loads, queues or sends.
+  if (!analyticsAllowed(readConsent())) return Promise.resolve(null);
   if (!isTrackablePath(window.location.pathname)) return Promise.resolve(null);
   if (!loading) {
     loading = import("posthog-js")
@@ -58,6 +63,7 @@ function PageviewTracker() {
 
   useEffect(() => {
     if (!key || !pathname || !isTrackablePath(pathname)) return;
+    if (!analyticsAllowed(readConsent())) return; // no queue before consent
     const url = sanitizeAnalyticsUrl(window.location.origin + pathname);
     if (!url) return;
     if (client) {
@@ -82,6 +88,27 @@ function PageviewTracker() {
 }
 
 export default function PostHogProvider({ children }: { children: React.ReactNode }) {
+  useEffect(() => {
+    const onConsent = (e: Event) => {
+      const choice = (e as CustomEvent<string>).detail;
+      if (choice === "granted") {
+        // Start analytics now, with the current page as first pageview.
+        if (isTrackablePath(window.location.pathname)) {
+          const url = sanitizeAnalyticsUrl(window.location.origin + window.location.pathname);
+          if (url && !client) queuedPageviews.push(url);
+        }
+        void load();
+      } else if (choice === "denied") {
+        queuedPageviews.length = 0;
+        if (client) {
+          client.opt_out_capturing();
+          client.reset();
+        }
+      }
+    };
+    window.addEventListener(CONSENT_EVENT, onConsent);
+    return () => window.removeEventListener(CONSENT_EVENT, onConsent);
+  }, []);
   return (
     <>
       {key ? (

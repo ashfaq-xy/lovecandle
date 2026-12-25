@@ -24,6 +24,7 @@ export async function createRazorpayOrder(amountPaise: number, receipt: string, 
     method: "POST",
     headers: { Authorization: authHeader(), "Content-Type": "application/json" },
     body: JSON.stringify({ amount: amountPaise, currency: "INR", receipt, notes }),
+    signal: AbortSignal.timeout(10_000),
   });
   const j = await r.json().catch(() => null);
   if (!r.ok || !j?.id) {
@@ -36,6 +37,7 @@ export async function createRazorpayOrder(amountPaise: number, receipt: string, 
 export async function fetchRazorpayOrder(orderId: string): Promise<RazorpayOrder | null> {
   const r = await fetch(`${API}/orders/${encodeURIComponent(orderId)}`, {
     headers: { Authorization: authHeader() },
+    signal: AbortSignal.timeout(10_000),
   });
   if (!r.ok) return null;
   return (await r.json().catch(() => null)) as RazorpayOrder | null;

@@ -81,7 +81,7 @@ main{position:relative;z-index:2;min-height:60vh}
 .hdr.is-dark .hdr-logo img,.ftr-logo{filter:brightness(0) invert(.94);-webkit-mask-image:linear-gradient(transparent 0,#000 12%,#000 88%,transparent 100%);mask-image:linear-gradient(transparent 0,#000 12%,#000 88%,transparent 100%)}
 .hdr-tools{justify-self:end;display:flex;align-items:center}
 .hdr-menu{display:none;justify-self:start}
-.cnt{position:absolute;top:3px;right:1px;min-width:18px;height:18px;border-radius:9px;background:var(--rose-deep);color:#fff;font-size:.68rem;font-weight:500;display:grid;place-items:center;padding:0 4px;line-height:1}
+.cnt{position:absolute;top:3px;right:1px;min-width:18px;height:18px;border-radius:9px;background:var(--rose-deep);color:#fff;font-size:.75rem;font-weight:500;display:grid;place-items:center;padding:0 4px;line-height:1}
 .bump{animation:bump .55s var(--ease)}
 @keyframes bump{0%{transform:scale(.4)}55%{transform:scale(1.35)}100%{transform:scale(1)}}
 @media(max-width:900px){.hdr-nav{display:none}.hdr-menu{display:grid}.hdr-wl{display:none}:root{--hdr:60px}}
@@ -223,3 +223,46 @@ input[type=search]::-webkit-search-cancel-button{display:none}
   .pp-info h1{font-size:2.2rem}
 }
 @media(max-width:900px){.pg{max-width:300px}.pp-crumb{margin-bottom:10px}.pp-in{padding-top:10px}}
+
+/* Round-2 (25 Dec 2026): consent, progress, filters, order status */
+.cookie-bar{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:120;max-width:640px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;box-shadow:0 24px 60px rgba(28,18,20,.28)}
+.cookie-bar p{font-size:.92rem;color:var(--ink);line-height:1.55}
+.cookie-bar a{text-decoration:underline;text-underline-offset:3px}
+.cookie-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.cookie-actions .btn{flex:1 1 160px}
+.ftr-cookie-btn{display:inline-flex;align-items:center;min-height:44px;color:#f3e9de;font-size:1rem;text-align:left}
+.ftr-cookie-btn:hover{color:var(--petal)}
+.bag-progress{margin:10px 0;font-size:.88rem;color:var(--soft)}
+.bag-progress-bar{height:6px;border-radius:999px;background:var(--blush);margin-top:6px;overflow:hidden}
+.bag-progress-bar span{display:block;height:100%;background:var(--rose-deep);border-radius:999px;transition:width .4s var(--ease)}
+.cross-sell-bag{margin:14px 0}
+.cross-sell-t{font-family:var(--serif);font-size:1.3rem;margin-bottom:10px}
+.cross-sell-bag .pgrid{grid-template-columns:1fr 1fr;gap:14px}
+.pay-consent{display:flex;gap:10px;align-items:flex-start;font-size:.88rem;color:var(--ink);margin:12px 0;cursor:pointer}
+.pay-consent input{width:20px;height:20px;min-height:20px;flex:none;margin-top:2px;accent-color:var(--rose-deep)}
+.pay-consent-note{font-size:.85rem;color:var(--soft);margin:12px 0 0;line-height:1.55}
+.pay-consent-note a{text-decoration:underline;text-underline-offset:3px}
+.shop-filters{display:flex;flex-direction:column;gap:10px;margin:14px 0 4px}
+.shop-filter-note{font-size:.85rem;color:var(--soft)}
+.policy-table-wrap{overflow-x:auto;margin:18px 0 8px}
+.policy-table{border-collapse:collapse;width:100%;font-size:.92rem}
+.policy-table th,.policy-table td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top;line-height:1.5}
+.policy-table thead th{background:var(--card)}
+.policy-table tbody th{font-weight:500;white-space:nowrap}
+.order-lookup{max-width:480px;padding-bottom:20px}
+.order-view{max-width:640px;border:1px solid var(--line);border-radius:16px;background:var(--card);padding:24px;margin:10px 0 70px}
+.order-view h2{font-size:1.8rem;margin-bottom:8px}
+.order-view-date{color:var(--soft);font-size:.9rem;margin:6px 0 14px}
+.order-view-lines li{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid var(--line)}
+.order-view-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.wl-actions{margin:0 0 22px;display:flex;gap:10px;flex-wrap:wrap}
+/* Floating WhatsApp never covers the bag drawer, menus, search or the
+   cookie banner while they are open. */
+body:has(.drawer-root.open) .wa,body:has(.mm.open) .wa,body:has(.sr-ov.open) .wa{visibility:hidden;opacity:0;pointer-events:none}
+@media(max-width:700px){body:has(.cookie-bar) .wa{visibility:hidden;opacity:0;pointer-events:none}}
+.wa{transition:transform .3s var(--ease),opacity .25s,visibility .25s}
+/* Logo: transparent wordmark on any header/footer background — no pink
+   rectangle. The asset is processed to true transparency; blend keeps
+   any residual tint from showing as a box. */
+.hdr-logo img{mix-blend-mode:multiply}
+.hdr.is-dark .hdr-logo img,.ftr-logo{mix-blend-mode:normal}

@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { ensureCoreTables, hasDb, pgPool, useMemoryDb } from "./db";
 import type { PricedOrder } from "./payments/pricing";
+import { DEFAULT_STORE_SETTINGS, resolveStoreSettings } from "./round2-core";
 
 // Server-side order record. The priced snapshot (items, coupon, delivery,
 // total) is saved before the Razorpay order is created, and payment
@@ -15,6 +16,9 @@ export interface CustomerDetails {
   address: string;
   pincode: string;
   giftNote?: string;
+  /** Optional marketing consent (unticked by default at checkout).
+   *  Order/delivery updates are necessary processing, not consent. */
+  marketingConsent?: boolean;
 }
 
 export interface OrderRecord {
@@ -53,11 +57,12 @@ export function validateCustomer(raw: unknown): CustomerDetails {
   const address = typeof c.address === "string" ? c.address.trim().replace(/\s+/g, " ") : "";
   const pincode = typeof c.pincode === "string" ? c.pincode.trim() : "";
   const giftNote = typeof c.giftNote === "string" ? c.giftNote.trim().replace(/\s+/g, " ").slice(0, 200) : "";
+  const marketingConsent = c.marketingConsent === true;
   if (name.length < 2 || name.length > 80) throw new OrderError("Please enter your full name for delivery.");
   if (!/^[6-9]\d{9}$/.test(phone)) throw new OrderError("Please enter a valid 10-digit mobile number.");
   if (address.length < 10 || address.length > 300) throw new OrderError("Please enter your full delivery address.");
   if (!/^[1-9]\d{5}$/.test(pincode)) throw new OrderError("Please enter a valid 6-digit PIN code.");
-  return { name, phone, address, pincode, ...(giftNote ? { giftNote } : {}) };
+  return { name, phone, address, pincode, marketingConsent, ...(giftNote ? { giftNote } : {}) };
 }
 
 // ---------- Store settings (admin-editable) ----------
@@ -72,18 +77,16 @@ export interface DeliverySettings {
   configured: boolean;
 }
 export interface StoreSettings { delivery: DeliverySettings; minimumOrder: number; }
-const DEFAULT_STORE: StoreSettings = {
-  delivery: { flatFee: 0, freeAbove: 0, configured: false },
-  minimumOrder: 0,
-};
+// Owner decision 25 Dec 2026: temporary flat ₹100 delivery (no free-above
+// threshold) until changed in admin Settings. Applies only while the DB
+// has no delivery rows; any saved admin value overrides it. See
+// resolveStoreSettings in lib/round2-core.ts.
+const DEFAULT_STORE: StoreSettings = DEFAULT_STORE_SETTINGS;
 const g = globalThis as unknown as {
   __lcStore?: StoreSettings;
   __lcOrders?: Map<string, OrderRecord>;
   __lcNewsletter?: Set<string>;
 };
-
-const cleanAmount = (n: number | undefined) =>
-  Number.isFinite(n) && (n as number) >= 0 ? (n as number) : 0;
 
 export async function getStoreSettings(): Promise<StoreSettings> {
   if (!hasDb()) return g.__lcStore ?? DEFAULT_STORE;
@@ -93,18 +96,7 @@ export async function getStoreSettings(): Promise<StoreSettings> {
       "SELECT key, value FROM store_settings WHERE key IN ('delivery_flat_fee','delivery_free_above','minimum_order','delivery_configured')"
     );
     const map = new Map(rows.map((r: { key: string; value: string }) => [r.key, Number(r.value)]));
-    const flatFee = cleanAmount(map.get("delivery_flat_fee"));
-    const freeAbove = cleanAmount(map.get("delivery_free_above"));
-    return {
-      delivery: {
-        flatFee,
-        freeAbove,
-        // A fee/threshold already saved counts as configured (legacy
-        // rows predate the explicit flag, incl. intentional free).
-        configured: map.get("delivery_configured") === 1 || flatFee > 0 || freeAbove > 0,
-      },
-      minimumOrder: cleanAmount(map.get("minimum_order")),
-    };
+    return resolveStoreSettings(map);
   } catch (e) {
     console.error("[orders] store settings read failed, using default", e);
     return DEFAULT_STORE;
@@ -228,11 +220,12 @@ export async function createOrderRecord(p: PricedOrder, customer: CustomerDetail
     }
     await client.query(
       `INSERT INTO orders (id, customer_name, customer_phone, customer_address, customer_pincode,
-         items, subtotal, discount, delivery, delivery_configured, total, amount_paise, coupon, gift_note)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
+         items, subtotal, discount, delivery, delivery_configured, total, amount_paise, coupon, gift_note,
+         marketing_consent, consent_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,now())`,
       [rec.id, customer.name, customer.phone, customer.address, customer.pincode,
        JSON.stringify(p.lines), p.subtotal, p.discount, p.delivery, p.deliveryConfigured,
-       p.total, p.amountPaise, p.coupon, rec.giftNote]
+       p.total, p.amountPaise, p.coupon, rec.giftNote, Boolean(customer.marketingConsent)]
     );
     await client.query("COMMIT");
     return rec;
@@ -354,7 +347,7 @@ export async function listOrders(limit = 50): Promise<OrderRecord[]> {
 }
 
 // ---------- Newsletter ----------
-export async function subscribeNewsletter(email: string): Promise<"subscribed" | "already"> {
+export async function subscribeNewsletter(email: string, marketingConsent = false): Promise<"subscribed" | "already"> {
   const clean = email.trim().toLowerCase();
   if (!hasDb()) {
     if (!useMemoryDb()) throw new Error("DATABASE_URL is not set");
@@ -365,9 +358,13 @@ export async function subscribeNewsletter(email: string): Promise<"subscribed" |
   }
   await ensureCoreTables();
   const r = await pgPool().query(
-    "INSERT INTO newsletter_subscribers (email) VALUES ($1) ON CONFLICT (email) DO NOTHING",
-    [clean]
+    `INSERT INTO newsletter_subscribers (email, marketing_consent, consent_at)
+     VALUES ($1,$2,now())
+     ON CONFLICT (email) DO UPDATE SET marketing_consent=$2, consent_at=now()
+     WHERE newsletter_subscribers.marketing_consent IS DISTINCT FROM $2`,
+    [clean, marketingConsent]
   );
+  // rowCount 0 now means "already subscribed with the same consent".
   return (r.rowCount ?? 0) > 0 ? "subscribed" : "already";
 }
 
@@ -447,11 +444,71 @@ export async function createWhatsAppOrderRecord(
   await ensureCoreTables();
   await pgPool().query(
     `INSERT INTO orders (id, customer_name, customer_phone, customer_address, customer_pincode,
-       items, subtotal, discount, delivery, delivery_configured, total, amount_paise, coupon, gift_note, source)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,0,false,$9,$10,$11,$12,'whatsapp')`,
+       items, subtotal, discount, delivery, delivery_configured, total, amount_paise, coupon, gift_note, source,
+       marketing_consent, consent_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,0,false,$9,$10,$11,$12,'whatsapp',$13,now())`,
     [rec.id, customer.name, customer.phone, customer.address, customer.pincode,
      JSON.stringify(rec.lines), rec.subtotal, rec.discount, rec.total, rec.amountPaise,
-     rec.coupon, rec.giftNote]
+     rec.coupon, rec.giftNote, Boolean(customer.marketingConsent)]
   );
   return rec;
+}
+
+// ---------- Customer order lookup (/order-status) ----------
+// Order number is LC- + first 8 hex chars of the record id. The lookup
+// matches that prefix AND the exact mobile number, and returns only
+// non-PII fields. Callers must answer every miss with one generic error.
+export interface CustomerOrderView {
+  orderNumber: string;
+  status: OrderRecord["status"];
+  source: OrderRecord["source"];
+  lines: Array<{ id: string; name: string; qty: number; lineTotal: number }>;
+  subtotal: number; discount: number; delivery: number;
+  deliveryConfigured: boolean; total: number;
+  createdAt: string; paidAt: string | null;
+}
+const toCustomerView = (r: OrderRecord): CustomerOrderView => ({
+  orderNumber: orderNumberOf(r.id), status: r.status, source: r.source,
+  lines: r.lines.map((l) => ({ id: l.id, name: l.name, qty: l.qty, lineTotal: l.lineTotal })),
+  subtotal: r.subtotal, discount: r.discount, delivery: r.delivery,
+  deliveryConfigured: r.deliveryConfigured, total: r.total,
+  createdAt: r.createdAt, paidAt: r.paidAt,
+});
+export async function lookupOrderForCustomer(
+  orderPrefixHex: string, phone: string
+): Promise<CustomerOrderView | null> {
+  if (!/^[0-9A-F]{8}$/.test(orderPrefixHex)) return null;
+  if (!hasDb()) {
+    const rec = [...memoryOrders().values()].find(
+      (r) => r.id.replace(/-/g, "").slice(0, 8).toUpperCase() === orderPrefixHex
+        && r.customer.phone === phone
+    );
+    return rec ? toCustomerView(rec) : null;
+  }
+  await ensureCoreTables();
+  const { rows } = await pgPool().query(
+    `SELECT * FROM orders
+      WHERE upper(left(replace(id,'-',''),8)) = $1 AND customer_phone = $2
+      LIMIT 1`,
+    [orderPrefixHex, phone]
+  );
+  return rows.length ? toCustomerView(fromRow(rows[0])) : null;
+}
+
+// ---------- Complaint tickets (contact form) ----------
+export async function saveComplaintTicket(
+  ticket: string, name: string, email: string, message: string
+): Promise<boolean> {
+  if (!hasDb()) return useMemoryDb();
+  try {
+    await ensureCoreTables();
+    await pgPool().query(
+      "INSERT INTO complaints (ticket, name, email, message) VALUES ($1,$2,$3,$4) ON CONFLICT (ticket) DO NOTHING",
+      [ticket, name.slice(0, 80), email ? email.slice(0, 254) : null, message.slice(0, 2000)]
+    );
+    return true;
+  } catch (e) {
+    console.error("[orders] complaint ticket save failed", e);
+    return false;
+  }
 }

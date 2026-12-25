@@ -55,13 +55,25 @@ export function ContactForm() {
   const { phase, run } = useSendTick();
   const { shaking, shake, stop } = useShake();
   return (
-    <form noValidate className={shaking ? "shake" : undefined} onAnimationEnd={stop} onSubmit={e => {
+    <form noValidate className={shaking ? "shake" : undefined} onAnimationEnd={stop} onSubmit={async e => {
       e.preventDefault();
       const name = n.trim(), email = em.trim(), message = msg.trim();
       if (!name || (email && !ok(email)) || message.length < 5) { setM({ t: "Please enter your name and a message. Email is optional — if you add one, please check it looks right.", e: true }); shake(); return; }
-      const href = wa(`Hi LOVE CANDLE, I’m ${name}${email ? ` (${email})` : ""}.\n${message}`);
+      // Every message gets a complaint/enquiry ticket number first, so it
+      // can be tracked (acknowledged within 48 hours, redressed within
+      // one month). If the ticket service is unreachable the message
+      // still goes through on WhatsApp.
+      let ticket = "";
+      try {
+        const r = await fetch("/api/contact-ticket", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, email, message }) });
+        const j = await r.json().catch(() => null);
+        if (j?.ok && j.ticket) ticket = j.ticket;
+      } catch { /* ticket is best-effort; WhatsApp message still sends */ }
+      const href = wa(`Hi LOVE CANDLE, I’m ${name}${email ? ` (${email})` : ""}.${ticket ? `\nTicket: ${ticket}` : ""}\n${message}`);
       setWaHref(href);
-      setM({ t: "Thank you. If WhatsApp did not open, tap the link below to send your message.", e: false });
+      setM({ t: ticket
+        ? `Thank you — your ticket number is ${ticket}. We acknowledge complaints within 48 hours and aim to redress them within one month. If WhatsApp did not open, tap the link below.`
+        : "Thank you. If WhatsApp did not open, tap the link below to send your message.", e: false });
       window.open(href, "_blank", "noopener");
       run();
     }}>
@@ -83,6 +95,7 @@ export function ContactForm() {
 export function Newsletter() {
   const [m, setM] = useState<M>(null);
   const [v, setV] = useState("");
+  const [consent, setConsent] = useState(false); // unticked by default
   const inFlight = useRef(false);
   const { phase, run } = useSendTick();
   const { shaking, shake, stop } = useShake();
@@ -92,11 +105,12 @@ export function Newsletter() {
         e.preventDefault();
         const email = v.trim();
         if (!ok(email)) { setM({ t: "Please enter a valid email address.", e: true }); shake(); return; }
+        if (!consent) { setM({ t: "Please tick the box to confirm you would like our newsletter emails.", e: true }); shake(); return; }
         if (inFlight.current) return;
         inFlight.current = true;
         run();
         try {
-          const r = await fetch("/api/newsletter", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) });
+          const r = await fetch("/api/newsletter", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, marketingConsent: consent }) });
           const j = await r.json().catch(() => null);
           if (j?.ok) { setM({ t: j.already ? "You are already on the list. Thank you!" : "Thank you! You are on the list for new scents and offers.", e: false }); setV(""); }
           else setM({ t: j?.message || "Could not save your signup. Please try again.", e: true });
@@ -107,6 +121,11 @@ export function Newsletter() {
         <button className={"btn btn-ink" + (phase === "sent" ? " added" : "")} disabled={phase !== "idle"}>
           <SendLabel phase={phase} idle="Subscribe" sent="Subscribed" />
         </button>
+        <label className="pay-consent" htmlFor="newsletter-consent">
+          <input id="newsletter-consent" type="checkbox" checked={consent}
+            onChange={e => setConsent(e.target.checked)} />
+          <span>Yes, email me new scent and offer updates. I can unsubscribe any time.</span>
+        </label>
       </form>
       <Msg m={m} />
       <p className="note">One email now and then about new scents and offers. Unsubscribe any time by replying or messaging us — see our <a href="/privacy">privacy policy</a>.</p>

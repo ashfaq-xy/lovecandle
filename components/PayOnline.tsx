@@ -60,10 +60,11 @@ async function post(url: string, body: unknown) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
-    return await r.json().catch(() => ({
+    const j = await r.json().catch(() => ({
       ok: false,
       message: "We could not read the server response. Please check your connection and try again.",
     }));
+    return { ...j, status: r.status };
   } catch {
     return {
       ok: false,
@@ -93,6 +94,7 @@ export default function PayOnline({
   const [applied, setApplied] = useState<{ coupon: string; discount: number; total: number } | null>(null);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [customer, setCustomer] = useState({ name: "", phone: "", address: "", pincode: "", giftNote: "" });
+  const [marketingConsent, setMarketingConsent] = useState(false); // unticked by default
   const [pinCheck, setPinCheck] = useState<{ state: "idle" | "checking" | "ok" | "invalid" | "unavailable"; label: string }>({ state: "idle", label: "" });
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<FieldKey, string>>>({});
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -125,7 +127,12 @@ export default function PayOnline({
     if (appliedRef.current) { applyCoupon(appliedRef.current.coupon, true); return; }
     let live = true;
     post("/api/payments/quote", { items }).then((j) => {
-      if (live && j.ok) setQuote(quoteOf(j));
+      if (!live) return;
+      if (j.ok) setQuote(quoteOf(j));
+      else if (j.status === 429)
+        setMsg({ ok: false, text: "Too many total checks just now. Please wait a minute, then reopen your bag to see the total — nothing has been charged." });
+      else if (j.network)
+        setMsg({ ok: false, text: "We could not load your total. Please check your connection and reopen your bag." });
     });
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -169,7 +176,7 @@ export default function PayOnline({
   const pay = async () => {
     if (!validate()) return;
     setBusy("pay"); setMsg(null); setRecovery(null);
-    const j = await post("/api/payments/create-order", { items, coupon: applied?.coupon, customer });
+    const j = await post("/api/payments/create-order", { items, coupon: applied?.coupon, customer: { ...customer, marketingConsent } });
     if (!j.ok) {
       setBusy("");
       setMsg({ ok: false, text: j.message || "Online payment could not be started. Please order on WhatsApp below." });
@@ -234,7 +241,7 @@ export default function PayOnline({
     const j = await post("/api/orders/whatsapp", {
       items,
       coupon: applied?.coupon || couponInput.trim() || undefined,
-      customer,
+      customer: { ...customer, marketingConsent },
     });
     setBusy("");
     if (!j.ok) {
@@ -309,6 +316,15 @@ export default function PayOnline({
         </p>
         <label htmlFor="pay-gift-note">Gift note (optional)</label>
         <input id="pay-gift-note" maxLength={200} placeholder="A short message to include with the parcel" {...field("giftNote")} />
+        <p className="pay-consent-note">
+          We use your name, mobile number and address only to confirm and deliver this order
+          and share delivery updates. See our <a href="/privacy">privacy policy</a>.
+        </p>
+        <label className="pay-consent" htmlFor="pay-marketing">
+          <input id="pay-marketing" type="checkbox" checked={marketingConsent}
+            onChange={(e) => setMarketingConsent(e.target.checked)} />
+          <span>Optional: send me new scent and offer updates on WhatsApp or email. Leave unticked if you prefer not to.</span>
+        </label>
       </div>
       <div className="pay-coupon">
         <label htmlFor="pay-coupon">Coupon code (optional)</label>
@@ -339,16 +355,17 @@ export default function PayOnline({
       </div>
       {quote && (
         <div className="pay-breakdown">
-          <div className="pay-line"><span>Subtotal</span><span>{money(quote.subtotal)}</span></div>
+          <div className="pay-line"><span>Items</span><span>{money(quote.subtotal)}</span></div>
           {quote.discount > 0 && <div className="pay-line"><span>Coupon discount</span><span>−{money(quote.discount)}</span></div>}
           <div className="pay-line">
             <span>Delivery</span>
             <span>{quote.deliveryConfigured ? (quote.delivery > 0 ? money(quote.delivery) : "Free") : "Confirmed on WhatsApp"}</span>
           </div>
           <div className="pay-line pay-total"><span>{quote.deliveryConfigured ? "Total to pay" : "Total before delivery"}</span><strong>{money(quote.total)}</strong></div>
+          <p className="pay-note">All prices include GST. No extra payment fee.</p>
           <p className="pay-note">
             {quote.deliveryConfigured
-              ? "Delivery is included in the total above. No extra payment fee."
+              ? "Delivery is included in the total above — the total you see is what you pay."
               : "Online payment opens once delivery charges are set. Order on WhatsApp and we will confirm the total, including delivery, before dispatch."}
           </p>
           {quote.minimumShortfall > 0 && (

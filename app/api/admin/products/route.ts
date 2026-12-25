@@ -1,8 +1,8 @@
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { isAdmin } from "@/lib/loyalty/admin-auth";
 import { bad, json } from "@/lib/loyalty/http";
 import { products as baseProducts, displayName } from "@/lib/products";
-import { getProducts } from "@/lib/products-server";
+import { CATALOGUE_CACHE_TAG, getProducts } from "@/lib/products-server";
 import { getOverrides, setOverride } from "@/lib/product-overrides";
 
 export const dynamic = "force-dynamic";
@@ -73,6 +73,7 @@ export async function POST(req: Request) {
     console.error("[admin] price save failed", e);
     return bad("Could not save the price. Please try again.", 500);
   }
+  revalidateTag(CATALOGUE_CACHE_TAG);
   revalidatePath("/", "layout");
   const merged = (await getProducts()).find((p) => p.id === id);
   return json({

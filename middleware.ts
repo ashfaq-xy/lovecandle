@@ -67,6 +67,23 @@ function logEvent(req: NextRequest, event: string, pathname: string) {
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
+  // Origin check on state-changing admin APIs (defence in depth beside
+  // the SameSite=Lax session cookie). A present-but-foreign Origin is
+  // rejected; a missing Origin (non-browser client) still needs the
+  // admin session cookie, which is checked in each route.
+  if (pathname.startsWith("/api/admin/") && req.method !== "GET" && req.method !== "HEAD") {
+    const origin = req.headers.get("origin");
+    if (origin) {
+      let ok = false;
+      try { ok = new URL(origin).host === req.headers.get("host"); } catch { ok = false; }
+      if (!ok) {
+        return new NextResponse(JSON.stringify({ ok: false, message: "Request origin not allowed." }), {
+          status: 403, headers: { "content-type": "application/json" },
+        });
+      }
+    }
+  }
+
   // Honeytoken use-detection: a real customer never sends our canary
   // marker. If it shows up in an auth header, someone took the decoy
   // bait and is trying to use it. Log and reject; nothing else changes.
@@ -116,6 +133,10 @@ export function middleware(req: NextRequest) {
       "base-uri 'self'",
       "frame-ancestors 'none'",
       "form-action 'self' https://*.razorpay.com",
+      // Violations are collected at /api/csp-report while the policy is
+      // report-only; enforcement waits until reports are clean and the
+      // Razorpay checkout flow is verified under the enforced policy.
+      "report-uri /api/csp-report",
     ].join("; ");
     const requestHeaders = new Headers(req.headers);
     requestHeaders.set("x-nonce", nonce);

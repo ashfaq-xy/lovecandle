@@ -112,6 +112,11 @@ const pgStore: Store = {
   },
   async audit(action, couponCode) {
     await pgPool().query("INSERT INTO admin_audit_log (action, coupon_code) VALUES ($1,$2)", [action, couponCode]);
+    // Retention: keep one year of audit history (DPDP security logs),
+    // pruned opportunistically so no cron is needed.
+    if (Math.random() < 0.01) {
+      pgPool().query("DELETE FROM admin_audit_log WHERE created_at < now() - interval '1 year'").catch(() => {});
+    }
   },
   async stats() {
     const { rows } = await pgPool().query(
