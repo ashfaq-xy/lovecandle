@@ -51,6 +51,7 @@ export default function OrdersSection() {
       if (!q) return true;
       const haystack = [
         o.customer.name, o.customer.phone, o.customer.address, o.customer.pincode,
+        o.customer.buyerName ?? "", o.customer.buyerPhone ?? "", o.customer.email ?? "",
         o.paymentId ?? "", o.coupon ?? "", orderStatusLabel(o.status),
         FULFILMENT_LABELS[fulfilmentOf(o)], orderNumberOf(o.id),
         ...o.lines.map((l) => l.name),
@@ -84,9 +85,10 @@ export default function OrdersSection() {
     return next;
   });
 
+  // Updates go to the buyer (who paid); delivery partner uses recipient.
   const waFor = (o: Order, kind: FulfilmentStatus | "followup") =>
-    whatsappLink(o.customer.phone, whatsappUpdateMessage(kind, {
-      orderNumber: orderNumberOf(o.id), customerName: o.customer.name,
+    whatsappLink(o.customer.buyerPhone ?? o.customer.phone, whatsappUpdateMessage(kind, {
+      orderNumber: orderNumberOf(o.id), customerName: o.customer.buyerName ?? o.customer.name,
       total: o.total, trackingUrl: o.trackingUrl, awbCode: o.awbCode,
     }));
 
@@ -179,7 +181,15 @@ export default function OrdersSection() {
                           ? <><br />Refund: {o.refundStatus}</> : null}
                       </td>
                       <td data-label="Customer">
-                        {o.customer.name}<br />{o.customer.phone}<br />
+                        {o.customer.isGift ? (
+                          <>Gift order<br />
+                          Buyer: {o.customer.buyerName} · {o.customer.buyerPhone}
+                          {o.customer.email ? <><br />{o.customer.email}</> : null}
+                          <br />Recipient: {o.customer.name} · {o.customer.phone}<br /></>
+                        ) : (
+                          <>{o.customer.name}<br />{o.customer.phone}
+                          {o.customer.email ? <><br />{o.customer.email}</> : null}<br /></>
+                        )}
                         {o.customer.address} – {o.customer.pincode}
                       </td>
                       <td data-label="Items">

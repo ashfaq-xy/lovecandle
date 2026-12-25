@@ -111,7 +111,7 @@ export async function customersCsv(): Promise<string> {
     return `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`;
   };
   const header =
-    "phone,consent,created_at,name,address,pincode,order_id,items,subtotal,discount,delivery_charge,total,payment_status,coupon,order_date,paid_at";
+    "phone,consent,created_at,name,address,pincode,buyer_name,buyer_phone,buyer_email,is_gift,house,street,landmark,city,state,order_id,items,subtotal,discount,delivery_charge,total,payment_status,coupon,order_date,paid_at";
   const byPhone = new Map(customers.map((c) => [c.phone, c]));
   const orderedPhones = new Set<string>();
   const lines = [header];
@@ -127,6 +127,15 @@ export async function customersCsv(): Promise<string> {
         o.customer.name,
         o.customer.address,
         o.customer.pincode,
+        o.customer.buyerName ?? o.customer.name,
+        o.customer.buyerPhone ?? o.customer.phone,
+        o.customer.email ?? "",
+        o.customer.isGift ? "yes" : "no",
+        o.customer.house ?? "",
+        o.customer.street ?? "",
+        o.customer.landmark ?? "",
+        o.customer.city ?? "",
+        o.customer.state ?? "",
         o.id,
         o.lines.map((l) => `${l.name} x${l.qty}`).join("; "),
         o.subtotal,
@@ -144,7 +153,7 @@ export async function customersCsv(): Promise<string> {
   for (const c of customers) {
     if (orderedPhones.has(c.phone)) continue;
     lines.push(
-      [c.phone, c.consent, new Date(c.created_at).toISOString(), "", "", "", "", "", "", "", "", "", "", "", "", ""]
+      [c.phone, c.consent, new Date(c.created_at).toISOString(), "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""]
         .map(esc).join(",")
     );
   }

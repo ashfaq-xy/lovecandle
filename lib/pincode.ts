@@ -54,5 +54,8 @@ export async function lookupPinCode(pin: string): Promise<PinLookup> {
   return result;
 }
 
+// District + state only. The post-office name for a PIN (e.g. "Distt.
+// Court Complex") is not necessarily the customer's area, so it is
+// never shown as if it were.
 export const pinAreaLabel = (p: PinLookup): string =>
-  p.status === "ok" ? [p.area, p.district, p.state].filter(Boolean).join(", ") : "";
+  p.status === "ok" ? [p.district, p.state].filter(Boolean).join(", ") : "";

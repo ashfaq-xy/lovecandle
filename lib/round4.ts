@@ -252,15 +252,17 @@ export function backupCsv(data: Record<string, unknown>): string {
   const orders = (data.orders ?? []) as Array<Record<string, unknown>>;
   const rows: unknown[][] = [[
     "Order No", "Date", "Status", "Fulfilment", "Source", "Customer", "Phone",
-    "PIN Code", "Items", "Subtotal", "Discount", "Delivery", "Gift Wrap",
+    "Buyer", "Buyer Phone", "Buyer Email", "Gift", "Address", "PIN Code",
+    "Items", "Subtotal", "Discount", "Delivery", "Gift Wrap",
     "Total", "Coupon", "Invoice No", "Payment ID",
   ]];
   for (const o of orders) {
-    const c = o.customer as { name: string; phone: string; pincode: string };
+    const c = o.customer as { name: string; phone: string; pincode: string; address?: string; buyerName?: string; buyerPhone?: string; email?: string; isGift?: boolean };
     const lines = o.lines as Array<{ name: string; qty: number }>;
     rows.push([
       o.orderNumber, String(o.createdAt).slice(0, 10), o.status, o.fulfilmentStatus,
-      o.source, c.name, c.phone, c.pincode,
+      o.source, c.name, c.phone, c.buyerName ?? c.name, c.buyerPhone ?? c.phone,
+      c.email ?? "", c.isGift ? "Yes" : "No", c.address ?? "", c.pincode,
       lines.map((l) => `${l.name} x ${l.qty}`).join("; "),
       o.subtotal, o.discount, o.delivery, o.giftWrapFee, o.total,
       o.coupon ?? "", o.invoiceNo ?? "", o.paymentId ?? "",

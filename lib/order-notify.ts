@@ -36,9 +36,10 @@ export function orderSummaryText(o: OrderRecord): string {
     `Payment ID: ${o.paymentId ?? ""}`,
     ...(o.invoiceNo ? [`Invoice: ${o.invoiceNo}`] : []),
     ``,
-    `Name: ${o.customer.name}`,
-    `Phone: ${o.customer.phone}`,
-    `Address: ${o.customer.address} – ${o.customer.pincode}`,
+    `Buyer: ${o.customer.buyerName ?? o.customer.name} (${o.customer.buyerPhone ?? o.customer.phone})`,
+    ...(o.customer.email ? [`Email: ${o.customer.email}`] : []),
+    ...(o.customer.isGift ? [`Recipient: ${o.customer.name} (${o.customer.phone})`] : []),
+    `Delivery address: ${o.customer.address} – ${o.customer.pincode}`,
     ...(o.giftNote ? [`Gift note: ${o.giftNote}`] : []),
   ].join("\n");
 }

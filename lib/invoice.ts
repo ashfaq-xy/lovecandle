@@ -67,7 +67,7 @@ export async function buildOrderPdf(
 
   draw(kind === "packing" ? "Deliver to:" : "Billed to:", left, 10, bold);
   y -= 14;
-  draw(order.customer.name, left);
+  draw(kind === "invoice" ? (order.customer.buyerName ?? order.customer.name) : order.customer.name, left);
   y -= 13;
   // Wrap the address at ~70 characters.
   const addr = `${order.customer.address} - ${order.customer.pincode}`;
@@ -75,8 +75,22 @@ export async function buildOrderPdf(
     draw(addr.slice(i, i + 70), left, 9.5);
     y -= 12;
   }
-  draw(`Phone: ${order.customer.phone}`, left, 9.5, font, muted);
-  y -= 22;
+  draw(`Phone: ${kind === "invoice" ? (order.customer.buyerPhone ?? order.customer.phone) : order.customer.phone}`, left, 9.5, font, muted);
+  y -= 13;
+  if (order.customer.isGift) {
+    draw(
+      kind === "invoice"
+        ? `Deliver to: ${order.customer.name} (${order.customer.phone})`
+        : `Buyer contact: ${order.customer.buyerName ?? ""} (${order.customer.buyerPhone ?? ""})`,
+      left, 9.5, font, muted
+    );
+    y -= 13;
+  }
+  if (kind === "invoice" && order.customer.email) {
+    draw(`Email: ${order.customer.email}`, left, 9.5, font, muted);
+    y -= 13;
+  }
+  y -= 9;
   line();
 
   // Items table

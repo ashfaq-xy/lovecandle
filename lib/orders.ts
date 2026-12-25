@@ -6,6 +6,7 @@ import { DEFAULT_STORE_SETTINGS, resolveStoreSettings } from "./round2-core";
 import { DEFAULT_DELIVERY_WINDOWS, invoiceNumber, resolveDeliveryWindows, type DeliveryWindows } from "./round3-core";
 import { ensureOverridesTable } from "./product-overrides";
 import type { FulfilmentStatus, RefundStatus } from "./round4-core";
+import { validateCheckout } from "./checkout-core";
 
 // Server-side order record. The priced snapshot (items, coupon, delivery,
 // total) is saved before the Razorpay order is created, and payment
@@ -14,8 +15,10 @@ import type { FulfilmentStatus, RefundStatus } from "./round4-core";
 // price-change verify failures and lost orders when the browser closes.
 
 export interface CustomerDetails {
+  /** Delivery identity: recipient on a gift order, buyer otherwise. */
   name: string;
   phone: string;
+  /** Composed one-line delivery address (structured parts below). */
   address: string;
   pincode: string;
   giftNote?: string;
@@ -23,6 +26,19 @@ export interface CustomerDetails {
    *  Order/delivery updates are necessary processing, not consent. */
   marketingConsent?: boolean;
   giftWrap?: boolean;
+  // Round-6 buyer + structured address. Optional so legacy records and
+  // pre-Round-6 payloads stay valid; validateCustomer always fills them.
+  buyerName?: string;
+  buyerPhone?: string;
+  email?: string;
+  isGift?: boolean;
+  recipientName?: string;
+  recipientPhone?: string;
+  house?: string;
+  street?: string;
+  landmark?: string;
+  city?: string;
+  state?: string;
 }
 
 export interface OrderRecord {
@@ -63,20 +79,11 @@ export class OrderError extends Error {
 }
 
 export function validateCustomer(raw: unknown): CustomerDetails {
-  const c = (raw ?? {}) as Record<string, unknown>;
-  const name = typeof c.name === "string" ? c.name.trim().replace(/\s+/g, " ") : "";
-  const phoneRaw = typeof c.phone === "string" ? c.phone.replace(/[\s-]/g, "") : "";
-  const phone = phoneRaw.replace(/^\+91/, "").replace(/^91(?=[6-9]\d{9}$)/, "");
-  const address = typeof c.address === "string" ? c.address.trim().replace(/\s+/g, " ") : "";
-  const pincode = typeof c.pincode === "string" ? c.pincode.trim() : "";
-  const giftNote = typeof c.giftNote === "string" ? c.giftNote.trim().replace(/\s+/g, " ").slice(0, 200) : "";
-  const marketingConsent = c.marketingConsent === true;
-  const giftWrap = c.giftWrap === true;
-  if (name.length < 2 || name.length > 80) throw new OrderError("Please enter your full name for delivery.");
-  if (!/^[6-9]\d{9}$/.test(phone)) throw new OrderError("Please enter a valid 10-digit mobile number.");
-  if (address.length < 10 || address.length > 300) throw new OrderError("Please enter your full delivery address.");
-  if (!/^[1-9]\d{5}$/.test(pincode)) throw new OrderError("Please enter a valid 6-digit PIN code.");
-  return { name, phone, address, pincode, marketingConsent, giftWrap, ...(giftNote ? { giftNote } : {}) };
+  // Same rules as the checkout form (lib/checkout-core.ts), including
+  // buyer/recipient and structured address; legacy payloads accepted.
+  const v = validateCheckout(raw);
+  if (!v.ok || !v.value) throw new OrderError(v.firstError ?? "Please check your delivery details.");
+  return v.value;
 }
 
 // ---------- Store settings (admin-editable) ----------
@@ -187,6 +194,18 @@ const fromRow = (r: Row): OrderRecord => ({
   customer: {
     name: String(r.customer_name), phone: String(r.customer_phone),
     address: String(r.customer_address), pincode: String(r.customer_pincode),
+    // Round-6 columns; legacy rows fall back to the delivery identity.
+    buyerName: (r.buyer_name as string) ?? String(r.customer_name),
+    buyerPhone: (r.buyer_phone as string) ?? String(r.customer_phone),
+    ...((r.buyer_email as string) ? { email: r.buyer_email as string } : {}),
+    isGift: Boolean(r.is_gift),
+    ...((r.recipient_name as string) ? { recipientName: r.recipient_name as string } : {}),
+    ...((r.recipient_phone as string) ? { recipientPhone: r.recipient_phone as string } : {}),
+    house: (r.addr_house as string) ?? "",
+    street: (r.addr_street as string) ?? "",
+    ...((r.addr_landmark as string) ? { landmark: r.addr_landmark as string } : {}),
+    city: (r.addr_city as string) ?? "",
+    state: (r.addr_state as string) ?? "",
   },
   lines: r.items as PricedOrder["lines"],
   subtotal: Number(r.subtotal), discount: Number(r.discount),
@@ -272,11 +291,19 @@ export async function createOrderRecord(p: PricedOrder, customer: CustomerDetail
     await client.query(
       `INSERT INTO orders (id, customer_name, customer_phone, customer_address, customer_pincode,
          items, subtotal, discount, delivery, delivery_configured, total, amount_paise, coupon, gift_note,
-         marketing_consent, consent_at, gift_wrap_fee)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,now(),$16)`,
+         marketing_consent, consent_at, gift_wrap_fee,
+         buyer_name, buyer_phone, buyer_email, is_gift, recipient_name, recipient_phone,
+         addr_house, addr_street, addr_landmark, addr_city, addr_state)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,now(),$16,
+               $17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27)`,
       [rec.id, customer.name, customer.phone, customer.address, customer.pincode,
        JSON.stringify(p.lines), p.subtotal, p.discount, p.delivery, p.deliveryConfigured,
-       p.total, p.amountPaise, p.coupon, rec.giftNote, Boolean(customer.marketingConsent), p.giftWrapFee]
+       p.total, p.amountPaise, p.coupon, rec.giftNote, Boolean(customer.marketingConsent), p.giftWrapFee,
+       customer.buyerName ?? customer.name, customer.buyerPhone ?? customer.phone,
+       customer.email ?? null, Boolean(customer.isGift),
+       customer.recipientName ?? null, customer.recipientPhone ?? null,
+       customer.house || null, customer.street || null, customer.landmark ?? null,
+       customer.city || null, customer.state || null]
     );
     await client.query("COMMIT");
     return rec;
@@ -543,11 +570,19 @@ export async function createWhatsAppOrderRecord(
   await pgPool().query(
     `INSERT INTO orders (id, customer_name, customer_phone, customer_address, customer_pincode,
        items, subtotal, discount, delivery, delivery_configured, total, amount_paise, coupon, gift_note, source,
-       marketing_consent, consent_at, gift_wrap_fee)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,0,false,$9,$10,$11,$12,'whatsapp',$13,now(),$14)`,
+       marketing_consent, consent_at, gift_wrap_fee,
+       buyer_name, buyer_phone, buyer_email, is_gift, recipient_name, recipient_phone,
+       addr_house, addr_street, addr_landmark, addr_city, addr_state)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,0,false,$9,$10,$11,$12,'whatsapp',$13,now(),$14,
+             $15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25)`,
     [rec.id, customer.name, customer.phone, customer.address, customer.pincode,
      JSON.stringify(rec.lines), rec.subtotal, rec.discount, rec.total, rec.amountPaise,
-     rec.coupon, rec.giftNote, Boolean(customer.marketingConsent), giftWrapFee]
+     rec.coupon, rec.giftNote, Boolean(customer.marketingConsent), giftWrapFee,
+     customer.buyerName ?? customer.name, customer.buyerPhone ?? customer.phone,
+     customer.email ?? null, Boolean(customer.isGift),
+     customer.recipientName ?? null, customer.recipientPhone ?? null,
+     customer.house || null, customer.street || null, customer.landmark ?? null,
+     customer.city || null, customer.state || null]
   );
   return rec;
 }
@@ -589,14 +624,14 @@ export async function lookupOrderForCustomer(
   if (!hasDb()) {
     const rec = [...memoryOrders().values()].find(
       (r) => r.id.replace(/-/g, "").slice(0, 8).toUpperCase() === orderPrefixHex
-        && r.customer.phone === phone
+        && (r.customer.phone === phone || r.customer.buyerPhone === phone)
     );
     return rec ? toCustomerView(rec) : null;
   }
   await ensureCoreTables();
   const { rows } = await pgPool().query(
     `SELECT * FROM orders
-      WHERE upper(left(replace(id,'-',''),8)) = $1 AND customer_phone = $2
+      WHERE upper(left(replace(id,'-',''),8)) = $1 AND (customer_phone = $2 OR buyer_phone = $2)
       LIMIT 1`,
     [orderPrefixHex, phone]
   );
@@ -620,13 +655,13 @@ export async function findOrderForCustomer(
   if (!hasDb()) {
     return [...memoryOrders().values()].find(
       (r) => r.id.replace(/-/g, "").slice(0, 8).toUpperCase() === orderPrefixHex
-        && r.customer.phone === phone
+        && (r.customer.phone === phone || r.customer.buyerPhone === phone)
     ) ?? null;
   }
   await ensureCoreTables();
   const { rows } = await pgPool().query(
     `SELECT * FROM orders
-      WHERE upper(left(replace(id,'-',''),8)) = $1 AND customer_phone = $2 LIMIT 1`,
+      WHERE upper(left(replace(id,'-',''),8)) = $1 AND (customer_phone = $2 OR buyer_phone = $2) LIMIT 1`,
     [orderPrefixHex, phone]
   );
   return rows.length ? fromRow(rows[0]) : null;
