@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Dash, Order, StatusBadge, TableState, fmtDateTime, rupees } from "./shared";
+import { Dash, Order, StatusBadge, TableState, fmtDateTime, rupees, adminFetch } from "./shared";
 import { LaunchChecklist } from "./LaunchSection";
 
 interface Attention { text: string; href: string; cta: string }
@@ -14,7 +14,7 @@ export default function OverviewSection() {
 
   const load = useCallback(() => {
     setLoadErr(false);
-    const get = (url: string) => fetch(url).then((r) => r.json()).catch(() => ({ ok: false }));
+    const get = (url: string) => adminFetch(url).then((r) => r.json()).catch(() => ({ ok: false }));
     Promise.all([get("/api/admin/coupon"), get("/api/admin/orders"), get("/api/admin/settings"), get("/api/admin/products")])
       .then(([coupon, ord, settings, products]) => {
         if (coupon.ok) setDash(coupon); else setLoadErr(true);

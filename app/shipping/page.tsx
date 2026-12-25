@@ -16,7 +16,7 @@ export default function Shipping() {
       eyebrow="Shipping & Delivery"
       title="From our studio to your door."
       lede="Every candle is made in small batches in Delhi and packed by hand, so it reaches you exactly as it left us."
-      updated="18 December 2026"
+      updated="25 December 2026"
       sections={[
         {
           h: "Order confirmation",
@@ -27,7 +27,7 @@ export default function Shipping() {
         {
           h: "Dispatch time",
           body: [
-            "Confirmed orders are dispatched within 2–3 working days. Candles ordered in larger quantities, or for weddings and events, may take a little longer; we will always tell you the expected dispatch date at confirmation.",
+            "Confirmed orders are dispatched within 1–2 working days. Most candles are made ready in advance; if yours needs to be poured to order, we will tell you at confirmation. Candles ordered in larger quantities, or for weddings and events, may take a little longer; we will always tell you the expected dispatch date at confirmation.",
           ],
         },
         {
@@ -39,7 +39,7 @@ export default function Shipping() {
         {
           h: "Delivery charges",
           body: [
-            "Delivery charges are shown at checkout where they apply. If no delivery charge is shown at checkout, it will be confirmed with you on WhatsApp before dispatch — there are no surprise charges later. All product prices on this website are inclusive of GST.",
+            "Online orders need a minimum of ₹299. Delivery is a flat ₹100 per order and free on orders above ₹999, shown at checkout before you pay — there are no surprise charges later. All product prices on this website are inclusive of GST.",
           ],
         },
         {

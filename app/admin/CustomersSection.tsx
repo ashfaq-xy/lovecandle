@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { Msg, TableState, fmtDate, post, rupees } from "./shared";
+import { Msg, TableState, fmtDate, post, rupees, adminFetch } from "./shared";
 
 interface Customer {
   name: string; phone: string; address: string; pincode: string; pinArea?: string;
@@ -17,7 +17,7 @@ export default function CustomersSection() {
 
   const load = useCallback(() => {
     setLoadErr(false);
-    fetch("/api/admin/coupon?list=1").then((r) => r.json())
+    adminFetch("/api/admin/coupon?list=1").then((r) => r.json())
       .then((j) => { if (j.ok) setCustomers(j.customers); else setLoadErr(true); })
       .catch(() => setLoadErr(true));
   }, []);

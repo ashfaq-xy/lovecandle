@@ -8,7 +8,10 @@ import { emailTemplate, type EmailKind } from "./round4-core";
 //   ORDER_NOTIFY_WEBHOOK_URL  POSTed a JSON summary (works with free
 //                             webhook receivers / automation tools)
 //   ORDER_NOTIFY_EMAIL + RESEND_API_KEY (+ optional ORDER_NOTIFY_FROM)
-//                             sends a plain email via Resend's HTTP API
+//                             sends a plain email via Resend's HTTP API;
+//                             ORDER_NOTIFY_EMAIL may list several
+//                             addresses separated by commas (owner
+//                             decision: notify both Ashfaq and Isha)
 // Callers claim the notification atomically on the order record first
 // (claimOrderNotification), so browser verify + Razorpay webhook racing
 // each other can never notify twice. Never throws: a notification
@@ -86,7 +89,7 @@ export async function notifyOwnerOfPaidOrder(o: OrderRecord): Promise<boolean> {
         { Authorization: `Bearer ${process.env.RESEND_API_KEY}` },
         {
           from: process.env.ORDER_NOTIFY_FROM || "LOVE CANDLE <onboarding@resend.dev>",
-          to: [process.env.ORDER_NOTIFY_EMAIL],
+          to: (process.env.ORDER_NOTIFY_EMAIL as string).split(",").map((e) => e.trim()).filter(Boolean),
           subject: `New paid order ${inr(o.total)} — LOVE CANDLE`,
           text,
         }

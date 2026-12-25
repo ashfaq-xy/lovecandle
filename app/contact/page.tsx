@@ -14,7 +14,7 @@ export default async function Contact() {
   const legal = await getLegalSettings();
   return (
     <div className="wrap fade">
-      <div className="pg-head"><p className="eyebrow">Contact</p><h1>Say hello.</h1><p className="lede">Questions about a scent, an order or a gift? Write to us and we’ll reply on WhatsApp.</p></div>
+      <div className="pg-head"><p className="eyebrow">Contact</p><h1>Say hello.</h1><p className="lede">Questions about a scent, an order or a gift? Message us on WhatsApp — we reply as quickly as we can.</p></div>
       <div className="two" style={{ alignItems: "start" }}>
         <ContactForm />
         <div>
@@ -26,11 +26,12 @@ export default async function Contact() {
             <dt>Studio</dt><dd>{site.address}</dd>
             <dt>GSTIN</dt><dd>{site.gstin}</dd>
             {legal.legalName && <><dt>Legal name</dt><dd>{legal.legalName}</dd></>}
-            {legal.grievanceOfficerName && (
-              <><dt>Grievance Officer</dt><dd>
+            {(legal.grievanceOfficerName || legal.grievanceOfficerContact) && (
+              <><dt>Grievance contact</dt><dd>
                 {legal.grievanceOfficerName}
                 {legal.grievanceOfficerDesignation ? ` (${legal.grievanceOfficerDesignation})` : ""}
-                {legal.grievanceOfficerContact ? <> — {legal.grievanceOfficerContact}</> : null}
+                {legal.grievanceOfficerName && legal.grievanceOfficerContact ? " — " : ""}
+                {legal.grievanceOfficerContact}
               </dd></>
             )}
             {legal.nodalContact && <><dt>Nodal contact</dt><dd>{legal.nodalContact}</dd></>}

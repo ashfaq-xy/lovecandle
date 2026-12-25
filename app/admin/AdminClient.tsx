@@ -26,7 +26,15 @@ export function LoginForm() {
   };
   // Show the verification question up front when failures have already
   // piled up, instead of only after a wasted first submit.
-  useEffect(() => { loadCaptcha(true); }, []);
+  useEffect(() => {
+    loadCaptcha(true);
+    try {
+      if (sessionStorage.getItem("lc-admin-expired")) {
+        sessionStorage.removeItem("lc-admin-expired");
+        setM({ ok: false, text: "Your session has expired. Please sign in again." });
+      }
+    } catch {}
+  }, []);
   const go = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true); setM(null);
     const j = await post("/api/admin/login", {

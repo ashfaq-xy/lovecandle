@@ -72,7 +72,7 @@ export const GUIDES: Guide[] = [
     slug: "soy-wax-vs-paraffin-candles",
     title: "Soy Wax vs Paraffin Candles — An Honest Comparison",
     description:
-      "Soy wax vs paraffin candles compared honestly: burn, fragrance throw, soot, cost and sustainability — and why LOVE CANDLE hand-pours soy wax candles in India.",
+      "Soy wax vs paraffin candles compared honestly: burn, fragrance throw, soot, cost and sustainability — and why LOVE CANDLE hand-pours soy and soy-gel blend candles in India.",
     eyebrow: "Candle wax guide",
     h1: "Soy wax vs paraffin candles",
     lede: "Every candle is mostly wax, so the wax decides how it burns, how it smells and what it leaves behind. Here is the honest comparison — including where paraffin genuinely does well.",

@@ -43,13 +43,13 @@ export const invoiceNumber = (date: Date, serial: number) =>
 
 /* ---------- Delivery estimate ----------
  * Dispatch window + transit window, both admin-set working days.
- * Defaults match the published policy: dispatch 2–3, transit 3–7. */
+ * Defaults match the published policy: dispatch 1–2, transit 3–7 (owner decision 25 Dec 2026). */
 export interface DeliveryWindows {
   dispatchMin: number; dispatchMax: number;
   transitMin: number; transitMax: number;
 }
 export const DEFAULT_DELIVERY_WINDOWS: DeliveryWindows = {
-  dispatchMin: 2, dispatchMax: 3, transitMin: 3, transitMax: 7,
+  dispatchMin: 1, dispatchMax: 2, transitMin: 3, transitMax: 7,
 };
 const clampDays = (n: unknown, fallback: number) => {
   const v = Number(n);

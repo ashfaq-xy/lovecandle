@@ -32,15 +32,15 @@ test("invoice numbers use the Indian financial year", () => {
   assert.equal(invoiceNumber(new Date("2026-12-25T10:00:00+05:30"), 7), "LC/2026-27/0007");
 });
 
-test("delivery windows default to dispatch 2-3 + transit 3-7", () => {
+test("delivery windows default to dispatch 1-2 + transit 3-7", () => {
   const w = resolveDeliveryWindows(new Map());
-  assert.deepEqual(w, { dispatchMin: 2, dispatchMax: 3, transitMin: 3, transitMax: 7 });
+  assert.deepEqual(w, { dispatchMin: 1, dispatchMax: 2, transitMin: 3, transitMax: 7 });
   const est = deliveryEstimate(w, new Date(2026, 11, 25)); // Fri 25 Dec 2026
-  assert.equal(est.minDays, 5);
-  assert.equal(est.maxDays, 10);
-  assert.equal(est.label, "5–10 working days");
-  // Sunday 27 Dec is skipped: +5 working days from Fri 25 = Thu 31 Dec
-  assert.equal(est.earliest.getDate(), 31);
+  assert.equal(est.minDays, 4);
+  assert.equal(est.maxDays, 9);
+  assert.equal(est.label, "4–9 working days");
+  // Sunday 27 Dec is skipped: +4 working days from Fri 25 = Wed 30 Dec
+  assert.equal(est.earliest.getDate(), 30);
   assert.equal(addWorkingDays(new Date(2026, 11, 26), 1).getDay(), 1); // Sat -> Mon
   const swapped = resolveDeliveryWindows(new Map([["dispatch_min_days", 5], ["dispatch_max_days", 2]]));
   assert.equal(swapped.dispatchMin, 2);

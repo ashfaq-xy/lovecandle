@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { TableState } from "./shared";
+import { TableState, adminFetch } from "./shared";
 
 interface Check { id: string; label: string; ok: boolean; detail: string; href: string }
 
@@ -9,7 +9,7 @@ export function LaunchChecklist() {
   const [checks, setChecks] = useState<Check[] | null>(null);
   const [loadErr, setLoadErr] = useState(false);
   const load = useCallback(() => {
-    fetch("/api/admin/launch-readiness").then((r) => r.json())
+    adminFetch("/api/admin/launch-readiness").then((r) => r.json())
       .then((j) => { if (j.ok) setChecks(j.checks); else setLoadErr(true); })
       .catch(() => setLoadErr(true));
   }, []);

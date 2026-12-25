@@ -31,8 +31,8 @@ export default async function Shop() {
       </Suspense>
       <section className="wrap policy" aria-labelledby="shop-about-h">
         <h2 id="shop-about-h">Hand-poured soy wax candles, made in India</h2>
-        <p>Every candle in the archive is hand-poured soy wax in Delhi and delivered across India, filed by scent family so you can shop by mood — floral, fresh and clean, woody and warm, sweet and gourmand, or romantic. Prices include GST and delivery is shown before you pay.</p>
-        <p>Choosing a gift? Start with our <Link href="/guides/scented-candles-for-gifting">scented candles for gifting guide</Link> or the <Link href="/gifting-guide">gifting guide by occasion and budget</Link>. New to fragrance families? Read <Link href="/guides/how-to-choose-candle-fragrance">how to choose a candle fragrance</Link>, and see <Link href="/guides/soy-wax-vs-paraffin-candles">soy wax vs paraffin</Link> for why we pour soy.</p>
+        <p>Every candle in the archive is hand-poured in Delhi — moulded candles in soy wax, jar candles in a soy and gel wax blend — and delivered across India, filed by scent family so you can shop by mood — floral, fresh and clean, woody and warm, sweet and gourmand, or romantic. Prices include GST and delivery is shown before you pay.</p>
+        <p>Choosing a gift? Start with our <Link href="/guides/scented-candles-for-gifting">scented candles for gifting guide</Link> or the <Link href="/gifting-guide">gifting guide by occasion and budget</Link>. New to fragrance families? Read <Link href="/guides/how-to-choose-candle-fragrance">how to choose a candle fragrance</Link>, and see <Link href="/guides/soy-wax-vs-paraffin-candles">soy wax vs paraffin</Link> for why we pour soy and soy-gel blends.</p>
       </section>
       <div className="wrap"><ManualCodeEntry /></div>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />

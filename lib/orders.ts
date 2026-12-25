@@ -111,7 +111,7 @@ const DEFAULT_STORE: StoreSettings = {
   ...DEFAULT_STORE_SETTINGS, giftWrapFee: 0, windows: DEFAULT_DELIVERY_WINDOWS,
 };
 const STORE_KEYS = [
-  "delivery_flat_fee", "delivery_free_above", "minimum_order", "delivery_configured",
+  "delivery_flat_fee", "delivery_free_above", "minimum_order", "delivery_configured", "store_defaults_v2",
   "gift_wrap_fee", "dispatch_min_days", "dispatch_max_days", "transit_min_days", "transit_max_days",
 ];
 const g = globalThis as unknown as {
@@ -134,7 +134,7 @@ export async function getStoreSettings(): Promise<StoreSettings> {
     return {
       ...resolveStoreSettings(map),
       giftWrapFee: Number.isFinite(giftWrapFee) && giftWrapFee > 0 ? giftWrapFee : 0,
-      windows: resolveDeliveryWindows(map),
+      windows: map.get("store_defaults_v2") === 1 ? resolveDeliveryWindows(map) : DEFAULT_DELIVERY_WINDOWS,
     };
   } catch (e) {
     console.error("[orders] store settings read failed, using default", e);
@@ -158,6 +158,7 @@ export async function setStoreSettings(s: StoreSettings): Promise<void> {
     ["minimum_order", String(s.minimumOrder)],
     ["delivery_configured", s.delivery.configured ? "1" : "0"],
     ["gift_wrap_fee", String(s.giftWrapFee)],
+    ["store_defaults_v2", "1"],
     ["dispatch_min_days", String(s.windows.dispatchMin)],
     ["dispatch_max_days", String(s.windows.dispatchMax)],
     ["transit_min_days", String(s.windows.transitMin)],

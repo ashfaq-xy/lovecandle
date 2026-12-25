@@ -14,8 +14,8 @@ export const dynamic = "force-dynamic";
 // Every /admin/* section sits behind this layout. Without a valid admin
 // session (password + 2FA at sign-in) the section content is never
 // rendered — the login form is shown instead, whatever the URL.
-export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  const authed = isAdmin();
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  const authed = await isAdmin();
   if (!authed) {
     return (
       <div className="adm adm-login fade">
