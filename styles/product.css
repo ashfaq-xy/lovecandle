@@ -97,3 +97,11 @@
 .notify-me input[type="tel"],.notify-me input:not([type]){width:100%;min-height:48px;margin:6px 0 12px}
 .notify-consent{display:flex;gap:10px;align-items:flex-start;font-size:.92rem;margin-bottom:14px}
 .notify-consent input{width:20px;height:20px;flex:none;margin-top:2px}
+
+.pp-trust{list-style:none;display:flex;flex-wrap:wrap;gap:6px 18px;margin:2px 0 0;padding:0;font-size:.84rem;color:var(--soft)}
+.pp-trust li{display:flex;align-items:center;gap:6px}
+.pp-trust li::before{content:"\2713";color:var(--rose-ink);font-weight:600}
+
+.ty-survey{max-width:560px;margin:28px auto 0;display:grid;gap:12px;justify-items:center}
+.ty-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.ty-chips .btn[aria-pressed="true"]{background:var(--ink);color:#fff}

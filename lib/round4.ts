@@ -5,6 +5,7 @@ import { listOrders, orderNumberOf, type OrderRecord } from "./orders";
 import { getProducts } from "./products-server";
 import { displayName, products as baseProducts } from "./products";
 import { logError } from "@/lib/log";
+import { surveyCounts } from "./reel8-core";
 import {
   canTransition, computeAnalytics, gstRegisterRows, scrubSecrets,
   toCsv, validateBundle, whatsappLink, whatsappUpdateMessage,
@@ -192,7 +193,10 @@ export async function adminAnalytics() {
   const lowStock = catalogue
     .filter((p) => p.stockQty != null && p.stockQty <= 5)
     .map((p) => ({ id: p.id, name: displayName(p), stockQty: p.stockQty }));
-  return { ...a, lowStock, orderCount: orders.length };
+  const survey = surveyCounts(orders.map((o) => ({
+    source: o.surveySource ?? null, boughtFor: o.surveyFor ?? null,
+  })));
+  return { ...a, lowStock, orderCount: orders.length, survey };
 }
 
 export async function gstRegisterCsv(month: string): Promise<string> {

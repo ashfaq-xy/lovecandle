@@ -67,6 +67,9 @@ export interface OrderRecord {
   fulfilmentStatus: FulfilmentStatus;
   returnNote: string | null;
   refundStatus: RefundStatus;
+  // Reel-8 thank-you survey (after payment only), optional.
+  surveySource?: string | null;
+  surveyFor?: string | null;
   createdAt: string;
   paidAt: string | null;
 }
@@ -229,6 +232,8 @@ const fromRow = (r: Row): OrderRecord => ({
   fulfilmentStatus: ((r.fulfilment_status as string) ?? "new") as FulfilmentStatus,
   returnNote: (r.return_note as string) ?? null,
   refundStatus: ((r.refund_status as string) ?? "none") as RefundStatus,
+  surveySource: (r.survey_source as string) ?? null,
+  surveyFor: (r.survey_for as string) ?? null,
   createdAt: new Date(r.created_at as string).toISOString(),
   paidAt: r.paid_at ? new Date(r.paid_at as string).toISOString() : null,
 });
@@ -707,4 +712,28 @@ export async function saveComplaintTicket(
     logError("[orders] complaint ticket save failed", e);
     return false;
   }
+}
+
+/** Save the optional thank-you survey answers on a PAID order only.
+ *  The caller verifies order number + phone first; unpaid orders are
+ *  refused here too so the survey can never attach before payment. */
+export async function saveOrderSurvey(
+  orderId: string, source: string | null, boughtFor: string | null
+): Promise<boolean> {
+  if (!hasDb()) {
+    if (!useMemoryDb()) return false;
+    const r = memoryOrders().get(orderId);
+    if (!r || r.status !== "paid") return false;
+    r.surveySource = source ?? r.surveySource ?? null;
+    r.surveyFor = boughtFor ?? r.surveyFor ?? null;
+    return true;
+  }
+  await ensureCoreTables();
+  const r = await pgPool().query(
+    `UPDATE orders SET survey_source = COALESCE($2, survey_source),
+       survey_for = COALESCE($3, survey_for), survey_at = now()
+     WHERE id = $1 AND status = 'paid'`,
+    [orderId, source, boughtFor]
+  );
+  return (r.rowCount ?? 0) > 0;
 }

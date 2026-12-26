@@ -172,6 +172,13 @@ export function ensureCoreTables(): Promise<void> {
         ALTER TABLE orders ADD COLUMN IF NOT EXISTS addr_city TEXT;
         ALTER TABLE orders ADD COLUMN IF NOT EXISTS addr_state TEXT;
       `);
+      // Reel-8 (26 Dec 2026), additive only: optional thank-you survey
+      // answers on the order itself (no separate table to join).
+      await q.query(`
+        ALTER TABLE orders ADD COLUMN IF NOT EXISTS survey_source TEXT;
+        ALTER TABLE orders ADD COLUMN IF NOT EXISTS survey_for TEXT;
+        ALTER TABLE orders ADD COLUMN IF NOT EXISTS survey_at TIMESTAMPTZ;
+      `);
       // Coupon reservation columns (double-spend protection). Guarded so a
       // database without the loyalty tables yet does not break payments.
       await q.query(`
