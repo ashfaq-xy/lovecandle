@@ -110,6 +110,11 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
               </dl>
             )}
             {inStock(p) ? <AddToBag p={p} /> : <NotifyMe productId={p.id} productName={displayName(p)} />}
+            <ul className="pp-trust" aria-label="Buying with confidence">
+              <li>Secure online payment</li>
+              <li>Dispatched in {store.windows.dispatchMin}–{store.windows.dispatchMax} working days</li>
+              <li>Unused candle returnable within 24 hours of delivery</li>
+            </ul>
             <p className="pp-order">Price includes GST. {deliveryLine} Dispatched in {store.windows.dispatchMin}–{store.windows.dispatchMax} working days; delivery takes a further {store.windows.transitMin}–{store.windows.transitMax} working days ({estimate.label} in total — order today for delivery around {estimate.dateLabel}). <Link href="/shipping">Shipping details</Link></p>
             <p className="pp-order">A {p.shape ? p.shape.toLowerCase() : "hand-poured"} candle from our {p.category} family — made for gifting and quiet evenings alike. New to candle care? Read our <Link href="/candle-care">candle care guide</Link>, see <Link href="/guides/how-to-choose-candle-fragrance">how to choose a candle fragrance</Link>, or browse the <Link href="/guides/scented-candles-for-gifting">scented candles for gifting guide</Link>.</p>
             <p className="pp-order">Prefer a different scent in this candle? Scent customisation is available for an extra charge depending on size — <a href={wa(`Hi LOVE CANDLE! I would like the ${displayName(p)} in a custom scent. Please share the options and price.`)} target="_blank" rel="noopener noreferrer">ask us on WhatsApp</a> before ordering.</p>

@@ -76,7 +76,9 @@ export default function BundlesSection() {
       <section className="adm-sec">
         <h2>Bundles</h2>
         <p>Build a set from existing candles at your own bundle price. It appears in the shop
-          immediately; stock follows the component candles. No bundle exists until you create one.</p>
+          immediately; stock follows the component candles. No bundle exists until you create one.
+          For a pack of 2 or 3 of the same candle, use the pack presets in the form below —
+          you still set the pack price yourself.</p>
         {bundles === null ? <TableSkeleton label="Loading bundles…" />
           : bundles.length === 0 ? <TableState>No bundles yet. Create the first one below.</TableState>
           : (
@@ -112,6 +114,24 @@ export default function BundlesSection() {
           <label htmlFor="bundle-price">Bundle price ₹</label>
           <input id="bundle-price" type="number" min="1" step="1" value={price}
             onChange={(e) => setPrice(e.target.value)} required />
+          <div className="adm-toolbar" role="group" aria-label="Pack presets">
+            <div>
+              <label htmlFor="pack-candle">Pack preset candle</label>
+              <select id="pack-candle" defaultValue=""
+                onChange={(e) => { const id = e.target.value; if (id) setQty({ [id]: 2 }); }}>
+                <option value="">Choose a candle…</option>
+                {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>
+            </div>
+            <button type="button" className="btn" onClick={() => {
+              const id = Object.keys(qty).find((k) => qty[k] > 0);
+              if (id) { setQty({ [id]: 2 }); const n = products.find((p) => p.id === id)?.name; if (n) setName(`${n} — Pack of 2`); }
+            }}>Pack of 2</button>
+            <button type="button" className="btn" onClick={() => {
+              const id = Object.keys(qty).find((k) => qty[k] > 0);
+              if (id) { setQty({ [id]: 3 }); const n = products.find((p) => p.id === id)?.name; if (n) setName(`${n} — Pack of 3`); }
+            }}>Pack of 3</button>
+          </div>
           <fieldset>
             <legend>Candles in the set (quantity each)</legend>
             {products.map((p) => (

@@ -4,6 +4,7 @@ import { TableState, rupees, adminFetch, TableSkeleton } from "./shared";
 import {
   DEFAULT_MARGIN, breakEvenBasket, marginFor, type MarginAssumptions,
 } from "@/lib/round4-core";
+import { profitPerVisitor } from "@/lib/reel8-core";
 
 interface Analytics {
   totalOrders: number; paidOrders: number; revenue: number;
@@ -16,6 +17,11 @@ interface Analytics {
   followUpCount: number;
   fulfilmentCounts: Record<string, number>;
   lowStock: Array<{ id: string; name: string; stockQty: number }>;
+  survey?: {
+    answered: number;
+    bySource: Array<{ label: string; count: number }>;
+    byFor: Array<{ label: string; count: number }>;
+  };
 }
 interface Template { kind: string; subject: string; html: string; text: string }
 
@@ -29,6 +35,7 @@ export default function AnalyticsSection() {
   const [prices, setPrices] = useState<Array<{ id: string; name: string; price: number | null }>>([]);
   const [templates, setTemplates] = useState<Template[]>([]);
   const [emailOn, setEmailOn] = useState(false);
+  const [visitors, setVisitors] = useState("");
 
   useEffect(() => {
     adminFetch("/api/admin/analytics").then((r) => r.json())
@@ -99,6 +106,66 @@ export default function AnalyticsSection() {
         )}
         {a && a.lowStock.length === 0 && (
           <p className="adm-sub">Low stock: no tracked candle is at 5 or fewer. Set stock counts in Prices &amp; stock to track this.</p>
+        )}
+      </section>
+
+      <section className="adm-sec">
+        <h2>Profit per visitor</h2>
+        <p>Revenue and estimated profit for every person who visited the shop.
+          Visitor counts live in PostHog (consent-based), so enter the visitor
+          number for the same period here — nothing is estimated until real
+          traffic and paid orders exist after launch.</p>
+        <div className="adm-toolbar">
+          <div>
+            <label htmlFor="ppv-visitors">Visitors (from PostHog)</label>
+            <input id="ppv-visitors" type="number" min="0" step="1" value={visitors}
+              onChange={(e) => setVisitors(e.target.value)} placeholder="e.g. 500" />
+          </div>
+        </div>
+        {(() => {
+          const ppv = a ? profitPerVisitor({
+            visitors: Number(visitors) || 0,
+            paidOrders: a.paidOrders,
+            revenue: a.revenue,
+            estimatedProfit: a.paidOrders > 0
+              ? marginFor(a.averageOrderValue, assump).profit * a.paidOrders
+              : 0,
+          }) : null;
+          return ppv ? (
+            <div className="adm-stat-grid">
+              <div className="adm-stat"><span>Revenue / visitor</span><strong>{rupees(ppv.revenuePerVisitor)}</strong></div>
+              <div className="adm-stat"><span>Estimated profit / visitor</span><strong>{rupees(ppv.estimatedProfitPerVisitor)}</strong></div>
+              <div className="adm-stat"><span>Conversion</span><strong>{ppv.conversionPct}%</strong></div>
+              <div className="adm-stat"><span>Visitors entered</span><strong>{ppv.visitors}</strong></div>
+            </div>
+          ) : (
+            <TableState>No profit-per-visitor figure yet — it appears once paid orders exist and you enter the PostHog visitor count for the same period. Estimated profit uses the margin calculator assumptions below.</TableState>
+          );
+        })()}
+      </section>
+
+      <section className="adm-sec">
+        <h2>Thank-you survey</h2>
+        <p>Optional answers customers share on the thank-you page after payment:
+          how they heard about LOVE CANDLE, and who the candle is for.</p>
+        {a?.survey && a.survey.answered > 0 ? (
+          <>
+            <p role="status">{a.survey.answered} customer(s) answered.</p>
+            <div className="adm-table-wrap"><table className="adm-table">
+              <thead><tr><th>Heard about us via</th><th>Answers</th></tr></thead>
+              <tbody>{a.survey.bySource.map((b) => (
+                <tr key={b.label}><td>{b.label}</td><td>{b.count}</td></tr>
+              ))}</tbody>
+            </table></div>
+            <div className="adm-table-wrap"><table className="adm-table">
+              <thead><tr><th>Candle is for</th><th>Answers</th></tr></thead>
+              <tbody>{a.survey.byFor.map((b) => (
+                <tr key={b.label}><td>{b.label}</td><td>{b.count}</td></tr>
+              ))}</tbody>
+            </table></div>
+          </>
+        ) : (
+          <TableState>No survey answers yet — they will appear here after paid orders.</TableState>
         )}
       </section>
 
