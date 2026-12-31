@@ -354,7 +354,7 @@ export async function markOrderPaid(
   razorpayOrderId: string,
   paymentId: string,
   amountPaise: number
-): Promise<{ order: OrderRecord; alreadyPaid: boolean; couponRedeemed: boolean } | null> {
+): Promise<{ order: OrderRecord; alreadyPaid: boolean; couponRedeemed: boolean; couponHold: boolean } | null> {
   if (!hasDb()) {
     const rec = await getOrderByRazorpayId(razorpayOrderId);
     if (!rec || rec.amountPaise !== amountPaise) return null;
@@ -364,7 +364,7 @@ export async function markOrderPaid(
       g.__lcInvoiceSerial = (g.__lcInvoiceSerial ?? 0) + 1;
       rec.invoiceNo = invoiceNumber(new Date(), g.__lcInvoiceSerial);
     }
-    return { order: rec, alreadyPaid, couponRedeemed: !alreadyPaid && Boolean(rec.coupon) };
+    return { order: rec, alreadyPaid, couponRedeemed: !alreadyPaid && Boolean(rec.coupon), couponHold: false };
   }
   await ensureCoreTables();
   await ensureOverridesTable().catch(() => {});
@@ -381,13 +381,58 @@ export async function markOrderPaid(
     const rec = fromRow(rows[0]);
     if (rec.status === "paid") {
       await client.query("COMMIT");
-      return { order: rec, alreadyPaid: true, couponRedeemed: false };
+      return {
+        order: rec, alreadyPaid: true, couponRedeemed: false,
+        couponHold: rec.refundStatus === "pending" && rec.fulfilmentStatus === "cancelled",
+      };
     }
     await client.query(
       `INSERT INTO payments (payment_id, order_id, amount_paise) VALUES ($1,$2,$3)
        ON CONFLICT (payment_id) DO NOTHING`,
       [paymentId, razorpayOrderId, amountPaise]
     );
+    // Coupon single-spend gate (audit H1, 31 Dec 2026): redeem the
+    // coupon atomically BEFORE this order can become a fulfilled paid
+    // order. Payment completion wins over reservation — a superseded
+    // 'failed' retry order that pays first redeems the coupon, and any
+    // other discounted order paying after it fails this update because
+    // the coupon is no longer active (or has expired). Redeem failure
+    // no longer just logs: the payment is recorded, but the order is
+    // held (cancelled + refund pending, no invoice/stock/shipment) for
+    // the owner to refund, so one coupon can never discount two
+    // fulfilled orders.
+    let couponRedeemed = false;
+    if (rec.coupon) {
+      const r = await client.query(
+        `UPDATE coupons SET status='redeemed', redeemed_at=now(),
+           reserved_order_id=NULL, reserved_until=NULL
+         WHERE code=$1 AND status='active' AND expiry > now()
+         RETURNING code`,
+        [rec.coupon]
+      );
+      couponRedeemed = (r.rowCount ?? 0) > 0;
+      if (couponRedeemed) {
+        await client.query(
+          `UPDATE qr_codes SET status='redeemed', redeemed_at=now()
+           WHERE id = (SELECT qr_code_id FROM coupons WHERE code=$1)`,
+          [rec.coupon]
+        ).catch(() => {});
+      } else {
+        logError("[orders] paid order coupon could not be redeemed; holding for refund");
+        await client.query(
+          `UPDATE orders SET status='paid', payment_id=$2, paid_at=now(),
+             fulfilment_status='cancelled', refund_status='pending',
+             return_note='Coupon could not be redeemed (already used or expired). Refund this payment; do not dispatch.'
+           WHERE id=$1`,
+          [rec.id, paymentId]
+        );
+        await client.query("COMMIT");
+        rec.status = "paid"; rec.paymentId = paymentId; rec.paidAt = new Date().toISOString();
+        rec.fulfilmentStatus = "cancelled"; rec.refundStatus = "pending";
+        rec.returnNote = "Coupon could not be redeemed (already used or expired). Refund this payment; do not dispatch.";
+        return { order: rec, alreadyPaid: false, couponRedeemed: false, couponHold: true };
+      }
+    }
     // Invoice number from the shared sequence (unique, never reused) and
     // one-time inventory decrement, both inside this transaction so a
     // verify/webhook race can never double-issue or double-decrement.
@@ -429,33 +474,9 @@ export async function markOrderPaid(
         );
       }
     }
-    let couponRedeemed = false;
-    if (rec.coupon) {
-      // Redeem only the coupon reserved for THIS order (or, if the
-      // reservation expired while paying, the same coupon while it is
-      // still active and not reserved by a different live order).
-      const r = await client.query(
-        `UPDATE coupons SET status='redeemed', redeemed_at=now(),
-           reserved_order_id=NULL, reserved_until=NULL
-         WHERE code=$1 AND status='active'
-           AND (reserved_order_id=$2 OR reserved_until IS NULL OR reserved_until < now())
-         RETURNING code`,
-        [rec.coupon, rec.id]
-      );
-      couponRedeemed = (r.rowCount ?? 0) > 0;
-      if (couponRedeemed) {
-        await client.query(
-          `UPDATE qr_codes SET status='redeemed', redeemed_at=now()
-           WHERE id = (SELECT qr_code_id FROM coupons WHERE code=$1)`,
-          [rec.coupon]
-        ).catch(() => {});
-      } else {
-        logError("[orders] paid order coupon could not be redeemed");
-      }
-    }
     await client.query("COMMIT");
     rec.status = "paid"; rec.paymentId = paymentId; rec.paidAt = new Date().toISOString();
-    return { order: rec, alreadyPaid: false, couponRedeemed };
+    return { order: rec, alreadyPaid: false, couponRedeemed, couponHold: false };
   } catch (e) {
     await client.query("ROLLBACK").catch(() => {});
     throw e;

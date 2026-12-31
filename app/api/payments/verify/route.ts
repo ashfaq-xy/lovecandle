@@ -39,7 +39,7 @@ export async function POST(req: Request) {
     if (!marked) return bad("We could not verify this payment. Please message us on WhatsApp with your payment ID.", 400);
     // Notify the owner once (claimed atomically; the webhook path does
     // the same, so whichever lands first sends it). Never blocks verify.
-    if (!marked.alreadyPaid) {
+    if (!marked.alreadyPaid && !marked.couponHold) {
       revalidateTag(CATALOGUE_CACHE_TAG); // stock counts may have moved
       void createShipmentForOrder(marked.order); // no-op until configured
     }
@@ -54,7 +54,7 @@ export async function POST(req: Request) {
       orderNumber: orderNumberOf(o.id),
       subtotal: o.subtotal, discount: o.discount, delivery: o.delivery,
       deliveryConfigured: o.deliveryConfigured, total: o.total,
-      coupon: o.coupon, couponRedeemed: marked.couponRedeemed, lines: o.lines,
+      coupon: o.coupon, couponRedeemed: marked.couponRedeemed, couponHold: marked.couponHold, lines: o.lines,
       giftWrapFee: o.giftWrapFee, invoiceNo: o.invoiceNo,
       customer: o.customer,
     });
