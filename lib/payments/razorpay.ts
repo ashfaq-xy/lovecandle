@@ -20,11 +20,17 @@ const authHeader = () =>
 
 export interface RazorpayOrder { id: string; amount: number; currency: string; status: string; notes?: Record<string, string>; }
 
+/** Payment window for a Razorpay order, matching the 30-minute coupon
+ *  reservation in lib/orders.ts. Without expire_by, old order ids could
+ *  be collected and paid much later at a stale price/discount. */
+export const RAZORPAY_ORDER_TTL_SECONDS = 30 * 60;
+
 export async function createRazorpayOrder(amountPaise: number, receipt: string, notes: Record<string, string>): Promise<RazorpayOrder> {
+  const expireBy = Math.floor(Date.now() / 1000) + RAZORPAY_ORDER_TTL_SECONDS;
   const r = await fetch(`${API}/orders`, {
     method: "POST",
     headers: { Authorization: authHeader(), "Content-Type": "application/json" },
-    body: JSON.stringify({ amount: amountPaise, currency: "INR", receipt, notes }),
+    body: JSON.stringify({ amount: amountPaise, currency: "INR", receipt, notes, expire_by: expireBy }),
     signal: AbortSignal.timeout(10_000),
   });
   const j = await r.json().catch(() => null);

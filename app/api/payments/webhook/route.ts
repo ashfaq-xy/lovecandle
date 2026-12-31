@@ -30,7 +30,7 @@ export async function POST(req: Request) {
       const marked = await markOrderPaid(orderId, paymentId, amount);
       if (!marked) logError("[payments] webhook for unknown/mismatched order");
       else {
-        if (!marked.alreadyPaid) {
+        if (!marked.alreadyPaid && !marked.couponHold) {
           revalidateTag(CATALOGUE_CACHE_TAG);
           void createShipmentForOrder(marked.order);
         }
