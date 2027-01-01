@@ -81,7 +81,7 @@ async function readProducts(): Promise<Product[]> {
   return [...catalogue, ...bundleProducts];
 }
 
-export const getProducts = unstable_cache(readProducts, ["catalogue-products"], {
+export const getProducts = unstable_cache(readProducts, ["catalogue-products-v2"], {
   tags: [CATALOGUE_CACHE_TAG],
   revalidate: 300,
 });
