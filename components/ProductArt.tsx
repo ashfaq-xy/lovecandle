@@ -5,12 +5,12 @@ import CandleArt, { shapeKind } from "./CandleArt";
 import { familyOf, displayName, type Product } from "@/lib/products";
 
 /** Product photograph if supplied (and loadable), otherwise the illustrated candle placeholder. */
-export default function ProductArt({ p, sizes = "(max-width:768px) 80vw, 420px", priority = false, fit = "contain", showNote = false, className = "" }: {
-  p: Product; sizes?: string; priority?: boolean; fit?: "contain" | "cover"; showNote?: boolean; className?: string;
+export default function ProductArt({ p, sizes = "(max-width:768px) 80vw, 420px", priority = false, fit = "contain", showNote = false, className = "", imageIndex = 0 }: {
+  p: Product; sizes?: string; priority?: boolean; fit?: "contain" | "cover"; showNote?: boolean; className?: string; imageIndex?: number;
 }) {
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
-  const src = p.images?.[0];
+  const src = p.images?.[imageIndex];
   const ok = !!src && !failed;
   // Cached images can finish before React attaches onLoad — check on mount too.
   const imgRef = (el: HTMLImageElement | null) => { if (el && el.complete && el.naturalWidth > 0) setLoaded(true); };

@@ -12,14 +12,19 @@ export default function ProductCard({ p, i = 0, priority = false }: { p: Product
     <article className="pc rv-i" style={{ ["--i" as any]: i, ["--t" as any]: f.tint, ["--dp" as any]: f.deep }}>
       <div className="pc-media">
         <Link href={productPath(p)} className="pc-img" aria-label={`${displayName(p)}, ${familyLabel(p)}`}>
-          <ProductArt p={p} priority={priority} sizes="(max-width:600px) 46vw, (max-width:1000px) 30vw, 300px" />
+          <ProductArt p={p} priority={priority} fit="cover" sizes="(max-width:600px) 46vw, (max-width:1000px) 30vw, 300px" />
+          {p.images.length > 1 && (
+            <span className="pc-hover" aria-hidden="true">
+              <ProductArt p={p} imageIndex={1} fit="cover" sizes="(max-width:600px) 46vw, (max-width:1000px) 30vw, 300px" />
+            </span>
+          )}
         </Link>
         <div className="pc-tags">{p.isNew && <span>New</span>}{p.bestseller && <span>Bestseller</span>}{!inStock(p) ? <span className="oos">Out of stock</span> : p.stockQty != null && p.stockQty > 0 && p.stockQty <= LOW_STOCK_THRESHOLD ? <span>Only {p.stockQty} left</span> : null}</div>
         <WishlistButton id={p.id} name={displayName(p)} className="pc-wl" />
       </div>
       <div className="pc-b">
-        <p className="pc-f" style={{ color: f.deep }}>{familyLabel(p)}</p>
         <h2><Link href={productPath(p)}>{displayName(p)}</Link></h2>
+        <p className="pc-f" style={{ color: f.deep }}>{familyLabel(p)}</p>
         <p className="pc-p"><strong className={p.price == null ? "muted" : ""}>{money(p.price)}</strong>{hasDiscount(p) && <><s>{money(p.originalPrice)}</s><em>{discountPct(p)}% off</em></>}</p>
       </div>
       <QuickAdd p={p} />

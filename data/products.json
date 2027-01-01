@@ -118,10 +118,7 @@
   {
     "id": "LC-005",
     "name": "Mini Rose",
-    "images": [
-      "/products/mini-rose-1.jpg",
-      "/products/mini-rose-2.jpg"
-    ],
+    "images": [],
     "price": 15,
     "originalPrice": null,
     "short": "A petite rose-shaped candle, ideal for decor and gifting.",
@@ -238,10 +235,7 @@
     "id": "LC-009",
     "name": "Jar Candle",
     "images": [
-      "/products/jar-candle-0.jpg",
-      "/products/jar-candle-1.jpg",
-      "/products/jar-candle-2.jpg",
-      "/products/jar-candle-3.jpg"
+      "/products/jar-candle-0.jpg"
     ],
     "price": 350,
     "originalPrice": null,
