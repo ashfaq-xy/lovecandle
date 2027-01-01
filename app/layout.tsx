@@ -16,6 +16,7 @@ import { getProducts } from "@/lib/products-server";
 import PostHogProvider from "@/components/PostHogProvider";
 import ShopChrome from "@/components/ShopChrome";
 import ServiceWorker from "@/components/ServiceWorker";
+import ChunkReloadGuard from "@/components/ChunkReloadGuard";
 import { site } from "@/data/config";
 import { SITE_URL } from "@/lib/seo-core";
 import { getLegalSettings } from "@/lib/legal-settings";
@@ -70,6 +71,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="en">
       <body>
         <ServiceWorker />
+        <ChunkReloadGuard />
         <PostHogProvider>
         <ProductsProvider products={catalogue}>
         <CartProvider>
