@@ -20,7 +20,7 @@ test("product slugs are descriptive, unique and match the legacy 301 map", () =>
     assert.ok(productSlug(p).endsWith("candle"));
   }
   assert.equal(productSlug({ id: "LC-009", name: "Jar Candle" }), "jar-candle");
-  assert.equal(productPath(products.find((p) => p.id === "LC-009")), "/shop/jar-candle");
+  assert.equal(productPath(products.find((p) => p.id === "LC-009")), "/shop/red-heart-jar-candle");
   assert.equal(slugify("  Peony & Rose! "), "peony-rose");
 });
 
@@ -28,7 +28,7 @@ test("legacy code URLs resolve for redirect, slugs resolve directly", () => {
   const legacy = resolveProductParam(products, "LC-009");
   assert.equal(legacy.product.id, "LC-009");
   assert.equal(legacy.legacy, true);
-  const slug = resolveProductParam(products, "jar-candle");
+  const slug = resolveProductParam(products, "red-heart-jar-candle");
   assert.equal(slug.product.id, "LC-009");
   assert.equal(slug.legacy, false);
   assert.equal(resolveProductParam(products, "no-such-candle"), null);
@@ -45,7 +45,8 @@ test("sitemap has lastmod everywhere, apex URLs, guides and products, no private
   }
   const urls = entries.map((e) => e.url);
   for (const g of GUIDES) assert.ok(urls.includes(`${SITE_URL}/guides/${g.slug}`), g.slug);
-  assert.ok(urls.includes(`${SITE_URL}/shop/jar-candle`));
+  assert.ok(urls.includes(`${SITE_URL}/shop/red-heart-jar-candle`));
+  assert.ok(urls.includes(`${SITE_URL}/shop/pink-heart-jar-candle`));
   assert.equal(new Set(urls).size, urls.length);
 });
 
