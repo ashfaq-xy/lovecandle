@@ -75,7 +75,13 @@ const LEGACY_PRODUCT_SLUGS: Record<string, string> = {
   "lc-006": "wide-christmas-candle",
   "lc-007": "wide-flower-candle",
   "lc-008": "mini-jar-candle",
-  "lc-009": "jar-candle",
+  "lc-009": "red-heart-jar-candle",
+  "lc-010": "pink-heart-jar-candle",
+};
+
+// Old descriptive slug before the 1 Jan 2027 rename.
+const RENAMED_PRODUCT_SLUGS: Record<string, string> = {
+  "jar-candle": "red-heart-jar-candle",
 };
 
 export function middleware(req: NextRequest) {
@@ -92,6 +98,12 @@ export function middleware(req: NextRequest) {
   if (legacy && LEGACY_PRODUCT_SLUGS[legacy[1].toLowerCase()]) {
     const url = req.nextUrl.clone();
     url.pathname = `/shop/${LEGACY_PRODUCT_SLUGS[legacy[1].toLowerCase()]}`;
+    return NextResponse.redirect(url, 301);
+  }
+  const renamed = pathname.match(/^\/shop\/([a-z0-9-]+)\/?$/i);
+  if (renamed && RENAMED_PRODUCT_SLUGS[renamed[1].toLowerCase()]) {
+    const url = req.nextUrl.clone();
+    url.pathname = `/shop/${RENAMED_PRODUCT_SLUGS[renamed[1].toLowerCase()]}`;
     return NextResponse.redirect(url, 301);
   }
 
