@@ -4,6 +4,7 @@ import { Grid } from "@/components/ProductCard";
 import { displayName } from "@/lib/products";
 import { getProducts } from "@/lib/products-server";
 import "@/styles/product.css";
+import "@/styles/archive.css";
 import "@/styles/loyalty.css";
 import ManualCodeEntry from "@/components/ManualCodeEntry";
 import Link from "next/link";
