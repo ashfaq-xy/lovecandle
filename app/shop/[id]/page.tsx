@@ -82,7 +82,18 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
           <span aria-current="page">{displayName(p)}</span>
         </nav>
         <div className="pp-grid">
-          <ProductGallery p={p} />
+          <div className="pp-left">
+            <ProductGallery p={p} />
+            <aside className="pp-left-note" aria-label="Candle care">
+              <h2>Burn it well</h2>
+              <p>Trim the wick to about 5 mm before lighting, and let the wax melt to the edges on the first burn.</p>
+              <ul>
+                <li>Hand-poured in Delhi</li>
+                <li>Secure online payment</li>
+                <li>Dispatched in {store.windows.dispatchMin}–{store.windows.dispatchMax} working days</li>
+              </ul>
+            </aside>
+          </div>
           <div className="pp-info">
             <p className="pp-fam"><span style={{ color: f.deep }}>{familyLabel(p)}</span>{isPlaceholder(p) && <em className="cap-tag">Sample entry</em>}</p>
             <h1>{displayName(p)}</h1>
