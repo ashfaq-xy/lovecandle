@@ -53,10 +53,10 @@ test("catalogue carries owner fragrance, wax, burn and stock facts", () => {
   }
   const byId = Object.fromEntries(products.map((p) => [p.id, p]));
   assert.match(byId["LC-005"].fragranceNotes, /rose/i);
-  // 1 Jan 2027: owner removed old product photos, new ones to follow.
-  // Only the new Jar Candle photo (jar-candle-0) stays until then.
+  // 1 Jan 2027: owner removed old product photos. Jar Candle carries the
+  // owner's new 5 photos in his 1-5 order (1 = front, hover shows 5).
   assert.deepEqual(byId["LC-005"].images, []);
-  assert.deepEqual(byId["LC-009"].images, ["/products/jar-candle-0.jpg"]);
+  assert.deepEqual(byId["LC-009"].images, [1, 2, 3, 4, 5].map((n) => `/products/jar-candle-${n}.jpg`));
   assert.match(byId["LC-008"].wax, /soy and gel/i);
   assert.match(byId["LC-009"].wax, /soy and gel/i);
   assert.match(byId["LC-002"].burn, /6–7/);
