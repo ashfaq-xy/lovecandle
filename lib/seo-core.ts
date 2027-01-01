@@ -69,7 +69,8 @@ export const LEGACY_PRODUCT_SLUGS: Record<string, string> = {
   "LC-006": "wide-christmas-candle",
   "LC-007": "wide-flower-candle",
   "LC-008": "mini-jar-candle",
-  "LC-009": "jar-candle",
+  "LC-009": "red-heart-jar-candle",
+  "LC-010": "pink-heart-jar-candle",
 };
 
 export type PublicPage = {

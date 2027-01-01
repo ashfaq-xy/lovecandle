@@ -15,7 +15,7 @@ export default function ProductCard({ p, i = 0, priority = false }: { p: Product
           <ProductArt p={p} priority={priority} fit="cover" sizes="(max-width:600px) 46vw, (max-width:1000px) 30vw, 300px" />
           {p.images.length > 1 && (
             <span className="pc-hover" aria-hidden="true">
-              <ProductArt p={p} imageIndex={Math.min(4, p.images.length - 1)} fit="cover" sizes="(max-width:600px) 46vw, (max-width:1000px) 30vw, 300px" />
+              <ProductArt p={p} imageIndex={p.id === "LC-008" ? 1 : Math.min(4, p.images.length - 1)} fit="cover" sizes="(max-width:600px) 46vw, (max-width:1000px) 30vw, 300px" />
             </span>
           )}
         </Link>

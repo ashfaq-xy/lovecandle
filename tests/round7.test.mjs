@@ -44,7 +44,7 @@ test("dispatch window default is 1-2 days, transit 3-7", () => {
 
 test("catalogue carries owner fragrance, wax, burn and stock facts", () => {
   const products = JSON.parse(readFileSync(new URL("../data/products.json", import.meta.url), "utf8"));
-  assert.equal(products.length, 9);
+  assert.equal(products.length, 10);
   for (const p of products) {
     assert.ok(p.fragranceNotes, p.id);
     assert.equal(p.scentStrength, "Medium", p.id);
@@ -57,6 +57,11 @@ test("catalogue carries owner fragrance, wax, burn and stock facts", () => {
   // owner's new 5 photos in his 1-5 order (1 = front, hover shows 5).
   assert.deepEqual(byId["LC-005"].images, []);
   assert.deepEqual(byId["LC-009"].images, [1, 2, 3, 4, 5].map((n) => `/products/jar-candle-${n}.jpg`));
+  assert.equal(byId["LC-009"].name, "Red Heart Jar Candle");
+  assert.equal(byId["LC-010"].name, "Pink Heart Jar Candle");
+  assert.equal(byId["LC-010"].price, 350);
+  assert.deepEqual(byId["LC-010"].images, [1, 2, 3, 4, 5].map((n) => `/products/pink-heart-jar-candle-${n}.jpg`));
+  assert.deepEqual(byId["LC-008"].images, [1, 2, 3, 4].map((n) => `/products/mini-jar-${n}.jpg`));
   assert.match(byId["LC-008"].wax, /soy and gel/i);
   assert.match(byId["LC-009"].wax, /soy and gel/i);
   assert.match(byId["LC-002"].burn, /6–7/);
