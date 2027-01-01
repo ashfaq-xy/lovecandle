@@ -121,6 +121,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
               </dl>
             )}
             {inStock(p) ? <AddToBag p={p} /> : <NotifyMe productId={p.id} productName={displayName(p)} />}
+            <a className="pp-wa btn" href={wa(`Hi LOVE CANDLE! I would like to order the ${displayName(p)} (${money(p.price)}). Please help me place my order.`)} target="_blank" rel="noopener noreferrer">Order on WhatsApp</a>
             <ul className="pp-trust" aria-label="Buying with confidence">
               <li>Secure online payment</li>
               <li>Dispatched in {store.windows.dispatchMin}–{store.windows.dispatchMax} working days</li>
