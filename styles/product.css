@@ -32,8 +32,8 @@
 .pp-in{padding-top:22px}
 .pp-crumb{display:flex;gap:10px;flex-wrap:wrap;font-size:.85rem;color:var(--soft);margin-bottom:22px}.pp-crumb a:hover{color:var(--rose-ink);text-decoration:underline;text-underline-offset:3px}
 .pp-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(28px,6vw,96px);align-items:start}
-.pg{position:sticky;top:calc(var(--hdr) + 22px);display:flex;gap:14px;align-items:flex-start}
-.pg-main{flex:1 1 auto;min-width:0}
+.pg{display:flex;gap:14px;align-items:flex-start}
+.pg-main{flex:0 1 auto;min-width:0;width:min(100%,calc((100svh - var(--hdr) - 170px)*.75),540px);margin-inline:auto}
 .pg-main{position:relative;aspect-ratio:3/4;border-radius:8px;overflow:hidden;background:linear-gradient(180deg,color-mix(in srgb,var(--t) 34%,#fff),var(--t));box-shadow:inset 0 0 0 1px rgba(255,255,255,.55)}
 .pg-main[data-photo="1"]{border-radius:8px;background:var(--card)}
 .pg-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;animation:pgin .8s var(--ease) both}
