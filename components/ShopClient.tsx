@@ -1,22 +1,13 @@
 "use client";
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { categories, searchText, type Product } from "@/lib/products";
 import { useProducts } from "@/lib/products-context";
 import { Grid } from "./ProductCard";
 import Reveal from "./Reveal";
-import dynamic from "next/dynamic";
-import type { ArchiveHandle } from "./archive/ScentArchive";
-// Grid is the default view, so the archive (carousel) code loads only
-// when a visitor switches to it — smaller first load for /shop.
-const ScentArchive = dynamic(() => import("./archive/ScentArchive"), { ssr: false });
-const MobileTrack = dynamic(() => import("./archive/MobileTrack"), { ssr: false });
-const DetailSheet = dynamic(() => import("./archive/DetailSheet"), { ssr: false });
 import { IconArc, IconGrid, IconSearch } from "./Icons";
-import { useMedia } from "@/lib/hooks";
 import { OCCASIONS, PRICE_BANDS, inPriceBand, matchesOccasion, validOccasion, validPriceBand, type Occasion, type PriceBand } from "@/lib/round2-core";
 import { searchMatches } from "@/lib/round3-core";
-import "@/styles/archive.css";
 
 type View = "archive" | "grid";
 const SORTS = [["new", "Newest"], ["lo", "Price: low to high"], ["hi", "Price: high to low"]] as const;
@@ -30,17 +21,15 @@ function sortList(a: Product[], sort: string) {
 }
 
 export default function ShopClient() {
-  const { products, find: findProduct } = useProducts();
+  const { products } = useProducts();
   const sp = useSearchParams();
-  const phone = useMedia("(max-width: 767px)", false);
   const [mounted, setMounted] = useState(false);
-  const deepId = useRef<string | null>(sp.get("v"));
   const [cat, setCat] = useState(() => validCat(sp.get("cat")));
   const [price, setPrice] = useState<PriceBand>(() => validPriceBand(sp.get("price")));
   const [occasion, setOccasion] = useState<Occasion | "">(() => validOccasion(sp.get("occasion")));
   const [q, setQ] = useState(sp.get("q") || "");
   const [sort, setSort] = useState(() => (["lo", "hi"].includes(sp.get("sort") || "") ? (sp.get("sort") as string) : "new"));
-  const [view, setView] = useState<View>(sp.get("view") === "archive" || sp.get("v") ? "archive" : "grid");
+  const [view, setView] = useState<View>(sp.get("view") === "archive" ? "archive" : "grid");
   const dq = useDeferredValue(q);
 
   const list = useMemo(() => {
@@ -74,48 +63,6 @@ export default function ShopClient() {
     if (next !== window.location.pathname + window.location.search) { written.current = u.searchParams.toString(); window.history.replaceState(window.history.state, "", next); }
   }, [cat, q, view, sort, price, occasion, mounted]);
 
-  /* ---------- detail sheet ---------- */
-  const arc = useRef<ArchiveHandle>(null);
-  const [sheet, setSheet] = useState<{ p: Product; rect: DOMRect | null } | null>(null);
-  const [closing, setClosing] = useState(false);
-  const pushed = useRef(false);
-  const sheetRef = useRef(sheet); sheetRef.current = sheet;
-  const closingRef = useRef(closing); closingRef.current = closing;
-
-  const openSheet = useCallback((p: Product, rect: DOMRect | null) => {
-    if (sheetRef.current) return;
-    setClosing(false); setSheet({ p, rect });
-    const u = new URL(window.location.href); u.searchParams.set("v", p.id);
-    written.current = u.searchParams.toString();
-    window.history.pushState(null, "", u.pathname + u.search);
-    pushed.current = true;
-  }, []);
-  const requestClose = useCallback(() => {
-    if (!sheetRef.current || closingRef.current) return;
-    if (pushed.current) { pushed.current = false; window.history.back(); } // popstate then plays the closing animation
-    else {
-      const u = new URL(window.location.href); u.searchParams.delete("v");
-      written.current = u.searchParams.toString();
-      window.history.replaceState(window.history.state, "", u.pathname + u.search);
-      setClosing(true);
-    }
-  }, []);
-  useEffect(() => {
-    const onPop = () => {
-      const u = new URL(window.location.href);
-      const v = u.searchParams.get("v");
-      written.current = u.searchParams.toString();
-      if (!v) { if (sheetRef.current && !closingRef.current) setClosing(true); return; }
-      const p = findProduct(v);
-      if (p && !sheetRef.current) {
-        setView("archive");
-        requestAnimationFrame(() => { arc.current?.focus(p.id); setClosing(false); setSheet({ p, rect: arc.current?.coverRect(p.id) ?? null }); pushed.current = true; });
-      }
-    };
-    window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
-  }, []);
-
   useEffect(() => setMounted(true), []);
 
   /* ---------- sliding indicators (view toggle + category chips) ---------- */
@@ -144,24 +91,7 @@ export default function ShopClient() {
     window.addEventListener("resize", measure);
     return () => { window.removeEventListener("resize", measure); clearTimeout(t); };
   }, [cat, mounted]);
-  // Opening straight from a /shop?v=ID link (refresh, shared URL)
-  useEffect(() => {
-    const id = deepId.current;
-    if (!mounted || !id) return;
-    const p = findProduct(id);
-    if (!p) { deepId.current = null; return; }
-    if (!list.some(x => x.id === id)) { setCat("All"); setQ(""); setPrice("all"); setOccasion(""); return; } // list changes, effect runs again
-    const t = setTimeout(() => {
-      deepId.current = null;
-      arc.current?.focus(id);
-      setSheet({ p, rect: arc.current?.coverRect(id) ?? null });
-      pushed.current = false;
-    }, 90);
-    return () => clearTimeout(t);
-  }, [mounted, list]);
-
   const clear = () => { setCat("All"); setQ(""); setPrice("all"); setOccasion(""); };
-  const key = `${cat}|${dq}|${sort}|${price}|${occasion}|${phone}`;
 
   return (
     <div className="shop">
@@ -219,11 +149,7 @@ export default function ShopClient() {
             <button type="button" className="btn btn-primary" onClick={clear}>Clear filters</button>
           </div>
         )
-        : view === "grid" ? <Reveal className="wrap shop-grid"><Grid list={list} /></Reveal>
-        : phone ? <MobileTrack key={key} ref={arc} list={list} onOpen={openSheet} />
-        : <ScentArchive key={key} ref={arc} list={list} sheetOpen={!!sheet} onOpen={openSheet} />}
-
-      {sheet && <DetailSheet p={sheet.p} rect={sheet.rect} closing={closing} getRect={() => arc.current?.coverRect(sheet.p.id) ?? null} onRequestClose={requestClose} onDone={() => { setSheet(null); setClosing(false); }} />}
+        : <Reveal className="wrap shop-grid"><Grid list={list} /></Reveal>}
     </div>
   );
 }
