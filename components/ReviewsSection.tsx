@@ -8,6 +8,7 @@ export interface PublicReview {
   body: string;
   customerName: string;
   createdAt: string;
+  hasPhoto?: boolean;
 }
 
 const stars = (n: number) => "★".repeat(n) + "☆".repeat(5 - n);
@@ -33,6 +34,7 @@ export default function ReviewsSection({ productId, productName, reviews, count,
 }) {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ orderNumber: "", phone: "", name: "", rating: 5, body: "" });
+  const [photo, setPhoto] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -40,16 +42,32 @@ export default function ReviewsSection({ productId, productName, reviews, count,
     e.preventDefault();
     setBusy(true); setMsg(null);
     try {
-      const r = await fetch("/api/reviews", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, productId }),
-        signal: AbortSignal.timeout(15_000),
-      });
+      let r: Response;
+      if (photo) {
+        const fd = new FormData();
+        fd.set("orderNumber", form.orderNumber);
+        fd.set("phone", form.phone);
+        fd.set("name", form.name);
+        fd.set("rating", String(form.rating));
+        fd.set("body", form.body);
+        fd.set("productId", productId);
+        fd.set("photo", photo);
+        r = await fetch("/api/reviews", {
+          method: "POST", body: fd, signal: AbortSignal.timeout(30_000),
+        });
+      } else {
+        r = await fetch("/api/reviews", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...form, productId }),
+          signal: AbortSignal.timeout(15_000),
+        });
+      }
       const j = await r.json().catch(() => null);
       if (j?.ok) {
         setMsg({ ok: true, text: j.message });
         setForm({ orderNumber: "", phone: "", name: "", rating: 5, body: "" });
+        setPhoto(null);
       } else {
         setMsg({ ok: false, text: j?.message || "We could not save your review. Please try again." });
       }
@@ -82,6 +100,12 @@ export default function ReviewsSection({ productId, productName, reviews, count,
                 <span aria-hidden="true">{stars(r.rating)}</span>
               </p>
               <p>{r.body}</p>
+              {r.hasPhoto && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img className="review-photo" src={`/api/reviews/${r.id}/photo`}
+                  alt={`Photo shared by ${r.customerName} with their review`}
+                  loading="lazy" />
+              )}
               <p className="review-meta">
                 {r.customerName} · Verified order ·{" "}
                 {new Date(r.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}
@@ -122,6 +146,13 @@ export default function ReviewsSection({ productId, productName, reviews, count,
           <textarea id="rv-body" rows={4} required minLength={10} maxLength={1000}
             placeholder="How was the candle — the glow, the fragrance, the packaging?"
             value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} />
+          <label htmlFor="rv-photo">Add a photo (optional)</label>
+          <input id="rv-photo" type="file" accept="image/jpeg,image/png,image/webp"
+            onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
+          <p className="review-photo-note">
+            JPG, PNG or WebP, up to 5 MB. Your photo is checked before it
+            appears here, just like your review.
+          </p>
           <button type="submit" className="btn btn-primary" disabled={busy}>
             {busy ? "Sending…" : "Submit review"}
           </button>

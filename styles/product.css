@@ -128,3 +128,6 @@
 .pp-info .pp-trust{order:6}.pp-info .pp-desc{order:7}.pp-info .specs{order:8}.pp-info .nl{order:9}.pp-info .pp-order{order:10}.pp-info .note{order:11}
 .pp-left-note{order:3;margin-top:8px}
 }
+.review-photo{display:block;width:min(320px,100%);height:auto;border-radius:12px;margin:0 0 10px}
+.review-photo-note{margin:0;font-size:.85rem;opacity:.75;line-height:1.5}
+.review-form input[type=file]{padding:9px 12px}

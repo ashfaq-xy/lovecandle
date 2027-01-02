@@ -141,3 +141,4 @@
 .adm-pager{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:14px 0 4px;font-size:.94rem;color:var(--soft)}
 .adm-pager .btn{min-height:40px}
 .adm-pager-note{margin:12px 0 4px;font-size:.94rem;color:var(--soft)}
+.adm-review-photo{display:block;width:min(280px,100%);height:auto;border-radius:12px;margin:0 0 10px}
