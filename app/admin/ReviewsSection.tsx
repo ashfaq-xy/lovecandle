@@ -6,6 +6,7 @@ interface AdminReview {
   id: string; productId: string; productName: string; rating: number;
   body: string; customerName: string;
   status: "pending" | "approved" | "rejected"; createdAt: string;
+  hasPhoto?: boolean;
 }
 
 export default function ReviewsSection() {
@@ -41,7 +42,9 @@ export default function ReviewsSection() {
         <h2>Customer reviews</h2>
         <p>
           Reviews are written against a real order (order number + mobile verified) and stay
-          hidden until you approve them here. {pending > 0 ? `${pending} waiting for your decision.` : "Nothing is waiting right now."}
+          hidden until you approve them here. A customer's photo is shown
+          below their review for your decision and only appears on the
+          product page after approval; rejecting deletes the photo. {pending > 0 ? `${pending} waiting for your decision.` : "Nothing is waiting right now."}
         </p>
         {msg && <p className={`msg ${msg.ok ? "ok" : "err"}`} role="status">{msg.text}</p>}
         {reviews === null ? (
@@ -61,6 +64,12 @@ export default function ReviewsSection() {
                   </span>
                 </p>
                 <p>{r.body}</p>
+                {r.hasPhoto && r.status !== "rejected" && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img className="adm-review-photo"
+                    src={`/api/admin/reviews/${r.id}/photo`}
+                    alt={`Photo attached to ${r.customerName}'s review`} />
+                )}
                 <p className="adm-review-meta">{r.customerName} · {fmtDateTime(r.createdAt)}</p>
                 {r.status === "pending" && (
                   <div className="adm-review-actions">

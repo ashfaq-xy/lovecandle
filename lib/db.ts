@@ -125,6 +125,9 @@ export function ensureCoreTables(): Promise<void> {
         );
         CREATE INDEX IF NOT EXISTS idx_reviews_product_status
           ON reviews (product_id, status, created_at DESC);
+        -- Review photo (2 Jan 2027), additive only: the stored value is
+        -- always our resized, re-encoded JPEG copy, never the upload.
+        ALTER TABLE reviews ADD COLUMN IF NOT EXISTS photo BYTEA;
       `);
       // Round-4 (25 Dec 2026), additive only: fulfilment workflow +
       // returns/refund tracking on orders, owner-built bundles, and the
